@@ -495,3 +495,12 @@ Up: [Index](README.md)
 
 Related: [18 Layer modeler](18_layer_modeler.md) · [21 Step app and norms](21_app_schritte_normen.md) ·
 [Architecture](ARCHITECTURE_BAUGRUNDMODELL.md) · [11 Decisions](11_decisions.md) · [Glossary](glossary.md)
+
+## 10c. Proposal on a real report (#16 step 4, 2026-11-28, training)
+
+**Planfeststellung of blind round 5** (docs/15 §8.12), with the Lage from the Koordinatenliste:
+- 31 Einheiten → 9 Bereiche for DIN 18300 (one click, nothing applied);
+- the report has no table of its own Homogenbereiche, so there is no comparison with the Gutachter's.
+
+**U09:** 4 Einheiten → 4 Bereiche. Two of them are unklassifiziert, and those stay marked.
+

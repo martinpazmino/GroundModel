@@ -486,6 +486,16 @@ them. It needs no GemPy.
 - Tests: `services/analyse/tests/test_grundwasser.py` (flat water exact, dry Bohrung contradicts, one level, range,
   above terrain, model unchanged), `tests/test_analyse_app.py` (Berlin, demo), one end-to-end check.
 
+### 6.6a On a real report with 95 Bohrungen (#16 step 4, 2026-11-28, training)
+
+The Planfeststellung of blind round 5 (docs/15 §8.12) shows what the Ground Analysis needs from the extraction:
+- in a schematic Reihe (no Lage), the Kreuzprobe of the bases is 6.55 m MAE, σ reaches 54 m and the Grundwasserfläche
+  lies above the terrain at 37 nodes;
+- with the Lage from the report's Koordinatenliste it is 3.83 m MAE, σ 20.9 m and 3 nodes.
+
+The checks behave as meant: they flag a model that the data do not carry. The rest of the error comes from the
+Bodenart of the extraction and from the mix of 4-m KRB, 14-m BK and 3-m Schürfe, not from the interpolation.
+
 ### 6.7 Not built, and why (2026-11-11)
 
 | Item | Why not now | What would change it |

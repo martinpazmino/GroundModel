@@ -348,6 +348,20 @@ Schicht) into `kennwerte` of the document; rules and figures in [28 §9](28_homo
   are assigned to the closest header in x. CRS: `UTM 33` → EPSG:25833, `UTM 32` → 25832; a 7-digit
   easting of 2–5 million → Gauß-Krüger (EPSG:31466–31469) (S5). Switzerland:
   `Koordinaten: 607 562 / 187 087.50` → LV03 (EPSG:21781) or LV95 (EPSG:2056) by range.
+- **Coordinate lists of the report** (separate stage `services/extractor/koordinatentabelle.py`, 2026-11-28, #16;
+  `prototyp_v4.py` untouched): v4 reads coordinates only on profile pages with anchored headers. Many reports list
+  them in a table of the text instead (`Koordinatenliste Bohrungen | Rechtswert | Hochwert | Höhe | Endteufe | Sohle`).
+  - **Reading:** each cell is one text line. A head is a row with Rechts-/Ostwert and Hoch-/Nordwert; data rows (a
+    code, then numbers) take the columns of the nearest head above them. Thousands may be separated by spaces
+    (`3476 573,50`), and the decimal mark may be a comma or a point.
+  - **Check:** Höhe − Endteufe = Sohle (± 2 cm), else a hint.
+  - **CRS:** from the text (`UTM Zone 32`, `ETRS89`, `Gauß-Krüger … 3. Streifen`), and only when the easting fits
+    (UTM: 6 digits, or 8 with the zone prefix; GK: 7 digits, first digit = zone). With no system named, a 7-digit
+    easting of 2–5 million is GK, as above, with a hint. When the easting does not fit the named system, the CRS stays
+    open (local Lage, hint).
+  - **Merge** (`einarbeiten`): Lage (`coord_source` *Tabelle*) and GOK only where the profile has none. Differences in
+    Lage (> 1 m), GOK (> 5 cm) or Endtiefe (> 5 cm) are issues, never overwritten. Sondierungen get Lage and
+    Ansatzhöhe the same way.
 - **Starting elevation (GOK):** `NHN 45,20 m`, `+59,17 m NHN`, `36,25mNHN` between the header and the
   column (≤ 90 pt in x).
 

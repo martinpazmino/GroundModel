@@ -6,6 +6,10 @@ the version is the app version shown in the footer (`server/api.py`, `VERSION`).
 ## [Unreleased]
 
 ### Added
+- Coordinate lists of the report (#16, docs/17 E8, docs/16 S23): new stage `koordinatentabelle.py` reads
+  `Koordinatenliste` tables (Rechtswert, Hochwert, Höhe, Endteufe, Sohle) and fills Lage and GOK of Bohrungen and
+  Sondierungen where the profile has none. The CRS comes from the text and only when the easting fits; differences are
+  issues. Planfeststellung (training): 130/130 rows, 0 rows in the other PDFs.
 - AGS4 export (#30, docs/21 §5.1a): reviewed Bohrungen and Sondierungen in AGS 4.1.1 for OpenGround, Leapfrog and the
   route to PLAXIS. Ruhewasser is a depth remark, not a water strike; CPT values only with a read unit. Valid against the
   checker of the AGS Data Format Working Group (`python-ags4`, tests). Also in the AGSi package.
