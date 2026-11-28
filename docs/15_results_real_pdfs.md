@@ -455,6 +455,38 @@ The same day the Talheim training PDF (*Sickerwasserleitung*, until then unreach
 13 real PDFs showed that T12 had cut Talheim from 10 to 7 Bohrungen (`Anschüttung` read as `…schüttung` of a well); fixed
 (only Kies-/Filter-/Sandschüttung) with a trap in `s37`; all 13 real PDFs without regression, 0 false.
 
+### 8.12 #16 step 4: Ground Analysis and Homogenbereiche on the round-5 PDFs (2026-11-28, training)
+
+The whole app was run on the round-5 PDFs after #54, as **training** (not blind figures):
+- `POST /api/gutachten`, then the model, the Ground Analysis (100 runs), the Grundwasserfläche, the Homogenbereich
+  proposal for DIN 18300 and the readiness view;
+- through the API, as the tests use it (script outside the repo; the PDFs are not in the repo).
+
+| Report | Lage | Kreuzprobe of the bases (idw) | σ max | Grundwasserfläche (Kreuzprobe) | Readiness |
+|---|---|---|---|---|---|
+| U09 (1 sheet) | Reihe (no coordinates, Lageplan not calibrated) | MAE 2.84 m, 5 Bohrungen | 5.5 m | 1 level, no surface | 8 / 2 / 7 |
+| Planfeststellung, before | Reihe (20 m apart) | MAE 6.55 m, max 15.3 m | 54.3 m | MAE 1.54 m, max 5.61 m; **37 nodes above the terrain** | 10 / 2 / 5 |
+| Planfeststellung, with the Koordinatenliste | coordinates from the tables p. 10–13 (94 of 95 Bohrungen) | **MAE 3.83 m**, max 20.5 m | 20.9 m | MAE 1.22 m, max 3.73 m; 3 nodes above the terrain | 13 / 1 / 3 |
+| BER Baugrund 1 (828 pages) | Gauß-Krüger zone 4 on every profile sheet (v4 E8, EPSG 31468), 79 Bohrungen | MAE 3.56 m, max 20.6 m (tps 3.61 m) | 62.9 m | 56 levels, MAE 0.50 m, max 2.22 m; 0 nodes above the terrain | 11 / 1 / 5 |
+
+- **The limit was the Lage**, not the method (docs/16 S23). The report gives every Aufschluss in a Koordinatenliste
+  of the text, which v4 does not read. The new stage `koordinatentabelle.py` reads 130 of 130 rows. It finds no rows
+  in the other 17 PDFs.
+  - The CRS stays open. The text says `UTM Zone 32U, ETRS89`, but the easting `3476 573,50` has 7 digits, which fits
+    neither UTM nor its zone prefix. The model uses the relative positions, and the hint asks to check the system.
+  - One Schurf row is inconsistent: `S C2` gives 215.31 − 3.20 ≠ 212.18. It is marked.
+- **What still limits the model** is the Bodenart of the extraction (305/405, §8.9): 31 Einheiten, 2 of them
+  unklassifiziert. The correlation of 95 Bohrungen (KRB to 4 m, BK to 14 m, Schürfe to 3 m) does not settle
+  ("Korrelation nach den Nachlaufrunden nicht stabil"). The largest σ is at the extent of Auffüllung 1.
+- **Homogenbereiche (DIN 18300):** the proposal groups the 31 Einheiten into 9 Bereiche. The Gutachter's Bereiche are
+  not in this report as a table.
+- **BER Baugrund 1:** the Bohrungen run along a 13-km Trasse (stations `B-5+365-G` … `SB-13+660-G`).
+  - The Grundwasserfläche is the best of the three: 56 levels, 0.50 m MAE.
+  - The large σ (63 m) is the extent of the sands between distant Bohrungen. One set of Einheiten for 13 km does not
+    hold, and a Trasse needs units per section. That belongs with the Trasse example (docs/20) and is not built.
+  - Homogenbereiche: 59 Einheiten → 16 Bereiche.
+  - The 80 DPH stay outside the IFC: their sheets (Längsschnitte) give no Lage. They are shown, not placed.
+
 ## 9. Next steps
 
 1. Fifth blind round done (§8.8). Fix in this order: no project number as a Bohrung code, codes with a station

@@ -54,6 +54,7 @@ def _extraktor_stand() -> str:
                                                                  EXTRAKTOR.parent / "labor.py",
                                                                  EXTRAKTOR.parent / "textebene.py",
                                                                  EXTRAKTOR.parent / "wassertabelle.py",
+                                                                 EXTRAKTOR.parent / "koordinatentabelle.py",
                                                                  EXTRAKTOR.parent / "sondierungen.py",
                                                                  REPO / "geo_agent" / "soil.py"]:
         h.update(f.read_bytes())
@@ -83,6 +84,20 @@ def wassertabelle_einarbeiten(doc: dict, pdf: Path, ocr: bool = True) -> None:
     except Exception as err:                          # noqa: BLE001 - die Bohrungen gehen vor
         doc.setdefault("wassertabelle", [])
         print(f"Wasserstands-Tabelle nicht gelesen: {type(err).__name__}: {err}", file=sys.stderr)
+
+
+def koordinatentabelle_einarbeiten(doc: dict, pdf: Path, ocr: bool = True) -> None:
+    """Koordinatenlisten des Berichts (services/extractor/koordinatentabelle.py): Lage und GOK der Bohrungen und
+    Sondierungen, wo sie fehlen; die Zeilen stehen auch im Dokument ('koordinatentabelle'). Ein Fehler dort haelt die
+    Extraktion nicht auf."""
+    extraktor()
+    try:
+        import koordinatentabelle
+        doc["koordinatentabelle"] = koordinatentabelle.lesen(pdf, ocr=ocr)
+        koordinatentabelle.einarbeiten(doc, doc["koordinatentabelle"])
+    except Exception as err:                          # noqa: BLE001 - die Bohrungen gehen vor
+        doc.setdefault("koordinatentabelle", [])
+        print(f"Koordinatenliste nicht gelesen: {type(err).__name__}: {err}", file=sys.stderr)
 
 
 def labor_lesen(pdf: Path, ocr: bool = True) -> list[dict]:
@@ -160,6 +175,7 @@ def pdf_extrahieren(name: str, daten: bytes, ocr: bool = True,
         doc["labor"] = labor_lesen(ziel, bool(ocr))                # Laborblaetter der Anlagen (Issue #18)
         wassertabelle_einarbeiten(doc, ziel, bool(ocr))           # Wasserstands-Tabellen des Berichts (Issue #26)
         doc["sondierungen"] = sondierungen_lesen(ziel, bool(ocr))  # DPH/CPT, eigene Stufe (Issue #27)
+        koordinatentabelle_einarbeiten(doc, ziel, bool(ocr))      # Koordinatenlisten des Berichts (#16): Lage, GOK
     finally:
         mod.primitives = original
         mod.RULES["ocr"], mod.RULES["ocr_supplement"] = alt_ocr

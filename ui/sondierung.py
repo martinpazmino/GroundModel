@@ -114,7 +114,7 @@ def zeilen(docs: list[dict], p: Projekt) -> list[dict]:
             "gok": gok, "gok_quelle": gok_q,
             # Lage: Eingabe/Plan im Projekt, sonst die einer importierten Sondierung (BoreholeML), sonst keine
             "x": o.get("x", s.get("x")), "y": o.get("y", s.get("y")), "epsg": o.get("epsg", s.get("crs_epsg")),
-            "lage_aus": o.get("quelle") or (s.get("quelle") or "" if s.get("x") is not None else ""),
+            "lage_aus": o.get("quelle") or ((s.get("lage_quelle") or s.get("quelle") or "") if s.get("x") is not None else ""),
             "geprueft": bool(o.get("geprueft")), "entfernt": o.get("modell") is False,
             "konfidenz": s.get("konfidenz"),
             "hinweise": list(s.get("hinweise") or []) + ([] if werte else ["ohne Werte (nur Code und Seite gelesen)"]),
