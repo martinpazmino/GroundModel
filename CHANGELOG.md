@@ -6,6 +6,12 @@ the version is the app version shown in the footer (`server/api.py`, `VERSION`).
 ## [Unreleased]
 
 ### Added
+- Read-only tools for LLMs over the information package (#30, docs/29 §7.1): `wissen.paket` (overview, Einheiten,
+  Bohrungen, a value by id, gaps, readiness, planner, catalogue; every number with its id and value kind, the parts
+  checked against the manifest) and an optional MCP server `python -m wissen.mcp_server <paket_agsi.zip>`.
+- CPT (docs/05 §5.4): the R_f panel next to q_c is joined into one record (it takes the depth axis of its neighbour),
+  units per channel come from the axis titles (`MN/m²`, `%`, `kPa`), and axis ticks above the frame are no curve.
+  With units the AGS4 and BoreholeML exports carry the CPT of real reports. Sondierungen stress `s15` with R_f.
 - Coordinate lists of the report (#16, docs/17 E8, docs/16 S23): new stage `koordinatentabelle.py` reads
   `Koordinatenliste` tables (Rechtswert, Hochwert, Höhe, Endteufe, Sohle) and fills Lage and GOK of Bohrungen and
   Sondierungen where the profile has none. The CRS comes from the text and only when the easting fits; differences are
