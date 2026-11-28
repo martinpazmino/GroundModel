@@ -329,7 +329,8 @@ def _hb_pset(code: str, je: dict[str, str], einheit: str, schichten_je: dict[str
     out = {"ATV": code, "Gewerk": hb.gewerk(code), "Homogenbereich": bereich or "nicht zugeordnet",
            "Einheiten_im_Bereich": ", ".join(im_bereich),
            "Kennwerte_erforderlich": hb.kennwerte_text(code),
-           "Quelle_Kennwerte": "VOB/C-Matrix der Kennwerte je ATV (homogenbereiche.json, docs/28)"}
+           "Quelle_Kennwerte": "VOB/C-Matrix der Kennwerte je ATV (homogenbereiche.json, docs/28)",
+           "Kennwerte_Matrix_Stand": hb.matrix_stand(code)}
     if schichten_je is not None:
         kb = hb.kennwerte_bereich(code, [s for e in im_bereich for s in schichten_je.get(e, [])])
         for z in kb["kennwerte"]:

@@ -88,6 +88,14 @@ export function homogenbereicheTeil() {
             <option value=${a.code} .selected=${a.code === atv}>${a.code} ${a.gewerk}${alle[a.code] ? " ✓" : ""}</option>`)}
         </select>
       </div>
+      ${(() => {                                          // #17: welche Matrix gegen den Volltext der ATV geprueft ist
+        const a = daten?.atv.find((x) => x.code === atv);
+        if (!a) return nothing;
+        return a.geprueft
+          ? html`<p class="leise klein">Kennwerte gegen den Volltext ${atv}:${a.geprueft.ausgabe} geprüft.</p>`
+          : html`<p class="klein warn">Kennwerte von ${atv} nur aus der Abbildung der Matrix gelesen, nicht gegen den
+              Volltext der ATV geprüft.</p>`;
+      })()}
       ${vs?.gutachten && !Object.keys(je).length ? html`
         <div class="hb-vorschlag">
           <p class="klein"><b>Bereiche des Gutachtens für ${atv}</b></p>

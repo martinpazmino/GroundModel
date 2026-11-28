@@ -74,6 +74,9 @@ def test_psets_je_einheit_und_bodenschicht(tmp_path):
     assert "13 Lagerungsdichte" in je[n[1]]["CPset_Homogenbereich_DIN18300"]["Kennwerte_erforderlich"]
     assert je[n[5]]["CPset_Homogenbereich_DIN18300"]["Homogenbereich"] == "nicht zugeordnet"
     assert je[n[5]]["CPset_Homogenbereich_DIN18301"]["Homogenbereich"] == "B1"
+    # #17: ob die Kennwerte der ATV gegen den Volltext geprueft sind, steht am Pset (ungeprueft wird genannt)
+    assert "nicht gegen den Volltext" in je[n[1]]["CPset_Homogenbereich_DIN18300"]["Kennwerte_Matrix_Stand"]
+    assert je[n[5]]["CPset_Homogenbereich_DIN18301"]["Kennwerte_Matrix_Stand"].startswith("gegen den Volltext DIN 18301:2023-09")
     # Bodenschichten der Bohrsaeulen: nach der Hoehe ihrer Einheit; eine Schicht in zwei Einheiten nennt beide
     saeulen = {s.Name: ue.get_psets(s).get("CPset_Homogenbereich_DIN18300", {}) for s in f.by_type("IfcGeotechnicalStratum")
                if s.Description == "Bohrsaeule"}

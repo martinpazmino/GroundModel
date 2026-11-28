@@ -119,6 +119,11 @@ Längsschnitt as a `WATER` stratum or a surface in the model.
   `services/extractor/synth_laengsschnitt.py` (5 cases: constant, sloped with stations, text merge/contradiction, 4
   traps, uncalibrated): **6/6** right, **0 false**; stress `s29`–`s30`; `tests/test_wasserlinien_laengsschnitt.py`.
 
+
+**Decision on the questions for the expert (2026-11-28, D110):** the Grundwasserfläche stays as built: Ruhewasser >
+nach Bohrende > without kind > angetroffen, and Schichtenwasser never enters. The Bemessungswasserstand, HGW and the
+other levels of the text are listed next to it and never drawn as a surface.
+
 Up: [Index](README.md)
 
 Related: [02 Bohrprofil](02_bohrprofil_generalization.md) · [03 Längsschnitt](03_laengsschnitt_generalization.md) · [08 swissgeol](08_swissgeol_reuse.md)

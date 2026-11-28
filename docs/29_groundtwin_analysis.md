@@ -172,8 +172,8 @@ existing rule *the LLM proposes, the geometry decides* (architecture §6.9).
 | B | data extension: groundwater kind/date (#26), Sondierungen (#27), report tables and lab values (#18) | parallel; critical path |
 | A4 | first correlations with uncertainty (CPT SBT, DPH density; #28, #29) | A2, B |
 | A5 | exports: AGS4, PLAXIS-oriented boreholes/CPT, LLM tools (#30) | A1 |
-| A6 | screening analyses (DAUB TBM pre-selection, clogging, face support, settlement) with an engineer partner | A2, B |
-| A7 | semantic export (JSON-LD, PROV-O, GSO) on demand | A1 |
+| A6 | screening analyses (DAUB TBM pre-selection, clogging, face support, settlement) with an engineer partner (**not planned** until there is one, D113) | A2, B |
+| A7 | semantic export (JSON-LD, PROV-O, GSO) on demand (**not planned** until a consumer asks, D113) | A1 |
 
 ### 8.1 A1 built: information package v0 (Issue #33, 2026-11-22)
 
@@ -261,7 +261,7 @@ simply not mention fines. The planner takes the quantities a project has only as
 (`planen(…, angenommen_im_projekt=…)`). An entry that uses them is at most *hinweisend* and names them. The server sets
 this for the fines class when at least one Schicht is assumed and there is no grading.
 
-**Still open in #35:** the review with the geotechnical expert.
+**Review:** accepted by the user on 2026-11-28, and D108 confirmed (D112).
 
 Tests: `tests/test_bereitschaft_app.py` and one end-to-end check.
 
