@@ -385,8 +385,10 @@ Sondierungen (2026-11-28, `kanten_oben_und_unten`, `tiefenachse_zwei_ticks`, `ka
 in two Baugrundschnitte, as before). U09 5/5, A20 RS 30/30 and BER 80/80 unchanged (BER: 25 entries are the same DPH
 again in the Längsschnitte, with the same Endtiefe; 21 before). Still missing: CPT 8 (0.92 m, the depth axis
 carries only `0`: no scale, nothing guessed). Endtiefen of the aborted CPT stay off by 0.07–0.3 m: the diagram is cut at
-its frame and the Endtiefe of the table is deeper. Each panel pair gives the q_c values; the R_f panel of the same
-CPT is not joined to it yet.
+its frame and the Endtiefe of the table is deeper. Since 2026-11-28 the R_f panel is joined to its q_c record (depth
+axis of the neighbouring panel): 12/12 read CPT carry q_c and R_f with their units from the axis titles (`MN/m²`,
+`%`), so the AGS4 and BoreholeML exports carry them. Found and Endtiefe unchanged (23/24, 19/24); U09, BER and A20
+unchanged.
 
 **Round 6** (A20 Unterlage 20.1, public, strassenbau.niedersachsen.de, 47 MB): frozen twice before opening,
 `benchmark/frozen/runde6_vorher` (code `1e25a60`, before #54) and `runde6_nachher` (code `77f3bd2`); 195 and 194

@@ -87,6 +87,34 @@ SCHUTZ = [
 ]
 
 
+def test_cpt_felder_einheiten_und_r_f_aus_dem_nachbarfeld(stress, regeln):
+    """q_c | R_f nebeneinander (Planfeststellung): ein Datensatz, R_f mit der Tiefenachse des q_c-Felds, Einheiten
+    aus den Achsentiteln; ohne Titel bleibt die Einheit offen (die Exporte rechnen dann nicht um)."""
+    wahr = {s["code"]: s for s in json.loads((stress / "s15_cpt_felder.json").read_text(encoding="utf-8"))["sondierungen"]}
+
+    def lesen():
+        return {s["code"]: s for s in sondierungen.lesen(stress / "s15_cpt_felder.pdf", ocr=False)}
+
+    erg = lesen()
+    for code in ("CPT 15", "CPT 16"):
+        e, w = erg[code], wahr[code]
+        assert e["einheiten"] == {"q_c": "MN/m²", "R_f": "%"} and len(e["beleg"]["felder"]) == 2
+        rf = {round(z[0], 1): z[3] for z in e["werte"]}
+        assert all(abs(rf[round(z[0], 1)] - z[3]) <= 0.05 for z in w["werte"]), code   # R_f 0-5 % auf 0,05
+        assert abs(e["werte"][0][1] - w["werte"][0][1]) <= 0.05                           # Tick ist keine Kurve
+    s04 = sondierungen.lesen(stress / "s04_cpt_linear_log.pdf", ocr=False)[0]
+    assert s04["einheiten"] == {"q_c": "MPa", "f_s": "kPa"}
+    for regel in ("cpt_felder_verbinden", "tiefenachse_vom_nachbarfeld", "achsentitel_im_feld"):
+        regeln[regel] = False
+        assert all(z[3] is None for z in lesen()["CPT 15"]["werte"]), regel               # ohne Regel kein R_f
+        regeln[regel] = True
+    regeln["cpt_einheit_aus_titel"] = False
+    assert "einheiten" not in lesen()["CPT 15"]
+    regeln["cpt_einheit_aus_titel"] = True
+    regeln["kurve_im_rahmen"] = False
+    assert lesen()["CPT 15"]["werte"][0][1] < 0.1                                          # der Tick bei 0 MN/m²
+
+
 def test_rs_art_aus_der_seite_und_ansatzhoehe_nn(stress, regeln):
     """#55: 'RS 3' traegt die Art der Seite ('DPL-5') und die Ansatzhoehe 'NN+9,74m'; ohne Regel keine Hoehe."""
     erg = sondierungen.lesen(stress / "s10_rs_nn.pdf", ocr=False)

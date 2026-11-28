@@ -50,6 +50,11 @@ REGELN: dict[str, bool] = {
     "kanten_oben_und_unten": True,        # #54: nur Ober- UND Unterkante verbinden Rahmen, keine Kurvenstufen/Querlinien
     "tiefenachse_zwei_ticks": True,       # #54: abgebrochene CPT (0 / 1 m): zwei Ticks, 0 an der Oberkante
     "kanal_der_achse": True,              # #54: Werte heissen wie die Achse, auf der sie gelesen werden
+    "achsentitel_im_feld": True,          # Achsentitel aus den Woertern ueber dem eigenen Feld (q_c | R_f nebeneinander)
+    "cpt_einheit_aus_titel": True,        # Einheit je Kanal aus dem Achsentitel ("qc [MN/m²]", "Rf [%]")
+    "cpt_felder_verbinden": True,         # q_c- und R_f-Feld derselben CPT nebeneinander: ein Datensatz
+    "tiefenachse_vom_nachbarfeld": True,  # Feld ohne eigene Tiefenachse: die des Nachbarfelds derselben Sondierung
+    "kurve_im_rahmen": True,              # ein Strich ganz ueber der Ober- oder unter der Unterkante (Tick) ist keine Kurve
     "titel_lokal": True,                  # #54: Kopf eines Nachbardiagramms in derselben Zeile verdeckt keine Ticks
     "endlabel_nullschlaege": True,        # #55: Endlabel bis 0,25 m unter dem Kurvenende ist die Endtiefe (Hinweis)
     "tickstriche_am_rahmen": True,        # #55: linke Tickstriche nur am Rahmen (nicht Schraffur des Nachbarprofils)
@@ -1431,8 +1436,33 @@ def _kalibriere_x_achsen(sd: _SeitenDaten, rahmen: pymupdf.Rect) -> list[_AchseX
             and r.x0 <= rahmen.x1 + 20 * sf
             and not ZAHL_RE.fullmatch(t.strip())
         ]
+        if REGELN["achsentitel_im_feld"]:
+            # zwei Nachbarfelder (q_c | R_f) teilen eine Textzeile: nur die Woerter ueber dem eigenen Feld
+            woerter = sorted(
+                ((r, str(t)) for r, t, *_ in sd.words
+                 if abs((r.y0 + r.y1) / 2.0 - y_such) <= 22 * sf
+                 and rahmen.x0 - 5 * sf <= (r.x0 + r.x1) / 2.0 <= rahmen.x1 + 5 * sf
+                 and not ZAHL_RE.fullmatch(str(t).strip())),
+                key=lambda e: (round(e[0].y0 / (3 * sf)), e[0].x0))
+            if woerter:
+                txt_list = [_falten_norm(" ".join(t for _, t in woerter))]
         ax.label_txt = " ".join(txt_list)
     return achsen
+
+
+EINHEIT_RE = re.compile(r"[\[(]\s*(MN\s*/\s*m\s*(?:²|2|\^2)|MPa|kN\s*/\s*m\s*(?:²|2|\^2)|kPa|%)\s*[\])]", re.I)
+KANAL_WORT = {"q_c": r"(?:spitzenwiderstand|\bq_?c\b)", "f_s": r"(?:mantelreibung|\bf_?s\b)",
+              "R_f": r"(?:reibungsverh\w*|\br_?f\b)"}
+
+
+def _kanal_einheit(label: str, kanal: str) -> str | None:
+    """Einheit eines Kanals aus dem Achsentitel: die Klammer bis 40 Zeichen nach dem Kanalwort ("qc [MN/m²]")."""
+    m = re.search(KANAL_WORT[kanal] + r".{0,40}?" + EINHEIT_RE.pattern, label or "", re.I)
+    if not m:
+        return None
+    e = re.sub(r"\s+", "", m.group(1))
+    return {"mn/m2": "MN/m²", "mn/m^2": "MN/m²", "kn/m2": "kN/m²", "kn/m^2": "kN/m²", "mpa": "MPa",
+            "kpa": "kPa"}.get(e.lower().replace("²", "2"), e) if e != "%" else "%"
 
 
 @dataclass
@@ -1952,8 +1982,10 @@ def _extrahiere_cpt_vektor(
             ax_nach_kanal[kn] = ax
             kanal_von_achse[id(ax)] = kn
     if "q_c" not in ax_nach_kanal and x_achsen:
-        # Primaerachse (bevorzugt oben)
-        ax_nach_kanal["q_c"] = next((ax for ax in x_achsen if ax.band == "top"), x_achsen[0])
+        # Primaerachse (bevorzugt oben); eine Achse mit eigenem Namen (R_f) wird nicht zur q_c-Achse
+        freie = [ax for ax in x_achsen if id(ax) not in kanal_von_achse] if REGELN["kanal_der_achse"] else x_achsen
+        if freie:
+            ax_nach_kanal["q_c"] = next((ax for ax in freie if ax.band == "top"), freie[0])
     if "f_s" not in ax_nach_kanal and len(x_achsen) >= 2:
         andere = [ax for ax in x_achsen if ax is not ax_nach_kanal.get("q_c")]
         if andere:
@@ -1970,6 +2002,9 @@ def _extrahiere_cpt_vektor(
                 if it[0] == "l":
                     a, b = it[1], it[2]
                     if abs(b.y - a.y) > 1e-4:
+                        if REGELN["kurve_im_rahmen"] and (max(a.y, b.y) <= rahmen.y0 + 0.1 * sf
+                                                          or min(a.y, b.y) >= rahmen.y1 - 0.1 * sf):
+                            continue                      # Tick der Wertachse ueber dem Rahmen, kein Kurvenstueck
                         segmente.append(((a.x, a.y), (b.x, b.y)))
                         alle_ys.append(a.y)
                         alle_ys.append(b.y)
@@ -1994,13 +2029,14 @@ def _extrahiere_cpt_vektor(
             kanal = "q_c"
 
         ax = ax_nach_kanal.get(kanal) or ax_nach_kanal.get("q_c")
+        if ax is None and REGELN["kanal_der_achse"] and len(x_achsen) == 1:
+            ax = x_achsen[0]                              # ein Feld mit nur seiner eigenen (benannten) Achse
         if ax is None:
             continue
         if REGELN["kanal_der_achse"] and id(ax) in kanal_von_achse and kanal_von_achse[id(ax)] != kanal:
-            if ax_nach_kanal.get(kanal) is not ax:
-                # #54: ein Kanal ohne eigene Achse wird auf der Achse eines anderen gelesen (Feld R_f 0-5 %):
-                # die Werte sind dann Werte dieser Achse, nicht des vermuteten Kanals
-                kanal = kanal_von_achse[id(ax)]
+            # #54: ein Kanal ohne eigene Achse wird auf der Achse eines anderen gelesen (Feld R_f 0-5 %):
+            # die Werte sind dann Werte dieser Achse, nicht des vermuteten Kanals
+            kanal = kanal_von_achse[id(ax)]
 
         t_lo = max(0.0, round(min(y_ax.a_y * y + y_ax.b_y for y in alle_ys) * 5.0) / 5.0)
         t_hi = round(max(y_ax.a_y * y + y_ax.b_y for y in alle_ys) * 5.0) / 5.0
@@ -2465,6 +2501,15 @@ def _extrahiere_diagramme(
     kand_rahmen = _kandidaten_rahmen(sd)
     ergebnisse: list[dict] = []
     abgedeckte_koepfe: set[int] = set()
+    # Tiefenachsen der Felder, die eine eigene haben (fuer Nachbarfelder ohne Beschriftung, z. B. R_f neben q_c)
+    mit_achse: list[tuple[pymupdf.Rect, _AchseY, str]] = []
+    if REGELN["tiefenachse_vom_nachbarfeld"]:
+        for r_, _ in kand_rahmen:
+            k_ = _naechster_kopf(koepfe, r_, sf)
+            if k_ is not None:
+                y_, _h = _kalibriere_y_achse(sd, r_, nhn_global, k_.ansatzhoehe)
+                if y_ is not None:
+                    mit_achse.append((r_, y_, k_.code))
 
     for rahmen, r_typ in kand_rahmen:
         # Bei achse_arithmetisch_und_rahmen=False laesst _kandidaten_rahmen auch ungerahmte Kurven zu
@@ -2492,6 +2537,16 @@ def _extrahiere_diagramme(
             pass
 
         y_ax, y_hinweise = _kalibriere_y_achse(sd, rahmen, nhn_global, ansatz)
+        if y_ax is None and REGELN["tiefenachse_vom_nachbarfeld"]:
+            # Felder einer Sondierung teilen die Tiefenachse: gleicher Kopf, gleiche Unterkante (± 2,5 sf), Oberkante
+            # bis 25 sf (Gitter durch die Ticks, wie bei kanten_oben_und_unten), nebeneinander (Luecke <= 120 sf);
+            # nur die Achse wird uebernommen, nie Werte
+            nachbar = next((y_ for r_, y_, c_ in mit_achse
+                            if c_ == kopf.code and r_ != rahmen
+                            and abs(r_.y0 - rahmen.y0) <= 25 * sf and abs(r_.y1 - rahmen.y1) <= 2.5 * sf
+                            and 0 <= max(rahmen.x0 - r_.x1, r_.x0 - rahmen.x1) <= 120 * sf), None)
+            if nachbar is not None:
+                y_ax, y_hinweise = nachbar, ["Tiefenachse vom Nachbarfeld derselben Sondierung übernommen"]
         if y_ax is None:
             continue
 
@@ -2577,6 +2632,14 @@ def _extrahiere_diagramme(
             werte_cpt, cpt_hinw, kanal_grenzen = _extrahiere_cpt_vektor(sd, rahmen, x_achsen, y_ax)
             if not werte_cpt:
                 continue
+            einheiten: dict[str, str] = {}
+            if REGELN["cpt_einheit_aus_titel"]:
+                # Einheit nur aus dem Titel der Achse; ohne Titel bleibt sie offen (die Exporte rechnen dann nicht um)
+                for i, kn in ((1, "q_c"), (2, "f_s"), (3, "R_f")):
+                    if any(z[i] is not None for z in werte_cpt):
+                        e = next((u for ax in x_achsen if (u := _kanal_einheit(ax.label_txt, kn))), None)
+                        if e:
+                            einheiten[kn] = e
             ergebnisse.append(
                 {
                     "code": kopf.code,
@@ -2584,6 +2647,7 @@ def _extrahiere_diagramme(
                     "seite": sd.seite_nr,
                     "form": form,
                     "werte": werte_cpt,
+                    **({"einheiten": einheiten} if einheiten else {}),
                     "endtiefe": round(werte_cpt[-1][0], 2),
                     "ansatzhoehe": ansatz,
                     "konfidenz": 0.90 if not y_hinweise else 0.70,
@@ -2914,6 +2978,46 @@ def _endpruefung(
             break
 
 
+def _kanaele(s: dict) -> set[int]:
+    return {i for z in s.get("werte") or [] for i in (1, 2, 3) if len(z) > i and z[i] is not None}
+
+
+def _cpt_felder_verbinden(gruppe: list[dict], sf: float) -> list[dict]:
+    """q_c- und R_f-Feld derselben CPT nebeneinander (gleiche Seite, gleicher Code): ein Datensatz.
+
+    Nur Diagramme mit verschiedenen Kanaelen, deren Rahmen sich in der Hoehe zu >= 80 % decken und hoechstens 120 × sf
+    auseinanderliegen; die Tiefen (0,20-m-Raster) werden zusammengelegt, nie neu abgetastet."""
+    cpt = sorted((s for s in gruppe if s.get("form") == "diagramm" and str(s.get("art", "")).upper().startswith("CP")
+                  and s.get("werte") and (s.get("beleg") or {}).get("bbox")), key=lambda s: s["beleg"]["bbox"][0])
+    rest = [s for s in gruppe if s not in cpt]
+    out: list[dict] = []
+    for s in cpt:
+        vor = out[-1] if out else None
+        if vor is not None:
+            a, b = vor["beleg"]["bbox"], s["beleg"]["bbox"]
+            deckung = min(a[3], b[3]) - max(a[1], b[1])
+            if (deckung >= 0.8 * min(a[3] - a[1], b[3] - b[1]) and 0 <= b[0] - a[2] <= 120 * sf
+                    and not (_kanaele(vor) & _kanaele(s))):
+                zeilen = {round(float(z[0]), 2): list(z) + [None] * (4 - len(z)) for z in vor["werte"]}
+                for z in s["werte"]:
+                    k = round(float(z[0]), 2)
+                    ziel = zeilen.setdefault(k, [z[0], None, None, None])
+                    for i in (1, 2, 3):
+                        if len(z) > i and z[i] is not None and ziel[i] is None:
+                            ziel[i] = z[i]
+                vor["werte"] = [zeilen[k] for k in sorted(zeilen)]
+                vor["endtiefe"] = max(float(vor.get("endtiefe") or 0), float(s.get("endtiefe") or 0)) or None
+                if einh := {**(s.get("einheiten") or {}), **(vor.get("einheiten") or {})}:
+                    vor["einheiten"] = einh
+                vor["beleg"]["felder"] = (vor["beleg"].get("felder") or [a]) + [b]
+                vor["beleg"]["bbox"] = [min(a[0], b[0]), min(a[1], b[1]), max(a[2], b[2]), max(a[3], b[3])]
+                vor["hinweise"] = list(dict.fromkeys((vor.get("hinweise") or []) + (s.get("hinweise") or [])
+                                                     + ["Kanäle aus zwei Feldern nebeneinander zusammengeführt"]))
+                continue
+        out.append(s)
+    return out + rest
+
+
 def _zusammenfuehren(
     roh_liste: list[dict],
     seiten_daten: dict[int, _SeitenDaten],
@@ -2926,7 +3030,10 @@ def _zusammenfuehren(
         nach_seite_code[(int(s["seite"]), _norm_code(s["code"]))].append(s)
 
     seite_bereinigt: list[dict] = []
-    for (_, _), gruppe in nach_seite_code.items():
+    for (seite_nr, _), gruppe in nach_seite_code.items():
+        if REGELN["cpt_felder_verbinden"] and len(gruppe) > 1:
+            sd_s = seiten_daten.get(seite_nr)
+            gruppe = _cpt_felder_verbinden(gruppe, sd_s.scale_f if sd_s else 1.0)
         if len(gruppe) == 1:
             seite_bereinigt.append(gruppe[0])
             continue
