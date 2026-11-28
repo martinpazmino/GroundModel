@@ -1363,8 +1363,8 @@ def _fall_s15_cpt_felder(ordner: Path) -> str:
     seite.insert_text((x0b, 80.0), "Ansatzhöhe: +213,28 m NHN", fontsize=6.0)
 
     sond = []
-    for code, qc, pq, gok in (("CPT 15", qc15, pq15, 213.4), ("CPT 16", qc16, pq16, 213.28)):
-        werte = [[round(i * 0.2, 1), q, None, None] for i, q in enumerate(qc)]
+    for code, qc, rf, pq, gok in (("CPT 15", qc15, rf15, pq15, 213.4), ("CPT 16", qc16, rf16, pq16, 213.28)):
+        werte = [[round(i * 0.2, 1), q, None, r] for i, (q, r) in enumerate(zip(qc, rf))]   # R_f im Nachbarfeld
         idx = sorted({round(k * (len(werte) - 1) / 9) for k in range(10)}) if len(werte) > 10 else range(len(werte))
         stichprobe = [{"tiefe": werte[i][0], "wert": {"q_c": werte[i][1]}, "seite": 1,
                        "lage": f"Diagramm qc=({pq[i][0]:.1f}, {pq[i][1]:.1f}) pt"} for i in idx]

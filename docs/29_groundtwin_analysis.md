@@ -133,6 +133,34 @@ run a catalogue entry. Every number in an answer must come from a tool result wi
 the package without provenance and never are the analysis engine (not reproducible, not auditable). This extends the
 existing rule *the LLM proposes, the geometry decides* (architecture §6.9).
 
+### 7.1 Built: read-only tools and an MCP server (2026-11-28, #30)
+
+`services/wissen/wissen/paket.py` holds the tools as plain functions on an information package (the `agsi` ZIP of
+§8.1). They read and never write. Only the planner computes anything, and it is deterministic.
+
+| Tool | Answers with |
+|---|---|
+| `uebersicht` | project, CRS, sources with sha256, models, readiness, the check of the parts |
+| `einheiten` | Einheiten with properties, each with value kind and provenance from the manifest |
+| `bohrungen` | Bohrungen with Lage, Endtiefe and Schichten (description of the Gutachten, Einheit) |
+| `wert` | one object by its id (`E1`, `B3`, `B3/S2`, `G1`); a Schicht inherits the record of its Bohrung's columns |
+| `luecken` | open points of the manifest, blocked and indicative assessments (missing, assumed), completeness |
+| `bewertbarkeit` | the readiness as exported |
+| `planen` | the planner for chosen base quantities ("what would a grading make assessable") |
+| `katalog` | the catalogue, or one entry with inputs, outputs, validity, uncertainty and source |
+
+- **Ids:** every result carries `quelle.ids` and the value kind of each number. The server's instruction tells the LLM
+  to quote numbers only with them, and to say what is missing instead of estimating it.
+- **Integrity:** opening the package checks the sha256 of each part against the manifest. A changed part is named and
+  `integritaet_ok` is false.
+- **MCP server:** `python -m wissen.mcp_server <paket_agsi.zip>` runs over stdio. It needs the optional `mcp` 2.x
+  (`requirements-mcp.txt`, MIT). Every tool carries `read_only_hint` and none is destructive. For Claude Desktop or
+  Claude Code: `{"command": "python", "args": ["-m", "wissen.mcp_server", "<paket>"], "cwd": "services/wissen"}`.
+- **Tests:** `tests/test_wissen_paket.py` builds the Berlin package through the app, checks ids and value kinds,
+  tampers with a part, and lists and calls the MCP tools (skipped without `mcp`).
+- **Not built:** running catalogue entries from the tools. They point to code in other parts, and the package carries
+  results, not inputs for every entry.
+
 ## 8. Roadmap
 
 | Phase | Content | Depends on |

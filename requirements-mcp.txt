@@ -1,0 +1,3 @@
+# Optional: MCP-Server ueber ein Informationspaket (python -m wissen.mcp_server <paket_agsi.zip>, docs/29 §7.1).
+# Die Werkzeuge (services/wissen/wissen/paket.py) gehen ohne MCP; nur der Server braucht es.
+mcp>=2.3,<3
