@@ -188,6 +188,7 @@ def schichtmodell(bohrungen: list[Bohrung], kontakte: list[list[Kontakt]], punkt
     5. Ausdehnung nicht durchgehender Einheiten begrenzen (_ausdehnung)
     """
     nb, n = len(bohrungen), len(kontakte[0]) if kontakte else 0
+    knoten_abschnitt, einheit_abschnitt = _abschnitte(bohrungen, kontakte, punkte, xy_b, n)
     if oben is None:
         oben = interpolieren(punkte, xy_b, np.array([b.gok for b in bohrungen]), methode)
 
@@ -233,6 +234,8 @@ def schichtmodell(bohrungen: list[Bohrung], kontakte: list[list[Kontakt]], punkt
     for _ in range(ZENSUR_RUNDEN):
         for j in geaendert:                               # nur Flaechen mit neuen Stuetzpunkten neu rechnen
             roh[j] = flaeche({**exakt[j], **{bi: z for (bi, jj), z in frei.items() if jj == j}, **zensur[j]}, j)
+            if knoten_abschnitt is not None and einheit_abschnitt[j] is not None:
+                roh[j] = np.where(knoten_abschnitt == einheit_abschnitt[j], roh[j], np.inf)   # anderer Abschnitt: 0
         flaechen = verschneiden(oben, roh, basis)
         geaendert = set()
         for bi in range(nb):
@@ -257,6 +260,20 @@ def schichtmodell(bohrungen: list[Bohrung], kontakte: list[list[Kontakt]], punkt
             "max_abweichung_bohrungen": abweichung}
 
 
+def _abschnitte(bohrungen: list[Bohrung], kontakte: list[list[Kontakt]], punkte: np.ndarray, xy_b: np.ndarray,
+                n: int) -> tuple[np.ndarray | None, list[int | None]]:
+    """Trasse in Abschnitten (einheiten.korrelieren_abschnittsweise): Abschnitt je Netzknoten (Lage auf der Achse,
+    Grenzen zwischen den Abschnitten) und je Einheit; ohne Abschnitte (None, [None] * n)."""
+    if not bohrungen or bohrungen[0].trasse is None:
+        return None, [None] * n
+    a = bohrungen[0].trasse
+    ox, oy = bohrungen[0].x - xy_b[0][0], bohrungen[0].y - xy_b[0][1]   # lokales System des Netzes
+    s = (punkte[:, 0] + ox - a["mx"]) * a["ux"] + (punkte[:, 1] + oy - a["my"]) * a["uy"]
+    knoten = np.searchsorted(np.array(a["grenzen"], dtype=float), s)
+    einheit = [next((b.abschnitt for b, ks in zip(bohrungen, kontakte) if ks[j].art != "fremd"), None) for j in range(n)]
+    return knoten, einheit
+
+
 def _ausdehnung(flaechen: np.ndarray, kontakte: list[list[Kontakt]], punkte: np.ndarray, xy_b: np.ndarray) -> list[int]:
     """Ausdehnung von Einheiten, die nicht in allen Bohrungen vorkommen (Linsen, Auskeilen).
 
@@ -270,7 +287,7 @@ def _ausdehnung(flaechen: np.ndarray, kontakte: list[list[Kontakt]], punkte: np.
     anzahl = []
     for j in range(n):
         ind = {bi: 1.0 if ks[j].status == "vorhanden" else 0.0
-               for bi, ks in enumerate(kontakte) if ks[j].status != "unbekannt"}
+               for bi, ks in enumerate(kontakte) if ks[j].status != "unbekannt" and ks[j].art != "fremd"}
         if not ind or min(ind.values()) == 1.0:
             anzahl.append(0)
             continue

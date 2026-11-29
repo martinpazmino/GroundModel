@@ -147,6 +147,7 @@ export interface Einstellungen {
   methode: string; puffer: number | null; raster: number | null; basis: number | null; gok_relativ: boolean;
   gelaende_dgm: boolean;                            // Oberkante des Modells aus dem DGM (an den Bohrungen auf die GOK)
   orientierung?: Record<string, { fallrichtung: number; fallwinkel: number }> | null;   // implizit, je Einheit (docs/27 G4)
+  abschnitt_m?: number | null;                      // Trasse: Einheiten je Abschnitt dieser Laenge (docs/18 §7.1)
 }
 
 export interface Zustand {

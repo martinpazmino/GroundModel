@@ -193,6 +193,45 @@ left out) is noted.
 | Buffer, mesh | ½ median dist. (5–100 m, by hand up to 5 km); √area / 40 (0.5–10 m), always ≤ 30,000 nodes | Size of the site; Trassen > 5 km ([20 §2](20_lage_pruefung_viewer.md#2-moving-the-geometry-and-models-over-5-km)) |
 | Base | Deepest Endteufe | Do not model below what was explored |
 
+### 7.1 Trasse in Abschnitten (option, 2026-11-28)
+
+One sequence of Einheiten over many kilometres forces different layer sequences into one. BER (blind round 5, a
+13-km Trasse) showed σ up to 63 m at the extent of its sands (docs/15 §8.12). Setting `abschnitt_m` (*Einheiten →
+Erweitert → Einheiten je Abschnitt entlang der Trasse*, default off) does this:
+
+1. **Sections.** The Bohrungen are cut into sections of that length along the main direction of their plan
+   (principal axis), with at least 3 Bohrungen per section (`einheiten.abschnitte_entlang`). The borders lie halfway
+   between the last Bohrung of one section and the first of the next.
+2. **Correlation.** The Einheiten are correlated per section (`korrelieren_abschnittsweise`) and named after it
+   (`A2 Sand 1`).
+3. **Other sections.** In the Bohrungen of other sections a unit gets the contact kind **`fremd`** (status *fehlt*).
+   It is never a support point.
+4. **Interpolation.** Each surface is interpolated only from the Bohrungen of its own section and only at the nodes
+   of that section. At the other nodes the unit has thickness 0, never invented (`flaechen._abschnitte`). The layers
+   step at a border.
+5. **Analysis.** Kreuzprobe, Unsicherheit and the IFC use the same rule. A unit of a later section can show the
+   censoring margin below the Endteufe of a Bohrung of an earlier section, but never within the drilled interval.
+
+**Measured** (Kreuzprobe of the bases, IDW, MAE / max):
+
+| Case | Without | 1 km | 2 km | 3 km |
+|---|---|---|---|---|
+| Synthetic, sequence changes at km 3 | 0.31 / 6.8 m | **0.03 / 0.22 m** | 0.24 / 6.9 m (a section straddles the change) | 0.02 / 0.29 m |
+| Synthetic Trasse, same sequence throughout | 0.38 / 1.5 m | 0.46 / 3.9 m | 0.44 / 3.8 m | 0.36 / 2.1 m |
+| **BER** (real, 13 km, 79 Bohrungen, training) | 3.56 / 20.6 m, σ max 62.9 m | **1.17** / 25.8 m, σ 36.7 m | 1.26 / 25.8 m, σ 17.3 m | **1.18 / 11.9 m**, σ 21.8 m |
+
+The option helps where the sequence changes along the Trasse. Where the geology is continuous it costs a little,
+because each section has fewer Bohrungen. That is why it stays off by default.
+
+- A model longer than 3 km and elongated (transverse spread < 1/5 of the longitudinal) gets a hint to consider it.
+- Whether it helps is shown by the Kreuzprobe of the Ground Analysis.
+- A first try that only correlated per section, but interpolated over all Bohrungen, made the model worse: 0.31 →
+  2.42 m on the first case, because wedges formed towards the zero thickness in the other sections (docs/16 M44).
+- With a user's Vorgabe of Einheiten the sections are not applied, since the Vorgabe holds for the whole model.
+
+Tests: `services/modeler/tests/test_modell.py::test_trasse_einheiten_je_abschnitt`,
+`tests/test_trasse_abschnitte_app.py`.
+
 ## 8. Limits and next steps
 
 1. **Correlation only by class and elevation**: two different sands (e.g. Talsand and

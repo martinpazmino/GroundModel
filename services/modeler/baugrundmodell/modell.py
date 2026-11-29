@@ -11,7 +11,8 @@ import numpy as np
 from scipy.spatial import cKDTree
 
 from . import __version__
-from .einheiten import (Bohrung, Einheit, Kontakt, bohrungen_aus_extraktion, kontakte, korrelieren)
+from .einheiten import (Bohrung, Einheit, Kontakt, bohrungen_aus_extraktion, kontakte, korrelieren,
+                        korrelieren_abschnittsweise)
 from .flaechen import (ERWEITERUNGEN, MIN_MAECHTIGKEIT, PRAESENZ_SCHWELLE, gebiet, hinweise_holen, hinweise_starten, netz,
                        orientierungen_setzen,
                        schichtmodell)
@@ -85,7 +86,7 @@ def bauen(docs: list[dict], vorgabe: list[Einheit] | None = None, methode: str =
           ursprung: tuple[float, float] | None = None, gelaende=None, gelaende_info: dict | None = None,
           orientierung: dict[str, dict] | None = None,
           sondierungen_stuetzpunkte: bool = False,
-          zusatz_stuetzpunkte: list[dict] | None = None) -> Modell:
+          zusatz_stuetzpunkte: list[dict] | None = None, abschnitt_m: float | None = None) -> Modell:
     """ursprung: fester lokaler Nullpunkt (App: bleibt beim Verschieben von Bohrungen stehen, die Ansicht springt nicht).
 
     gelaende: DGM-Raster (x0, y0, dx, dy, z, epsg) fuer die Oberkante (umgebung.py); gelaende_info: Name und Quelle.
@@ -93,11 +94,22 @@ def bauen(docs: list[dict], vorgabe: list[Einheit] | None = None, methode: str =
     Erweiterung, die danach fragt (implizit); steht mit Quelle "Eingabe" im Bericht.
     sondierungen_stuetzpunkte: Option (Standard AUS, Issue #28), zusaetzliche Stuetzpunkte aus Sondierungen
     (zusatz_stuetzpunkte) in die Flaecheninterpolation einzubeziehen; Bohrkontakte bleiben exakt.
+    abschnitt_m: Trasse in Abschnitte dieser Laenge entlang der Hauptrichtung, Einheiten je Abschnitt korreliert
+    (Standard AUS; mit einer Vorgabe der Einheiten nicht, die gilt fuer das ganze Modell).
     """
     bohrungen, ausgeschlossen, epsg = bohrungen_aus_extraktion(docs)
     if not bohrungen:
         raise ValueError("keine modellfaehige Bohrung (Koordinaten, GOK und Schichten noetig)")
-    einheiten, zuordnung, hinweise = korrelieren(bohrungen, vorgabe)
+    abschnitte: list[dict] = []
+    if abschnitt_m and not vorgabe and len(bohrungen) >= 6:
+        einheiten, zuordnung, hinweise, abschnitte = korrelieren_abschnittsweise(bohrungen, float(abschnitt_m))
+        hinweise.insert(0, f"Einheiten je Abschnitt entlang der Trasse ({len(abschnitte)} Abschnitte à etwa "
+                           f"{abschnitt_m:.0f} m): " + ", ".join(f"{a['name']} {a['von_m']:.0f}–{a['bis_m']:.0f} m "
+                                                                 f"({len(a['bohrungen'])} Bohrungen)" for a in abschnitte))
+    else:
+        einheiten, zuordnung, hinweise = korrelieren(bohrungen, vorgabe)
+        if abschnitt_m and vorgabe:
+            hinweise.append("Abschnitte entlang der Trasse nicht angewandt: die Vorgabe der Einheiten gilt für das ganze Modell")
     if epsg is None:
         hinweise.append("Lage ohne Georeferenz (lokales System)")
     schema = [b.code for b in bohrungen if b.lage == "schematisch"]
@@ -117,6 +129,11 @@ def bauen(docs: list[dict], vorgabe: list[Einheit] | None = None, methode: str =
         nn = 20.0
     puffer = puffer if puffer is not None else standard_puffer(nn)
     ausdehnung = float(max(np.ptp(xy_b[:, 0]), np.ptp(xy_b[:, 1]), 20.0))
+    if not abschnitte and len(bohrungen) >= 6 and ausdehnung > 3000.0:
+        ew = np.linalg.eigvalsh(np.cov(xy_b.T))                    # langgestreckt: Streuung quer << laengs
+        if ew[0] < ew[1] / 25.0:
+            hinweise.append(f"langgestreckte Trasse ({ausdehnung / 1000:.1f} km): eine Einheitenfolge für die ganze "
+                            "Länge; Abschnitte entlang der Trasse erwägen (Einheiten → Erweitert)")
     polygon = gebiet(xy_b, puffer)
     flaeche = 0.5 * abs(np.dot(polygon[:, 0], np.roll(polygon[:, 1], 1)) - np.dot(polygon[:, 1], np.roll(polygon[:, 0], 1)))
     if raster is None:
@@ -168,6 +185,7 @@ def bauen(docs: list[dict], vorgabe: list[Einheit] | None = None, methode: str =
                                       "praesenz_schwelle": PRAESENZ_SCHWELLE, "gelaende": gel,
                                       "reifegrad": grad, "herkunft": je_herkunft,
                                       "sondierungen_stuetzpunkte": bool(sondierungen_stuetzpunkte),
+                                      **({"abschnitte": abschnitte, "abschnitt_m": float(abschnitt_m)} if abschnitte else {}),
                                       **({"stuetzpunkte_sondierung": stuetz_proto} if stuetz_proto else {}),
                                       **({"orientierung": beschrieben} if beschrieben is not None else {}),
                                       **({"orientierung_vorgabe": {str(j): list(v) for j, v in vorgaben.items()}}

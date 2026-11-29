@@ -221,7 +221,7 @@ def modell_bauen(docs: list[dict], vorgabe: list[dict] | None = None, methode: s
                  ursprung: tuple[float, float] | None = None, gelaende=None, gelaende_info: dict | None = None,
                  orientierung: dict[str, dict] | None = None,
                  sondierungen_stuetzpunkte: bool = False,
-                 zusatz_stuetzpunkte: list[dict] | None = None):
+                 zusatz_stuetzpunkte: list[dict] | None = None, abschnitt_m: float | None = None):
     """Nur die Geometrie (teuer bei Trassen); das IFC schreibt ifc_bytes. gelaende: DGM-Raster fuer die Oberkante.
     methode "implizit": GemPy (docs/27 G3), nur wenn installiert."""
     if methode == "implizit" and not implizit_verfuegbar():
@@ -229,7 +229,8 @@ def modell_bauen(docs: list[dict], vorgabe: list[dict] | None = None, methode: s
                          "unter Erweitert IDW oder Dünnplatten-Spline wählen")
     return bauen(docs, einheiten_aus_vorgabe(vorgabe) if vorgabe else None, methode, raster, puffer, basis, ursprung,
                  gelaende=gelaende, gelaende_info=gelaende_info, orientierung=orientierung,
-                 sondierungen_stuetzpunkte=sondierungen_stuetzpunkte, zusatz_stuetzpunkte=zusatz_stuetzpunkte)
+                 sondierungen_stuetzpunkte=sondierungen_stuetzpunkte, zusatz_stuetzpunkte=zusatz_stuetzpunkte,
+                 abschnitt_m=abschnitt_m)
 
 
 def ifc_bytes(m, docs: list[dict], pruefstand: str | None = None, durchmesser: float | None = None,
