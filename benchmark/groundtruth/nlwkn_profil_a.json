@@ -1,0 +1,223 @@
+{
+ "file": "nlwkn_profil_a.pdf",
+ "sha256": "77a83de8db4453eeb61dcc014181d3efdcae0c8529f4b0b9b8813bba294bf9c3",
+ "source": "oeffentlich: https://www.nlwkn.niedersachsen.de/download/107469/Anlage_1.1_-_Bohrprofile_und_Rammdiagramme_-_Profil_A.pdf",
+ "notes": "Blindtest Runde 8 (nach dem Einfrieren transkribiert, aus der Textschicht mit Positionen; Bild der ganzen Seite geprueft). pruefTechnik ZDL fuer NLWKN, Anlage 1.1 'Bohrprofile und Rammdiagramme Profil A' (IDAT, M 1:100, eine Seite 2523 x 822 pt): RKS A4, A3, A2, A0, A1 mit Ansatzhoehe 'NN+…m', Labels '( NN ) Tiefe' = Unterkante, Beschreibungen in Folge; Bodenart = Hauptanteil, 'Auffuellung (Mutterboden …)' = Auffuellung, 'Mutterboden [S,u,h]' = Mutterboden. GW je RKS (09./10.12.2008) links der Saeule. DPL A4, A3, A2, A1 neben den RKS: Ansatzhoehe und Endtiefe aus dem Blatt (letzte Tiefe, Abbruchwert 'n/10cm'); Werte nicht transkribiert (Kurve, nur N10 > 30 als Zahl).",
+ "boreholes": [
+  {
+   "code": "RKS A4",
+   "kind": "rks",
+   "page": 1,
+   "gok": 91.74,
+   "layers": [
+    {
+     "top": 0.0,
+     "bottom": 2.8,
+     "soil": "Schluff"
+    },
+    {
+     "top": 2.8,
+     "bottom": 3.0,
+     "soil": "Sand"
+    }
+   ],
+   "gw_depths": [
+    1.05
+   ],
+   "gw_status": null
+  },
+  {
+   "code": "RKS A3",
+   "kind": "rks",
+   "page": 1,
+   "gok": 93.55,
+   "layers": [
+    {
+     "top": 0.0,
+     "bottom": 0.3,
+     "soil": "Auffuellung"
+    },
+    {
+     "top": 0.3,
+     "bottom": 2.0,
+     "soil": "Auffuellung"
+    },
+    {
+     "top": 2.0,
+     "bottom": 2.3,
+     "soil": "Sand"
+    },
+    {
+     "top": 2.3,
+     "bottom": 2.7,
+     "soil": "Torf"
+    },
+    {
+     "top": 2.7,
+     "bottom": 3.0,
+     "soil": "Sand"
+    },
+    {
+     "top": 3.0,
+     "bottom": 3.5,
+     "soil": "Torf"
+    },
+    {
+     "top": 3.5,
+     "bottom": 4.5,
+     "soil": "Sand"
+    },
+    {
+     "top": 4.5,
+     "bottom": 6.25,
+     "soil": "Kies"
+    },
+    {
+     "top": 6.25,
+     "bottom": 7.0,
+     "soil": "Sand"
+    }
+   ],
+   "gw_depths": [
+    2.19
+   ],
+   "gw_status": null
+  },
+  {
+   "code": "RKS A2",
+   "kind": "rks",
+   "page": 1,
+   "gok": 96.12,
+   "layers": [
+    {
+     "top": 0.0,
+     "bottom": 0.3,
+     "soil": "Auffuellung"
+    },
+    {
+     "top": 0.3,
+     "bottom": 1.1,
+     "soil": "Auffuellung"
+    },
+    {
+     "top": 1.1,
+     "bottom": 1.7,
+     "soil": "Auffuellung"
+    },
+    {
+     "top": 1.7,
+     "bottom": 2.2,
+     "soil": "Torf"
+    },
+    {
+     "top": 2.2,
+     "bottom": 4.25,
+     "soil": "Sand"
+    },
+    {
+     "top": 4.25,
+     "bottom": 5.3,
+     "soil": "Sand"
+    },
+    {
+     "top": 5.3,
+     "bottom": 5.6,
+     "soil": "Torf"
+    },
+    {
+     "top": 5.6,
+     "bottom": 6.2,
+     "soil": "Sand"
+    },
+    {
+     "top": 6.2,
+     "bottom": 7.0,
+     "soil": "Sand"
+    }
+   ],
+   "gw_depths": [
+    3.17
+   ],
+   "gw_status": null
+  },
+  {
+   "code": "RKS A0",
+   "kind": "rks",
+   "page": 1,
+   "gok": 95.91,
+   "layers": [
+    {
+     "top": 0.0,
+     "bottom": 2.0,
+     "soil": "Auffuellung"
+    },
+    {
+     "top": 2.0,
+     "bottom": 2.2,
+     "soil": "Torf"
+    },
+    {
+     "top": 2.2,
+     "bottom": 4.2,
+     "soil": "Sand"
+    },
+    {
+     "top": 4.2,
+     "bottom": 4.9,
+     "soil": "Sand"
+    },
+    {
+     "top": 4.9,
+     "bottom": 5.0,
+     "soil": "Torf"
+    }
+   ],
+   "gw_depths": [
+    2.57
+   ],
+   "gw_status": null
+  },
+  {
+   "code": "RKS A1",
+   "kind": "rks",
+   "page": 1,
+   "gok": 94.93,
+   "layers": [
+    {
+     "top": 0.0,
+     "bottom": 0.3,
+     "soil": "Mutterboden"
+    },
+    {
+     "top": 0.3,
+     "bottom": 1.1,
+     "soil": "Sand"
+    },
+    {
+     "top": 1.1,
+     "bottom": 2.65,
+     "soil": "Sand"
+    },
+    {
+     "top": 2.65,
+     "bottom": 3.8,
+     "soil": "Sand"
+    },
+    {
+     "top": 3.8,
+     "bottom": 4.2,
+     "soil": "Torf"
+    },
+    {
+     "top": 4.2,
+     "bottom": 5.0,
+     "soil": "Sand"
+    }
+   ],
+   "gw_depths": [
+    0.91
+   ],
+   "gw_status": null
+  }
+ ]
+}

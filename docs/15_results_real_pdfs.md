@@ -505,7 +505,75 @@ Rothenburg o. d. T. and Aurich. None of them was in the corpus (sha256 compared)
   text layer, pages with vector drawings, scans). Nine reports have vector pages; the two Hamburg ones have none.
 - **Predicted:** 44 Bohrungen in 8 reports and 60 Sondierungen in 8 reports. Four reports gave no Bohrung (Dresden VB
   6065, Lichtenau, NLWKN, Oppenau). Whether that is right or a miss is decided by the ground truth.
-- **Ground truth:** still to be transcribed. These are blind figures once scored, and are kept apart from training.
+- **Ground truth** (transcribed after freezing, 2026-11-29): `benchmark/groundtruth/<name>.json` and
+  `benchmark/groundtruth_sondierungen/<name>.json`, each with notes on how it was read.
+  - Read from the text layer with positions where there is one.
+  - Read from the image where there is none: Aurich (text as curves or in an encoded font), both Hamburg reports (scans;
+    the Borchertring section is a 27556 × 3509 px image without OCR, columns located by OCR of the header row).
+  - N10 values were transcribed wherever the sheet prints them (table or numbers in the bars): 2228 values in 6 reports.
+  - Two rules for duplicates:
+    - Where a report holds the Gutachter's profile and the driller's sheet of the same Bohrung (Dresden `Bg 01/2020` /
+      `B 1`, Hamburg section / field protocol), the Gutachter's profile is the truth.
+    - The other sheet is noted but is not a Bohrung of its own. A prediction under the other code therefore counts as a
+      false Bohrung, although it is the same hole.
+  - Oppenau holds only the report text (the Anlagen are not in the PDF): 0/0, like Halle.
+
+**Blind figures** (v4 as frozen at `67355ba`, Sondierungen stage `e65ec779`):
+
+| | Total |
+|---|---|
+| Bohrungen | **40/90** |
+| Boundaries (exact) | 232/519 (215) |
+| Bodenart (of the found) | 142/240 |
+| GOK | 25/77 |
+| GW | 21/51 |
+| **False Bohrungen** | **4** |
+| False boundaries | 63 |
+| False GW | 0 |
+| Sondierungen found | 49/58 |
+| False Sondierungen | 11 |
+| Endtiefe ± 5 cm | 16/58 |
+| N10 per step | 907/2228 (337 false values) |
+| Ansatzhöhe | 17/52 |
+
+| Report | Bohrungen | Boundaries (exact) | GOK | GW | False B. / boundaries | Sondierungen | Endtiefe | N10 |
+|---|---|---|---|---|---|---|---|---|
+| Rothenburg | 7/7 | 32/32 (32) | 7/7 | – | 0 / 0 | 1/1 | 0/1 | – |
+| Hasenweidweg | 4/4 | 26/26 (24) | 0/4 | 2/2 | 0 / 0 | 4/4 | 3/4 | 326/347 |
+| Offenstetten | 5/5 | 27/30 (21) | 3/5 | 6/6 | 1 / 0 | – | – | – |
+| Wolfsburg | 7/12 | 52/83 (49) | 7/12 | 6/9 | 0 / **48** | 8/10 | 3/10 | – |
+| Aurich | 5/13 | 18/39 (18) | – | 5/5 | 1 / 0 | 5/5 | 5/5 | **250/250** |
+| HH Borchertring | 8/12 | 51/88 (48) | 5/12 | 1/11 | 0 / 13 | 7/9 (5 false) | 4/9 | 0/360 |
+| HH Gropiusring | 4/5 | 26/40 (23) | 3/5 | 1/4 | 0 / 2 | 3/4 (1 false) | 1/4 | 0/90 |
+| Dresden | 0/2 | 0/27 | 0/2 | 0/2 | 2 / 0 | 5/5 (5 false) | 0/5 | 93/344 |
+| Dresden VB 6065 | 0/16 | 0/79 | 0/16 | – | 0 / 0 | 16/16 | 0/16 | 238/837 |
+| Lichtenau | 0/9 | 0/44 | 0/9 | 0/7 | 0 / 0 | – | – | – |
+| NLWKN Profil A | 0/5 | 0/31 | 0/5 | 0/5 | 0 / 0 | 0/4 | 0/4 | – |
+| Oppenau | 0/0 | – | – | – | 0 / 0 | – | – | – |
+
+What failed (to be fixed as training from now on; these figures stay blind):
+- **Profile layouts not read (0 found):**
+  - Dresden and Dresden VB 6065 (18 Bohrungen): the description line begins with the bottom depth
+    (`0,20  Holozän, Mittelsand …`, `0,10, Holozän, Mu, A`).
+  - NLWKN: one 2523-pt-wide sheet with `( NN ) Tiefe` labels.
+  - Lichtenau: labels with a unit (`1,20 m`).
+  - Aurich: the hand-auger sheets `Bohrung 06–13` have their text in a font with a private encoding.
+- **False boundaries from the NN axis:** Wolfsburg (GGU sheets) gives 48 false boundaries, e.g. KRB 7 `0.72, 1.71,
+  2.72 …`, which are the ticks of the height axis taken as depth labels. Borchertring gives 13.
+- **False Bohrungen:**
+  - Dresden `B 1`/`B 2`: the driller's sheets of `Bg 01/02/2020` (the same holes, other boundaries).
+  - Aurich `B11`: a point of the Lageplan.
+  - Offenstetten `BK03`: a laboratory sheet (Atterberg limits).
+- **Sondierungen:**
+  - Dresden: the UBV sheets put a table and a bar diagram on one page. The diagram's axis is labelled `0,10, 0,60, 1,10
+    …`, so the depths come out shifted by 0.1–0.2 m (first step at 0.22 m, Endtiefe 5.19 instead of 5.00), although
+    the table on the same page has the exact values. In Dresden the driller's diagram is a second copy (5 false).
+  - Borchertring: `CPT 2` … are read from sentences of the text pages (p. 4, 9, 21) as Sondierungen (5 false).
+  - The scanned DPH sheets of Hamburg give no values.
+  - Aurich: the curves with numbers in the bars are read exactly (250/250 by OCR).
+- **GOK:** Hasenweidweg prints `399,149 m ü. NN` above the column and is not read (0/4).
+
+Totals with round 8 included are training from here on; the blind figures above are the reference.
 
 ## 9. Next steps
 
@@ -518,6 +586,13 @@ Rothenburg o. d. T. and Aurich. None of them was in the corpus (sha256 compared)
    ([05](05_sondierungen.md)).
 4. Legend samples from segments → Schraffur and water symbols with real data.
 5. Bring lessons L1–L18 into the implementation plan ([10](10_implementation_plan.md)).
+6. From round 8 (§8.13), as training:
+   - profiles whose description line begins with the bottom depth (Dresden, 18 Bohrungen);
+   - never take a height axis as depth labels (Wolfsburg);
+   - prefer the table on the same page to the bar diagram, and never take a code in a sentence as a Sondierung;
+   - GOK in `… m ü. NN` above the column;
+   - labels with a unit;
+   - a duplicate under another code (Gutachter / driller) is marked, not a second Bohrung.
 
 Up: [Index](README.md)
 

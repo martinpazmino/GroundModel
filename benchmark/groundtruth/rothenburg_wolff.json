@@ -1,0 +1,238 @@
+{
+ "file": "rothenburg_wolff.pdf",
+ "sha256": "c02068c5eee3860c660d26217be0eac4a7f6e520ac51425d2330271652850a44",
+ "source": "oeffentlich: https://stadt.rothenburg.de/fileadmin/Stadt_Rothenburg/Wohnort/Bauen_und_Wohnen/Bauleitplanung/BP_in_Aufstellung/BP_XXXVI_b_-_Wolffstr_BA2_-_Mehrparteienwohnanlage/Bodengutachten.pdf",
+ "notes": "Blindtest Runde 8 (nach dem Einfrieren transkribiert, aus der Textschicht mit Positionen, Bild je Profil geprueft). Geotechnik Aalen, 7 Kleinbohrungen BS 1-7 (S. 23-29, je Seite ein Profil M 1:50, auf S. 26 neben DPH 1). Labels = Schicht-Unterkante 'Tiefe (Hoehe NN)'; Bodenart = Hauptanteil (erstes Wort, 'Schluff - Ton' = Schluff, Ackerboden = Mutterboden, Dolomitstein = Fels). Kein Grundwasser angegeben (gw_status ohne Angabe). S. 31-33 Laborblaetter. DPH 1: Ansatz 420,22 m NN, Endtiefe 3,00 m ('bei 3,00 m 60 Schlaege auf 3 cm'); Werte nicht transkribiert.",
+ "boreholes": [
+  {
+   "code": "BS 1",
+   "kind": "bohrung",
+   "page": 23,
+   "gok": 419.57,
+   "layers": [
+    {
+     "top": 0.0,
+     "bottom": 0.3,
+     "soil": "Mutterboden"
+    },
+    {
+     "top": 0.3,
+     "bottom": 1.4,
+     "soil": "Schluff"
+    },
+    {
+     "top": 1.4,
+     "bottom": 2.3,
+     "soil": "Schluff"
+    },
+    {
+     "top": 2.3,
+     "bottom": 2.4,
+     "soil": "Fels (Dolomitstein)"
+    }
+   ],
+   "gw_depths": [],
+   "gw_status": null
+  },
+  {
+   "code": "BS 2",
+   "kind": "bohrung",
+   "page": 24,
+   "gok": 419.39,
+   "layers": [
+    {
+     "top": 0.0,
+     "bottom": 0.4,
+     "soil": "Mutterboden"
+    },
+    {
+     "top": 0.4,
+     "bottom": 2.0,
+     "soil": "Schluff"
+    },
+    {
+     "top": 2.0,
+     "bottom": 2.1,
+     "soil": "Fels (Dolomitstein)"
+    }
+   ],
+   "gw_depths": [],
+   "gw_status": null
+  },
+  {
+   "code": "BS 3",
+   "kind": "bohrung",
+   "page": 25,
+   "gok": 421.1,
+   "layers": [
+    {
+     "top": 0.0,
+     "bottom": 0.3,
+     "soil": "Mutterboden"
+    },
+    {
+     "top": 0.3,
+     "bottom": 1.8,
+     "soil": "Schluff"
+    },
+    {
+     "top": 1.8,
+     "bottom": 2.0,
+     "soil": "Schluff"
+    },
+    {
+     "top": 2.0,
+     "bottom": 2.1,
+     "soil": "Fels (Dolomitstein)"
+    }
+   ],
+   "gw_depths": [],
+   "gw_status": null
+  },
+  {
+   "code": "BS 4",
+   "kind": "bohrung",
+   "page": 26,
+   "gok": 420.22,
+   "layers": [
+    {
+     "top": 0.0,
+     "bottom": 0.4,
+     "soil": "Mutterboden"
+    },
+    {
+     "top": 0.4,
+     "bottom": 1.4,
+     "soil": "Schluff"
+    },
+    {
+     "top": 1.4,
+     "bottom": 1.8,
+     "soil": "Schluff"
+    },
+    {
+     "top": 1.8,
+     "bottom": 2.9,
+     "soil": "Schluff"
+    },
+    {
+     "top": 2.9,
+     "bottom": 3.0,
+     "soil": "Fels (Dolomitstein)"
+    }
+   ],
+   "gw_depths": [],
+   "gw_status": null
+  },
+  {
+   "code": "BS 5",
+   "kind": "bohrung",
+   "page": 27,
+   "gok": 421.07,
+   "layers": [
+    {
+     "top": 0.0,
+     "bottom": 0.3,
+     "soil": "Mutterboden"
+    },
+    {
+     "top": 0.3,
+     "bottom": 0.4,
+     "soil": "Schluff"
+    },
+    {
+     "top": 0.4,
+     "bottom": 2.25,
+     "soil": "Schluff"
+    },
+    {
+     "top": 2.25,
+     "bottom": 2.3,
+     "soil": "Fels (Dolomitstein)"
+    }
+   ],
+   "gw_depths": [],
+   "gw_status": null
+  },
+  {
+   "code": "BS 6",
+   "kind": "bohrung",
+   "page": 28,
+   "gok": 419.83,
+   "layers": [
+    {
+     "top": 0.0,
+     "bottom": 0.3,
+     "soil": "Mutterboden"
+    },
+    {
+     "top": 0.3,
+     "bottom": 1.2,
+     "soil": "Schluff"
+    },
+    {
+     "top": 1.2,
+     "bottom": 2.0,
+     "soil": "Ton"
+    },
+    {
+     "top": 2.0,
+     "bottom": 2.05,
+     "soil": "Schluff"
+    },
+    {
+     "top": 2.05,
+     "bottom": 2.1,
+     "soil": "Fels (Dolomitstein)"
+    }
+   ],
+   "gw_depths": [],
+   "gw_status": null
+  },
+  {
+   "code": "BS 7",
+   "kind": "bohrung",
+   "page": 29,
+   "gok": 420.9,
+   "layers": [
+    {
+     "top": 0.0,
+     "bottom": 0.2,
+     "soil": "Mutterboden"
+    },
+    {
+     "top": 0.2,
+     "bottom": 1.3,
+     "soil": "Schluff"
+    },
+    {
+     "top": 1.3,
+     "bottom": 2.3,
+     "soil": "Schluff"
+    },
+    {
+     "top": 2.3,
+     "bottom": 2.8,
+     "soil": "Schluff"
+    },
+    {
+     "top": 2.8,
+     "bottom": 3.6,
+     "soil": "Kies"
+    },
+    {
+     "top": 3.6,
+     "bottom": 3.65,
+     "soil": "Ton"
+    },
+    {
+     "top": 3.65,
+     "bottom": 3.7,
+     "soil": "Fels (Dolomitstein)"
+    }
+   ],
+   "gw_depths": [],
+   "gw_status": null
+  }
+ ]
+}

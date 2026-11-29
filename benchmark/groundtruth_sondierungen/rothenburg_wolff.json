@@ -1,0 +1,20 @@
+{
+ "file": "rothenburg_wolff.pdf",
+ "source": "oeffentlich: https://stadt.rothenburg.de/fileadmin/Stadt_Rothenburg/Wohnort/Bauen_und_Wohnen/Bauleitplanung/BP_in_Aufstellung/BP_XXXVI_b_-_Wolffstr_BA2_-_Mehrparteienwohnanlage/Bodengutachten.pdf",
+ "sha256": "c02068c5eee3860c660d26217be0eac4a7f6e520ac51425d2330271652850a44",
+ "transkribiert_von": "agent",
+ "notes": "Blindtest Runde 8 (nach dem Einfrieren transkribiert, aus der Textschicht mit Positionen, Bild je Profil geprueft). Geotechnik Aalen, 7 Kleinbohrungen BS 1-7 (S. 23-29, je Seite ein Profil M 1:50, auf S. 26 neben DPH 1). Labels = Schicht-Unterkante 'Tiefe (Hoehe NN)'; Bodenart = Hauptanteil (erstes Wort, 'Schluff - Ton' = Schluff, Ackerboden = Mutterboden, Dolomitstein = Fels). Kein Grundwasser angegeben (gw_status ohne Angabe). S. 31-33 Laborblaetter. DPH 1: Ansatz 420,22 m NN, Endtiefe 3,00 m ('bei 3,00 m 60 Schlaege auf 3 cm'); Werte nicht transkribiert.",
+ "sondierungen": [
+  {
+   "code": "DPH 1",
+   "art": "DPH",
+   "seite": 26,
+   "auch_auf_seiten": [],
+   "form": "diagramm",
+   "ansatzhoehe": 420.22,
+   "endtiefe": 3.0,
+   "werte_nicht_transkribiert": true,
+   "werte": []
+  }
+ ]
+}

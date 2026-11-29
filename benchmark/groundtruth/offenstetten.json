@@ -1,0 +1,217 @@
+{
+ "file": "offenstetten.pdf",
+ "sha256": "6a66a3c5e33f55e93d224accb0cafec055de6c27f2294ac1e75545ed19b9e88c",
+ "source": "oeffentlich: https://www.stbala.bayern.de/mam/strassenbau/projekte/B21S.ALSA0028.00/baugrundgutachten_offenstetten.pdf",
+ "notes": "Blindtest Runde 8 (nach dem Einfrieren transkribiert, aus der Textschicht mit Positionen; Bild S. 48, 50 und 71 geprueft, BS 1/BS 2 gegen das Schichtenverzeichnis S. 54/55). IMH, Einhausung/Tunnel Offenstetten (Anlage 2): BS 1 (S. 48) und BS 2 (S. 49) Kleinbohrungen 1,5 m, M 1:25, Labels = Unterkante rechts der Probenkaestchen, Beschreibungen in Folge ('AK, Asphaltkern' = Asphalt); GOK nach 'NHN + …' (= Tabelle 1, S. 5). BK1-BK3 (S. 50-52) Kernbohrungen 30 m der Bohrfirma (BauGrund Sued, Blatt 'DC'), Labels 'x.xxm' links der Saeule, Beschreibungsbloecke rechts, Bodenart = erstes Wort; GW je zwei Spiegel (angetroffen / Ruhe) aus dem Blatt. Im Text 'BK 01-03'. Das SPT-Diagramm links (Bohrlochrammsondierung, N15) ist keine Sondierung im Sinne der Stufe: keine Sondierungen in der Wahrheit. S. 69-112 Laborblaetter (z. B. S. 71 Fliess- und Ausrollgrenze BK03-E2), keine Profile.",
+ "boreholes": [
+  {
+   "code": "BS 1",
+   "kind": "bohrung",
+   "page": 48,
+   "gok": 374.6,
+   "layers": [
+    {
+     "top": 0.0,
+     "bottom": 0.17,
+     "soil": "Asphalt"
+    },
+    {
+     "top": 0.17,
+     "bottom": 0.3,
+     "soil": "Auffuellung"
+    },
+    {
+     "top": 0.3,
+     "bottom": 0.8,
+     "soil": "Auffuellung"
+    },
+    {
+     "top": 0.8,
+     "bottom": 1.5,
+     "soil": "Sand"
+    }
+   ],
+   "gw_depths": [],
+   "gw_status": null
+  },
+  {
+   "code": "BS 2",
+   "kind": "bohrung",
+   "page": 49,
+   "gok": 375.36,
+   "layers": [
+    {
+     "top": 0.0,
+     "bottom": 0.18,
+     "soil": "Asphalt"
+    },
+    {
+     "top": 0.18,
+     "bottom": 0.3,
+     "soil": "Auffuellung"
+    },
+    {
+     "top": 0.3,
+     "bottom": 1.0,
+     "soil": "Auffuellung"
+    },
+    {
+     "top": 1.0,
+     "bottom": 1.5,
+     "soil": "Sand"
+    }
+   ],
+   "gw_depths": [],
+   "gw_status": null
+  },
+  {
+   "code": "BK1",
+   "kind": "bohrung",
+   "page": 50,
+   "gok": 374.99,
+   "layers": [
+    {
+     "top": 0.0,
+     "bottom": 0.2,
+     "soil": "Mutterboden"
+    },
+    {
+     "top": 0.2,
+     "bottom": 3.1,
+     "soil": "Sand"
+    },
+    {
+     "top": 3.1,
+     "bottom": 4.0,
+     "soil": "Ton"
+    },
+    {
+     "top": 4.0,
+     "bottom": 8.8,
+     "soil": "Sand"
+    },
+    {
+     "top": 8.8,
+     "bottom": 14.0,
+     "soil": "Ton"
+    },
+    {
+     "top": 14.0,
+     "bottom": 23.5,
+     "soil": "Sand"
+    },
+    {
+     "top": 23.5,
+     "bottom": 29.4,
+     "soil": "Ton"
+    },
+    {
+     "top": 29.4,
+     "bottom": 30.0,
+     "soil": "Ton"
+    }
+   ],
+   "gw_depths": [
+    5.3,
+    6.5
+   ],
+   "gw_status": null
+  },
+  {
+   "code": "BK2",
+   "kind": "bohrung",
+   "page": 51,
+   "gok": 374.98,
+   "layers": [
+    {
+     "top": 0.0,
+     "bottom": 0.1,
+     "soil": "Asphalt"
+    },
+    {
+     "top": 0.1,
+     "bottom": 0.25,
+     "soil": "Auffuellung"
+    },
+    {
+     "top": 0.25,
+     "bottom": 1.8,
+     "soil": "Sand"
+    },
+    {
+     "top": 1.8,
+     "bottom": 2.0,
+     "soil": "Ton"
+    },
+    {
+     "top": 2.0,
+     "bottom": 15.0,
+     "soil": "Sand"
+    },
+    {
+     "top": 15.0,
+     "bottom": 16.4,
+     "soil": "Ton"
+    },
+    {
+     "top": 16.4,
+     "bottom": 17.6,
+     "soil": "Sand"
+    },
+    {
+     "top": 17.6,
+     "bottom": 30.0,
+     "soil": "Kies"
+    }
+   ],
+   "gw_depths": [
+    3.35,
+    6.0
+   ],
+   "gw_status": null
+  },
+  {
+   "code": "BK3",
+   "kind": "bohrung",
+   "page": 52,
+   "gok": 376.05,
+   "layers": [
+    {
+     "top": 0.0,
+     "bottom": 0.5,
+     "soil": "Mutterboden"
+    },
+    {
+     "top": 0.5,
+     "bottom": 1.7,
+     "soil": "Ton"
+    },
+    {
+     "top": 1.7,
+     "bottom": 4.7,
+     "soil": "Ton"
+    },
+    {
+     "top": 4.7,
+     "bottom": 8.8,
+     "soil": "Sand"
+    },
+    {
+     "top": 8.8,
+     "bottom": 10.0,
+     "soil": "Ton"
+    },
+    {
+     "top": 10.0,
+     "bottom": 30.0,
+     "soil": "Sand"
+    }
+   ],
+   "gw_depths": [
+    5.48,
+    6.5
+   ],
+   "gw_status": null
+  }
+ ]
+}

@@ -6,6 +6,10 @@ the version is the app version shown in the footer (`server/api.py`, `VERSION`).
 ## [Unreleased]
 
 ### Added
+- Blind round 8 scored (#22, docs/15 §8.13): ground truth of the twelve reports transcribed after freezing (90
+  Bohrungen, 58 Sondierungen, 2228 N10 values; from the image where there is no text layer). Blind: Bohrungen 40/90,
+  boundaries 232/519, 4 false Bohrungen, 63 false boundaries (48 from a height axis in Wolfsburg); Sondierungen
+  49/58, 11 false, Endtiefe 16/58, N10 907/2228. Next fixes listed in docs/15 §9.
 - Corpus (#22, docs/15 §8.13): twelve public reports from new sources fetched, their predictions frozen blind (round 8,
   `benchmark/frozen/runde8`), URL, sha256 and screening facts in `benchmark/manifest.tsv`.
 - Trasse in Abschnitten (docs/18 §7.1, option in *Einheiten → Erweitert*): Einheiten are correlated and interpolated per

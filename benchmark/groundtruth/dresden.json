@@ -1,0 +1,167 @@
+{
+ "file": "dresden.pdf",
+ "sha256": "c91457835a01f70ea8d47e92bb33c6c50b49944ed3cac55ca40b156da677b470",
+ "source": "oeffentlich: https://www.dresden.de/media/pdf/stadtplanung/offenlagen/01_vb-6061_Baugrundgutachten.pdf",
+ "notes": "Blindtest Runde 8 (nach dem Einfrieren transkribiert, aus der Textschicht mit Positionen; Bild S. 25, 35, 91 und 102 geprueft). Umweltbuero Vogtland, Postplatz/Schauspielhaus Dresden. Bohrungen = Profile des Gutachters nach DIN 4023 (Anlage 2): Bg 01/2020 S. 25 (111,58 m NHN, 18 m), Bg 02/2020 S. 29 (111,68 m NHN, 19 m); je Zeile 'Unterkante  Stratigraphie, Bodenart …'; Bodenart = Hauptanteil, Mutterboden/Auffuellung wo so benannt, 'Stein (Basalt)' = Steine, 'Mergelstein, Zersatz' = Fels (Mergelstein). GW nach Text S. 11: 8,25 m (Bg 01) und 8,00 m (Bg 02). Dieselben Bohrungen stehen als Blaetter der Bohrfirma 'B 1' (S. 91-92) und 'B 2' (S. 97) mit teils anderen Grenzen (B 1: 5,00 und 17,00 statt 15,10; Messstellenausbau): nicht als eigene Bohrungen in der Wahrheit, eine Vorhersage 'B 1'/'B 2' zaehlt im Code-Abgleich als falsche Bohrung, ist aber dieselbe Bohrung (Doppel unter anderem Code). Sondierungen DPH 3-7 (Bg 03-07/2020): Auswertung des Gutachters als Tabelle S. 38/39 … 46/47 mit Hoehe, Diagramm der Bohrfirma S. 102-106 (gleiche Werte, geprueft), DPH 3 und DPH 7 auch im Baugrundschnitt S. 35; Werte N10 je 10 cm aus der Tabelle, Endtiefe = letzte Zeile (Abbruch).",
+ "boreholes": [
+  {
+   "code": "Bg 01/2020",
+   "kind": "bohrung",
+   "page": 25,
+   "gok": 111.58,
+   "layers": [
+    {
+     "top": 0.0,
+     "bottom": 0.2,
+     "soil": "Mutterboden"
+    },
+    {
+     "top": 0.2,
+     "bottom": 4.5,
+     "soil": "Auffuellung"
+    },
+    {
+     "top": 4.5,
+     "bottom": 5.5,
+     "soil": "Kies"
+    },
+    {
+     "top": 5.5,
+     "bottom": 5.8,
+     "soil": "Steine"
+    },
+    {
+     "top": 5.8,
+     "bottom": 8.0,
+     "soil": "Kies"
+    },
+    {
+     "top": 8.0,
+     "bottom": 8.8,
+     "soil": "Sand"
+    },
+    {
+     "top": 8.8,
+     "bottom": 11.0,
+     "soil": "Kies"
+    },
+    {
+     "top": 11.0,
+     "bottom": 13.0,
+     "soil": "Sand"
+    },
+    {
+     "top": 13.0,
+     "bottom": 15.0,
+     "soil": "Kies"
+    },
+    {
+     "top": 15.0,
+     "bottom": 15.1,
+     "soil": "Schluff"
+    },
+    {
+     "top": 15.1,
+     "bottom": 18.0,
+     "soil": "Fels (Mergelstein)"
+    }
+   ],
+   "gw_depths": [
+    8.25
+   ],
+   "gw_status": null
+  },
+  {
+   "code": "Bg 02/2020",
+   "kind": "bohrung",
+   "page": 29,
+   "gok": 111.68,
+   "layers": [
+    {
+     "top": 0.0,
+     "bottom": 0.1,
+     "soil": "Mutterboden"
+    },
+    {
+     "top": 0.1,
+     "bottom": 2.0,
+     "soil": "Auffuellung"
+    },
+    {
+     "top": 2.0,
+     "bottom": 3.4,
+     "soil": "Auffuellung"
+    },
+    {
+     "top": 3.4,
+     "bottom": 4.0,
+     "soil": "Auffuellung"
+    },
+    {
+     "top": 4.0,
+     "bottom": 4.4,
+     "soil": "Sand"
+    },
+    {
+     "top": 4.4,
+     "bottom": 6.0,
+     "soil": "Kies"
+    },
+    {
+     "top": 6.0,
+     "bottom": 8.0,
+     "soil": "Kies"
+    },
+    {
+     "top": 8.0,
+     "bottom": 8.5,
+     "soil": "Sand"
+    },
+    {
+     "top": 8.5,
+     "bottom": 9.0,
+     "soil": "Sand"
+    },
+    {
+     "top": 9.0,
+     "bottom": 11.6,
+     "soil": "Kies"
+    },
+    {
+     "top": 11.6,
+     "bottom": 12.0,
+     "soil": "Kies"
+    },
+    {
+     "top": 12.0,
+     "bottom": 15.0,
+     "soil": "Kies"
+    },
+    {
+     "top": 15.0,
+     "bottom": 15.4,
+     "soil": "Sand"
+    },
+    {
+     "top": 15.4,
+     "bottom": 16.0,
+     "soil": "Kies"
+    },
+    {
+     "top": 16.0,
+     "bottom": 16.2,
+     "soil": "Schluff"
+    },
+    {
+     "top": 16.2,
+     "bottom": 19.0,
+     "soil": "Fels (Mergelstein)"
+    }
+   ],
+   "gw_depths": [
+    8.0
+   ],
+   "gw_status": null
+  }
+ ]
+}
