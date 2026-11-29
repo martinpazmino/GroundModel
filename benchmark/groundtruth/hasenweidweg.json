@@ -1,0 +1,182 @@
+{
+ "file": "hasenweidweg.pdf",
+ "sha256": "1911a11af41467f381c15fa1fed73634d55db47f2e199a22793e1a66ae65918f",
+ "source": "oeffentlich: https://www.regierung.schwaben.bayern.de/mam/service/planfestst/eb/2021/hasenweidweg_ost/u_17_02__g_17_2_geotechnischer_bericht_stra%C3%9Fenbau.pdf",
+ "notes": "Blindtest Runde 8 (nach dem Einfrieren transkribiert, aus der Textschicht mit Positionen; Bild S. 32, 39 und 44 geprueft). Baugeologisches Buero Bauer, Strassenbau Hasenweidweg: Rammkernbohrungen BK01/19 (S. 32, 22 m), BK02/19 (S. 35, 18 m), Kleinrammbohrungen KRB01/19 (S. 44), KRB02/19 (S. 46); S. 33-34, 36-37, 45, 47 Kernfotos. Labels links der Beschreibung = Unterkante; Bodenart = Hauptanteil (erste Zeile in groesserer Schrift; 'Ton / Schluff' = Ton). Wasser nach Tab. 7 (S. 13): BK02/19 6,10 m, KRB01/19 1,50 m; BK01/19 'kein Grundwasser', KRB02/19 'Kein GW'. DPH01-04/19 (S. 39-42, auch im Schnitt S. 29): Ansatzhoehe und ET aus dem Blatt, Schlagzahlen N10 aus der gedruckten Tabelle des Blatts (je 10 cm). DPH 05/19 (1. Versuch, abgebrochen bei 3,2 m) nur im Text S. 12 genannt, ohne Diagramm: nicht in der Wahrheit.",
+ "boreholes": [
+  {
+   "code": "BK01/19",
+   "kind": "bohrung",
+   "page": 32,
+   "gok": 399.356,
+   "layers": [
+    {
+     "top": 0.0,
+     "bottom": 0.05,
+     "soil": "Asphalt"
+    },
+    {
+     "top": 0.05,
+     "bottom": 0.6,
+     "soil": "Auffuellung"
+    },
+    {
+     "top": 0.6,
+     "bottom": 2.3,
+     "soil": "Ton"
+    },
+    {
+     "top": 2.3,
+     "bottom": 3.0,
+     "soil": "Schluff"
+    },
+    {
+     "top": 3.0,
+     "bottom": 22.0,
+     "soil": "Schluff"
+    }
+   ],
+   "gw_depths": [],
+   "gw_status": "kein Grundwasser"
+  },
+  {
+   "code": "BK02/19",
+   "kind": "bohrung",
+   "page": 35,
+   "gok": 399.153,
+   "layers": [
+    {
+     "top": 0.0,
+     "bottom": 0.09,
+     "soil": "Asphalt"
+    },
+    {
+     "top": 0.09,
+     "bottom": 1.0,
+     "soil": "Auffuellung"
+    },
+    {
+     "top": 1.0,
+     "bottom": 1.5,
+     "soil": "Ton"
+    },
+    {
+     "top": 1.5,
+     "bottom": 2.5,
+     "soil": "Sand"
+    },
+    {
+     "top": 2.5,
+     "bottom": 3.4,
+     "soil": "Sand"
+    },
+    {
+     "top": 3.4,
+     "bottom": 6.0,
+     "soil": "Schluff"
+    },
+    {
+     "top": 6.0,
+     "bottom": 11.5,
+     "soil": "Ton"
+    },
+    {
+     "top": 11.5,
+     "bottom": 18.0,
+     "soil": "Ton"
+    }
+   ],
+   "gw_depths": [
+    6.1
+   ],
+   "gw_status": null
+  },
+  {
+   "code": "KRB01/19",
+   "kind": "bohrung",
+   "page": 44,
+   "gok": 399.164,
+   "layers": [
+    {
+     "top": 0.0,
+     "bottom": 0.05,
+     "soil": "Asphalt"
+    },
+    {
+     "top": 0.05,
+     "bottom": 0.8,
+     "soil": "Auffuellung"
+    },
+    {
+     "top": 0.8,
+     "bottom": 1.5,
+     "soil": "Schluff"
+    },
+    {
+     "top": 1.5,
+     "bottom": 3.2,
+     "soil": "Sand"
+    },
+    {
+     "top": 3.2,
+     "bottom": 5.3,
+     "soil": "Sand"
+    },
+    {
+     "top": 5.3,
+     "bottom": 5.6,
+     "soil": "Sand"
+    },
+    {
+     "top": 5.6,
+     "bottom": 6.0,
+     "soil": "Schluff"
+    }
+   ],
+   "gw_depths": [
+    1.5
+   ],
+   "gw_status": null
+  },
+  {
+   "code": "KRB02/19",
+   "kind": "bohrung",
+   "page": 46,
+   "gok": 398.982,
+   "layers": [
+    {
+     "top": 0.0,
+     "bottom": 0.2,
+     "soil": "Mutterboden"
+    },
+    {
+     "top": 0.2,
+     "bottom": 1.0,
+     "soil": "Auffuellung"
+    },
+    {
+     "top": 1.0,
+     "bottom": 1.7,
+     "soil": "Auffuellung"
+    },
+    {
+     "top": 1.7,
+     "bottom": 2.5,
+     "soil": "Auffuellung"
+    },
+    {
+     "top": 2.5,
+     "bottom": 2.9,
+     "soil": "Kies"
+    },
+    {
+     "top": 2.9,
+     "bottom": 3.6,
+     "soil": "Sand"
+    }
+   ],
+   "gw_depths": [],
+   "gw_status": "kein Grundwasser"
+  }
+ ]
+}

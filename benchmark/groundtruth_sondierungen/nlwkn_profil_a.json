@@ -1,0 +1,53 @@
+{
+ "file": "nlwkn_profil_a.pdf",
+ "source": "oeffentlich: https://www.nlwkn.niedersachsen.de/download/107469/Anlage_1.1_-_Bohrprofile_und_Rammdiagramme_-_Profil_A.pdf",
+ "sha256": "77a83de8db4453eeb61dcc014181d3efdcae0c8529f4b0b9b8813bba294bf9c3",
+ "transkribiert_von": "agent",
+ "notes": "Blindtest Runde 8 (nach dem Einfrieren transkribiert, aus der Textschicht mit Positionen; Bild der ganzen Seite geprueft). pruefTechnik ZDL fuer NLWKN, Anlage 1.1 'Bohrprofile und Rammdiagramme Profil A' (IDAT, M 1:100, eine Seite 2523 x 822 pt): RKS A4, A3, A2, A0, A1 mit Ansatzhoehe 'NN+…m', Labels '( NN ) Tiefe' = Unterkante, Beschreibungen in Folge; Bodenart = Hauptanteil, 'Auffuellung (Mutterboden …)' = Auffuellung, 'Mutterboden [S,u,h]' = Mutterboden. GW je RKS (09./10.12.2008) links der Saeule. DPL A4, A3, A2, A1 neben den RKS: Ansatzhoehe und Endtiefe aus dem Blatt (letzte Tiefe, Abbruchwert 'n/10cm'); Werte nicht transkribiert (Kurve, nur N10 > 30 als Zahl).",
+ "sondierungen": [
+  {
+   "code": "DPL A4",
+   "art": "DPL",
+   "seite": 1,
+   "auch_auf_seiten": [],
+   "form": "diagramm",
+   "ansatzhoehe": 91.74,
+   "endtiefe": 3.0,
+   "werte_nicht_transkribiert": true,
+   "werte": []
+  },
+  {
+   "code": "DPL A3",
+   "art": "DPL",
+   "seite": 1,
+   "auch_auf_seiten": [],
+   "form": "diagramm",
+   "ansatzhoehe": 93.55,
+   "endtiefe": 7.0,
+   "werte_nicht_transkribiert": true,
+   "werte": []
+  },
+  {
+   "code": "DPL A2",
+   "art": "DPL",
+   "seite": 1,
+   "auch_auf_seiten": [],
+   "form": "diagramm",
+   "ansatzhoehe": 96.12,
+   "endtiefe": 7.0,
+   "werte_nicht_transkribiert": true,
+   "werte": []
+  },
+  {
+   "code": "DPL A1",
+   "art": "DPL",
+   "seite": 1,
+   "auch_auf_seiten": [],
+   "form": "diagramm",
+   "ansatzhoehe": 94.93,
+   "endtiefe": 5.0,
+   "werte_nicht_transkribiert": true,
+   "werte": []
+  }
+ ]
+}

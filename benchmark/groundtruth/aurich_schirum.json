@@ -1,0 +1,343 @@
+{
+ "file": "aurich_schirum.pdf",
+ "sha256": "5166592effb2963005721f4597b009450974b1bc877f53bafc0ff4678208708d",
+ "source": "oeffentlich: https://aurich.de/fileadmin/user_upload/pdf-files/Bauleitplanung/Beteiligungsverfahren/B-Plan_404/Baugrundvorerkundung_Erweiterung_Gewerbegebiet_Schirum_2023.pdf.PDF",
+ "notes": "Blindtest Runde 8 (nach dem Einfrieren transkribiert, VOLLSTAENDIG AM BILD: S. 14-18 Text als Kurven, S. 19-26 Textschicht mit eigener Kodierung, nicht lesbar). HPC, Baugrundvorerkundung Schirum Aurich (IDAT-Blaetter): S. 14-18 je RKS 01-05 (Rammkernsondierung, Kuerzel RKS) neben DPL 01-05, M 1:35; S. 19-26 Handschappenbohrungen 'Bohrung 06' bis 'Bohrung 13' (1 m, M 1:20). Hoehen nur relativ (+/-0,00 GOK, keine NN-Hoehe im Bericht). Labels = Unterkante; Oberboden = Mutterboden, Feinsand (auch mit 'Plaggenesch') = Sand, Geschiebelehm = Geschiebemergel. GW je RKS aus dem Blatt (08.03.2023), Text S. 10: 0,8-1,3 m. Handschappenbohrungen ohne Wasserangabe. DPL 01-05: N10 je 10 cm bis 5,00 m aus den Zahlen in den Balken abgelesen (je zwei Ausschnitte verglichen). S. 13 Lageplan (Handschappenbohrungen B 06-B 13 eingezeichnet), keine Profile.",
+ "boreholes": [
+  {
+   "code": "RKS 01",
+   "kind": "rks",
+   "page": 14,
+   "gok": null,
+   "layers": [
+    {
+     "top": 0.0,
+     "bottom": 0.4,
+     "soil": "Mutterboden"
+    },
+    {
+     "top": 0.4,
+     "bottom": 1.6,
+     "soil": "Sand"
+    },
+    {
+     "top": 1.6,
+     "bottom": 5.0,
+     "soil": "Geschiebemergel"
+    }
+   ],
+   "gw_depths": [
+    0.8
+   ],
+   "gw_status": null
+  },
+  {
+   "code": "RKS 02",
+   "kind": "rks",
+   "page": 15,
+   "gok": null,
+   "layers": [
+    {
+     "top": 0.0,
+     "bottom": 0.4,
+     "soil": "Mutterboden"
+    },
+    {
+     "top": 0.4,
+     "bottom": 0.6,
+     "soil": "Sand"
+    },
+    {
+     "top": 0.6,
+     "bottom": 1.5,
+     "soil": "Sand"
+    },
+    {
+     "top": 1.5,
+     "bottom": 4.3,
+     "soil": "Geschiebemergel"
+    },
+    {
+     "top": 4.3,
+     "bottom": 5.0,
+     "soil": "Geschiebemergel"
+    }
+   ],
+   "gw_depths": [
+    1.3
+   ],
+   "gw_status": null
+  },
+  {
+   "code": "RKS 03",
+   "kind": "rks",
+   "page": 16,
+   "gok": null,
+   "layers": [
+    {
+     "top": 0.0,
+     "bottom": 0.4,
+     "soil": "Mutterboden"
+    },
+    {
+     "top": 0.4,
+     "bottom": 0.5,
+     "soil": "Sand"
+    },
+    {
+     "top": 0.5,
+     "bottom": 2.6,
+     "soil": "Sand"
+    },
+    {
+     "top": 2.6,
+     "bottom": 5.0,
+     "soil": "Geschiebemergel"
+    }
+   ],
+   "gw_depths": [
+    1.3
+   ],
+   "gw_status": null
+  },
+  {
+   "code": "RKS 04",
+   "kind": "rks",
+   "page": 17,
+   "gok": null,
+   "layers": [
+    {
+     "top": 0.0,
+     "bottom": 0.4,
+     "soil": "Mutterboden"
+    },
+    {
+     "top": 0.4,
+     "bottom": 1.4,
+     "soil": "Sand"
+    },
+    {
+     "top": 1.4,
+     "bottom": 5.0,
+     "soil": "Geschiebemergel"
+    }
+   ],
+   "gw_depths": [
+    1.0
+   ],
+   "gw_status": null
+  },
+  {
+   "code": "RKS 05",
+   "kind": "rks",
+   "page": 18,
+   "gok": null,
+   "layers": [
+    {
+     "top": 0.0,
+     "bottom": 0.4,
+     "soil": "Mutterboden"
+    },
+    {
+     "top": 0.4,
+     "bottom": 0.9,
+     "soil": "Sand"
+    },
+    {
+     "top": 0.9,
+     "bottom": 3.5,
+     "soil": "Geschiebemergel"
+    }
+   ],
+   "gw_depths": [
+    1.3
+   ],
+   "gw_status": null
+  },
+  {
+   "code": "Bohrung 06",
+   "kind": "bohrung",
+   "page": 19,
+   "gok": null,
+   "layers": [
+    {
+     "top": 0.0,
+     "bottom": 0.35,
+     "soil": "Mutterboden"
+    },
+    {
+     "top": 0.35,
+     "bottom": 0.5,
+     "soil": "Sand"
+    },
+    {
+     "top": 0.5,
+     "bottom": 1.0,
+     "soil": "Sand"
+    }
+   ],
+   "gw_depths": [],
+   "gw_status": null
+  },
+  {
+   "code": "Bohrung 07",
+   "kind": "bohrung",
+   "page": 20,
+   "gok": null,
+   "layers": [
+    {
+     "top": 0.0,
+     "bottom": 0.35,
+     "soil": "Mutterboden"
+    },
+    {
+     "top": 0.35,
+     "bottom": 1.0,
+     "soil": "Sand"
+    }
+   ],
+   "gw_depths": [],
+   "gw_status": null
+  },
+  {
+   "code": "Bohrung 08",
+   "kind": "bohrung",
+   "page": 21,
+   "gok": null,
+   "layers": [
+    {
+     "top": 0.0,
+     "bottom": 0.4,
+     "soil": "Mutterboden"
+    },
+    {
+     "top": 0.4,
+     "bottom": 1.0,
+     "soil": "Sand"
+    }
+   ],
+   "gw_depths": [],
+   "gw_status": null
+  },
+  {
+   "code": "Bohrung 09",
+   "kind": "bohrung",
+   "page": 22,
+   "gok": null,
+   "layers": [
+    {
+     "top": 0.0,
+     "bottom": 0.4,
+     "soil": "Mutterboden"
+    },
+    {
+     "top": 0.4,
+     "bottom": 0.65,
+     "soil": "Sand"
+    },
+    {
+     "top": 0.65,
+     "bottom": 1.0,
+     "soil": "Sand"
+    }
+   ],
+   "gw_depths": [],
+   "gw_status": null
+  },
+  {
+   "code": "Bohrung 10",
+   "kind": "bohrung",
+   "page": 23,
+   "gok": null,
+   "layers": [
+    {
+     "top": 0.0,
+     "bottom": 0.4,
+     "soil": "Mutterboden"
+    },
+    {
+     "top": 0.4,
+     "bottom": 0.7,
+     "soil": "Sand"
+    },
+    {
+     "top": 0.7,
+     "bottom": 1.0,
+     "soil": "Sand"
+    }
+   ],
+   "gw_depths": [],
+   "gw_status": null
+  },
+  {
+   "code": "Bohrung 11",
+   "kind": "bohrung",
+   "page": 24,
+   "gok": null,
+   "layers": [
+    {
+     "top": 0.0,
+     "bottom": 0.4,
+     "soil": "Mutterboden"
+    },
+    {
+     "top": 0.4,
+     "bottom": 0.6,
+     "soil": "Sand"
+    },
+    {
+     "top": 0.6,
+     "bottom": 1.0,
+     "soil": "Sand"
+    }
+   ],
+   "gw_depths": [],
+   "gw_status": null
+  },
+  {
+   "code": "Bohrung 12",
+   "kind": "bohrung",
+   "page": 25,
+   "gok": null,
+   "layers": [
+    {
+     "top": 0.0,
+     "bottom": 0.4,
+     "soil": "Mutterboden"
+    },
+    {
+     "top": 0.4,
+     "bottom": 0.6,
+     "soil": "Sand"
+    },
+    {
+     "top": 0.6,
+     "bottom": 1.0,
+     "soil": "Sand"
+    }
+   ],
+   "gw_depths": [],
+   "gw_status": null
+  },
+  {
+   "code": "Bohrung 13",
+   "kind": "bohrung",
+   "page": 26,
+   "gok": null,
+   "layers": [
+    {
+     "top": 0.0,
+     "bottom": 0.4,
+     "soil": "Mutterboden"
+    },
+    {
+     "top": 0.4,
+     "bottom": 1.0,
+     "soil": "Sand"
+    }
+   ],
+   "gw_depths": [],
+   "gw_status": null
+  }
+ ]
+}

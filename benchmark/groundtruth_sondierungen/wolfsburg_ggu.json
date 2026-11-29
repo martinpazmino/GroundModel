@@ -1,0 +1,139 @@
+{
+ "file": "wolfsburg_ggu.pdf",
+ "source": "oeffentlich: https://mein.wolfsburg.de/wp-content/uploads/2022-05-20_Bodengutachten_Geotchnischer_Bericht_GGU.pdf",
+ "sha256": "4ddf789c01eb6c6124fa96a6def601fad14a3198dfc58b20c2349fb38d652d4a",
+ "transkribiert_von": "agent",
+ "notes": "Blindtest Runde 8 (nach dem Einfrieren transkribiert, aus der Textschicht mit Positionen; Bild S. 24 und 34 geprueft). GGU (GGU-STRATIG), Bodenprofile 1-11 auf S. 24-34 (M 1:50, B 1/96 M 1:100): je Seite KRB n und DPL n; S. 30 zusaetzlich KB 7a (Kernbohrung Asphalt/Beton). Code = die Bohrung mit Schichten: 'KRB/GWM 1' -> KRB 1 (zur GWM ausgebaut), 'KB/KRB n' -> KRB n (Kernbohrung durch die Befestigung, dann KRB). B 1/96 = uebernommene Bohrung von 1996 (S. 34). Labels rechts der Saeule = Unterkante; Beschreibung je Schicht beginnt mit einer Zeile in groesserer Schrift (Hauptanteil vor dem Komma; 'Mittelsand + Feinsand' = Sand; Verbundsteinpflaster ohne Bodenart; Feinsandstein/Tonstein = Fels). GW = blaues Label 'Tiefe (NHN)' mit Datum. DPL 1-10 (DPL-5): Ansatz aus dem Kopf, Endtiefe = Unterkante der tiefsten Balkens (10-cm-Schritte); auch in den Schnitten S. 35-37. Werte nicht transkribiert. S. 38-47 Labor/Proben.",
+ "sondierungen": [
+  {
+   "code": "DPL 1",
+   "art": "DPL",
+   "seite": 24,
+   "auch_auf_seiten": [
+    36
+   ],
+   "form": "diagramm",
+   "ansatzhoehe": 62.38,
+   "endtiefe": 6.9,
+   "werte_nicht_transkribiert": true,
+   "werte": []
+  },
+  {
+   "code": "DPL 2",
+   "art": "DPL",
+   "seite": 25,
+   "auch_auf_seiten": [
+    37
+   ],
+   "form": "diagramm",
+   "ansatzhoehe": 62.64,
+   "endtiefe": 5.1,
+   "werte_nicht_transkribiert": true,
+   "werte": []
+  },
+  {
+   "code": "DPL 3",
+   "art": "DPL",
+   "seite": 26,
+   "auch_auf_seiten": [
+    37
+   ],
+   "form": "diagramm",
+   "ansatzhoehe": 62.8,
+   "endtiefe": 2.5,
+   "werte_nicht_transkribiert": true,
+   "werte": []
+  },
+  {
+   "code": "DPL 4",
+   "art": "DPL",
+   "seite": 27,
+   "auch_auf_seiten": [
+    37
+   ],
+   "form": "diagramm",
+   "ansatzhoehe": 63.1,
+   "endtiefe": 2.9,
+   "werte_nicht_transkribiert": true,
+   "werte": []
+  },
+  {
+   "code": "DPL 5",
+   "art": "DPL",
+   "seite": 28,
+   "auch_auf_seiten": [
+    37
+   ],
+   "form": "diagramm",
+   "ansatzhoehe": 63.0,
+   "endtiefe": 2.5,
+   "werte_nicht_transkribiert": true,
+   "werte": []
+  },
+  {
+   "code": "DPL 6",
+   "art": "DPL",
+   "seite": 29,
+   "auch_auf_seiten": [
+    35
+   ],
+   "form": "diagramm",
+   "ansatzhoehe": 62.87,
+   "endtiefe": 2.7,
+   "werte_nicht_transkribiert": true,
+   "werte": []
+  },
+  {
+   "code": "DPL 7",
+   "art": "DPL",
+   "seite": 30,
+   "auch_auf_seiten": [
+    35
+   ],
+   "form": "diagramm",
+   "ansatzhoehe": 62.7,
+   "endtiefe": 3.5,
+   "werte_nicht_transkribiert": true,
+   "werte": []
+  },
+  {
+   "code": "DPL 8",
+   "art": "DPL",
+   "seite": 31,
+   "auch_auf_seiten": [
+    36
+   ],
+   "form": "diagramm",
+   "ansatzhoehe": 62.77,
+   "endtiefe": 5.3,
+   "werte_nicht_transkribiert": true,
+   "werte": []
+  },
+  {
+   "code": "DPL 9",
+   "art": "DPL",
+   "seite": 32,
+   "auch_auf_seiten": [
+    36
+   ],
+   "form": "diagramm",
+   "ansatzhoehe": 62.63,
+   "endtiefe": 8.0,
+   "werte_nicht_transkribiert": true,
+   "werte": []
+  },
+  {
+   "code": "DPL 10",
+   "art": "DPL",
+   "seite": 33,
+   "auch_auf_seiten": [
+    36
+   ],
+   "form": "diagramm",
+   "ansatzhoehe": 63.01,
+   "endtiefe": 3.1,
+   "werte_nicht_transkribiert": true,
+   "werte": []
+  }
+ ]
+}
