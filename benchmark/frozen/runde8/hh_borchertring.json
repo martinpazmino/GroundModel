@@ -1,0 +1,713 @@
+{
+ "code_rev": "67355ba",
+ "pdf_sha256": "31d3fc42eab1b71d6139e0113f3a51a83aad7683379f55266be315b855eea767",
+ "v1": {},
+ "v4": {
+  "BS7": {
+   "gok": 20.8,
+   "bottoms": [
+    0.9,
+    2.1,
+    3.2,
+    6.46,
+    9.0
+   ],
+   "soils": [
+    [
+     0.0,
+     0.9,
+     "Kies"
+    ],
+    [
+     0.9,
+     2.1,
+     "Sand"
+    ],
+    [
+     2.1,
+     3.2,
+     "Sand"
+    ],
+    [
+     3.2,
+     6.46,
+     "Schluff"
+    ],
+    [
+     6.46,
+     9.0,
+     "Schluff"
+    ]
+   ],
+   "gw": [
+    7.57
+   ],
+   "gw_status": null
+  },
+  "BS4": {
+   "gok": 20.6,
+   "bottoms": [
+    0.09,
+    2.0,
+    2.5,
+    4.13,
+    4.5,
+    7.47,
+    9.0
+   ],
+   "soils": [
+    [
+     0.0,
+     0.09,
+     "Fels (Pflasterstein)"
+    ],
+    [
+     0.09,
+     2.0,
+     "Sand"
+    ],
+    [
+     2.0,
+     2.5,
+     "Sand"
+    ],
+    [
+     2.5,
+     4.13,
+     "Schluff"
+    ],
+    [
+     4.13,
+     4.5,
+     "Sand"
+    ],
+    [
+     4.5,
+     7.47,
+     "Schluff"
+    ],
+    [
+     7.47,
+     9.0,
+     "Schluff"
+    ]
+   ],
+   "gw": [],
+   "gw_status": "kein Grundwasser"
+  },
+  "BS11": {
+   "gok": 20.6,
+   "bottoms": [
+    0.4,
+    1.1,
+    2.2,
+    3.6,
+    4.6,
+    5.9,
+    7.1,
+    8.2,
+    8.6,
+    9.0
+   ],
+   "soils": [
+    [
+     0.0,
+     0.4,
+     ""
+    ],
+    [
+     0.4,
+     1.1,
+     ""
+    ],
+    [
+     1.1,
+     2.2,
+     "Sand"
+    ],
+    [
+     2.2,
+     3.6,
+     "Sand"
+    ],
+    [
+     3.6,
+     4.6,
+     "Sand"
+    ],
+    [
+     4.6,
+     5.9,
+     ""
+    ],
+    [
+     5.9,
+     7.1,
+     "Schluff"
+    ],
+    [
+     7.1,
+     8.2,
+     "Schluff"
+    ],
+    [
+     8.2,
+     8.6,
+     ""
+    ],
+    [
+     8.6,
+     9.0,
+     "Sand"
+    ]
+   ],
+   "gw": [],
+   "gw_status": null
+  },
+  "BS13": {
+   "gok": 20.3,
+   "bottoms": [
+    0.6,
+    2.2,
+    3.4,
+    4.9,
+    6.3,
+    7.4,
+    9.0
+   ],
+   "soils": [
+    [
+     0.0,
+     0.6,
+     "Sand"
+    ],
+    [
+     0.6,
+     2.2,
+     "Sand"
+    ],
+    [
+     2.2,
+     3.4,
+     "Schluff"
+    ],
+    [
+     3.4,
+     4.9,
+     "Schluff"
+    ],
+    [
+     4.9,
+     6.3,
+     "Schluff"
+    ],
+    [
+     6.3,
+     7.4,
+     "Schluff"
+    ],
+    [
+     7.4,
+     9.0,
+     "Schluff"
+    ]
+   ],
+   "gw": [],
+   "gw_status": null
+  },
+  "BS2": {
+   "gok": 19.2,
+   "bottoms": [],
+   "soils": [],
+   "gw": [],
+   "gw_status": null
+  },
+  "BS1": {
+   "gok": null,
+   "bottoms": [
+    0.1,
+    1.5,
+    2.7,
+    3.1,
+    4.4,
+    5.1,
+    6.5,
+    7.5,
+    9.0
+   ],
+   "soils": [
+    [
+     0.0,
+     0.1,
+     "Asphalt"
+    ],
+    [
+     0.1,
+     1.5,
+     "Sand"
+    ],
+    [
+     1.5,
+     2.7,
+     "Sand"
+    ],
+    [
+     2.7,
+     3.1,
+     "Sand"
+    ],
+    [
+     3.1,
+     4.4,
+     "Sand"
+    ],
+    [
+     4.4,
+     5.1,
+     "Sand"
+    ],
+    [
+     5.1,
+     6.5,
+     "Sand"
+    ],
+    [
+     6.5,
+     7.5,
+     "Sand"
+    ],
+    [
+     7.5,
+     9.0,
+     "Sand"
+    ]
+   ],
+   "gw": [],
+   "gw_status": null
+  },
+  "BS3": {
+   "gok": null,
+   "bottoms": [
+    0.2,
+    0.2,
+    2.0,
+    3.9,
+    3.9,
+    5.0,
+    5.6,
+    5.6,
+    7.4,
+    7.4,
+    7.8,
+    9.0,
+    9.0
+   ],
+   "soils": [
+    [
+     0.0,
+     0.2,
+     "Sand"
+    ],
+    [
+     0.2,
+     0.2,
+     "Sand"
+    ],
+    [
+     0.2,
+     2.0,
+     "Sand"
+    ],
+    [
+     2.0,
+     3.9,
+     "Sand"
+    ],
+    [
+     3.9,
+     3.9,
+     "Sand"
+    ],
+    [
+     3.9,
+     5.0,
+     "Sand"
+    ],
+    [
+     5.0,
+     5.6,
+     "Sand"
+    ],
+    [
+     5.6,
+     5.6,
+     "Sand"
+    ],
+    [
+     5.6,
+     7.4,
+     "Sand"
+    ],
+    [
+     7.4,
+     7.4,
+     "Sand"
+    ],
+    [
+     7.4,
+     7.8,
+     "Sand"
+    ],
+    [
+     7.8,
+     9.0,
+     "Sand"
+    ],
+    [
+     9.0,
+     9.0,
+     "Sand"
+    ]
+   ],
+   "gw": [],
+   "gw_status": null
+  },
+  "BS5": {
+   "gok": null,
+   "bottoms": [
+    0.2,
+    0.2,
+    0.6,
+    2.4,
+    2.4,
+    2.7,
+    4.7,
+    4.7,
+    5.6,
+    5.6,
+    7.0,
+    9.0,
+    9.0
+   ],
+   "soils": [
+    [
+     0.0,
+     0.2,
+     "Sand"
+    ],
+    [
+     0.2,
+     0.2,
+     "Sand"
+    ],
+    [
+     0.2,
+     0.6,
+     "Sand"
+    ],
+    [
+     0.6,
+     2.4,
+     "Sand"
+    ],
+    [
+     2.4,
+     2.4,
+     "Sand"
+    ],
+    [
+     2.4,
+     2.7,
+     "Sand"
+    ],
+    [
+     2.7,
+     4.7,
+     "Sand"
+    ],
+    [
+     4.7,
+     4.7,
+     "Sand"
+    ],
+    [
+     4.7,
+     5.6,
+     "Sand"
+    ],
+    [
+     5.6,
+     5.6,
+     "Sand"
+    ],
+    [
+     5.6,
+     7.0,
+     "Sand"
+    ],
+    [
+     7.0,
+     9.0,
+     "Sand"
+    ],
+    [
+     9.0,
+     9.0,
+     "Sand"
+    ]
+   ],
+   "gw": [],
+   "gw_status": "kein Grundwasser"
+  }
+ },
+ "v4_detail": [
+  {
+   "code": "BS 7",
+   "page": 36,
+   "scale": 110,
+   "mode": "reihenfolge (4/5 Labels)",
+   "gok": 20.8,
+   "bottoms": [
+    0.9,
+    2.1,
+    3.2,
+    6.46,
+    9.0
+   ],
+   "soils": [
+    "Kies",
+    "Sand",
+    "Sand",
+    "Schluff",
+    "Schluff"
+   ],
+   "unconfirmed": 1,
+   "gw": [
+    7.57
+   ],
+   "gw_status": null,
+   "dups": []
+  },
+  {
+   "code": "BS 4",
+   "page": 36,
+   "scale": 110,
+   "mode": "direkt (4/5 Labels)",
+   "gok": 20.6,
+   "bottoms": [
+    0.09,
+    2.0,
+    2.5,
+    4.13,
+    4.5,
+    7.47,
+    9.0
+   ],
+   "soils": [
+    "Fels (Pflasterstein)",
+    "Sand",
+    "Sand",
+    "Schluff",
+    "Sand",
+    "Schluff",
+    "Schluff"
+   ],
+   "unconfirmed": 5,
+   "gw": [],
+   "gw_status": "kein Grundwasser",
+   "dups": []
+  },
+  {
+   "code": "BS 11",
+   "page": 36,
+   "scale": 111,
+   "mode": "labels (10 Labels)",
+   "gok": 20.6,
+   "bottoms": [
+    0.4,
+    1.1,
+    2.2,
+    3.6,
+    4.6,
+    5.9,
+    7.1,
+    8.2,
+    8.6,
+    9.0
+   ],
+   "soils": [
+    "",
+    "",
+    "Sand",
+    "Sand",
+    "Sand",
+    "",
+    "Schluff",
+    "Schluff",
+    "",
+    "Sand"
+   ],
+   "unconfirmed": 0,
+   "gw": [],
+   "gw_status": null,
+   "dups": []
+  },
+  {
+   "code": "BS 13",
+   "page": 36,
+   "scale": 110,
+   "mode": "direkt (7/7 Labels)",
+   "gok": 20.3,
+   "bottoms": [
+    0.6,
+    2.2,
+    3.4,
+    4.9,
+    6.3,
+    7.4,
+    9.0
+   ],
+   "soils": [
+    "Sand",
+    "Sand",
+    "Schluff",
+    "Schluff",
+    "Schluff",
+    "Schluff",
+    "Schluff"
+   ],
+   "unconfirmed": 0,
+   "gw": [],
+   "gw_status": null,
+   "dups": []
+  },
+  {
+   "code": "BS 2",
+   "page": 36,
+   "scale": null,
+   "mode": "widerspruch (1/7 Labels)",
+   "gok": 19.2,
+   "bottoms": [],
+   "soils": [],
+   "unconfirmed": 0,
+   "gw": [],
+   "gw_status": null,
+   "dups": []
+  },
+  {
+   "code": "BS 1",
+   "page": 38,
+   "scale": null,
+   "mode": "schichtenverzeichnis",
+   "gok": null,
+   "bottoms": [
+    0.1,
+    1.5,
+    2.7,
+    3.1,
+    4.4,
+    5.1,
+    6.5,
+    7.5,
+    9.0
+   ],
+   "soils": [
+    "Asphalt",
+    "Sand",
+    "Sand",
+    "Sand",
+    "Sand",
+    "Sand",
+    "Sand",
+    "Sand",
+    "Sand"
+   ],
+   "unconfirmed": 0,
+   "gw": [],
+   "gw_status": null,
+   "dups": []
+  },
+  {
+   "code": "BS 3",
+   "page": 42,
+   "scale": null,
+   "mode": "schichtenverzeichnis",
+   "gok": null,
+   "bottoms": [
+    0.2,
+    0.2,
+    2.0,
+    3.9,
+    3.9,
+    5.0,
+    5.6,
+    5.6,
+    7.4,
+    7.4,
+    7.8,
+    9.0,
+    9.0
+   ],
+   "soils": [
+    "Sand",
+    "Sand",
+    "Sand",
+    "Sand",
+    "Sand",
+    "Sand",
+    "Sand",
+    "Sand",
+    "Sand",
+    "Sand",
+    "Sand",
+    "Sand",
+    "Sand"
+   ],
+   "unconfirmed": 0,
+   "gw": [],
+   "gw_status": null,
+   "dups": []
+  },
+  {
+   "code": "BS 5",
+   "page": 46,
+   "scale": null,
+   "mode": "schichtenverzeichnis",
+   "gok": null,
+   "bottoms": [
+    0.2,
+    0.2,
+    0.6,
+    2.4,
+    2.4,
+    2.7,
+    4.7,
+    4.7,
+    5.6,
+    5.6,
+    7.0,
+    9.0,
+    9.0
+   ],
+   "soils": [
+    "Sand",
+    "Sand",
+    "Sand",
+    "Sand",
+    "Sand",
+    "Sand",
+    "Sand",
+    "Sand",
+    "Sand",
+    "Sand",
+    "Sand",
+    "Sand",
+    "Sand"
+   ],
+   "unconfirmed": 0,
+   "gw": [],
+   "gw_status": "kein Grundwasser",
+   "dups": []
+  }
+ ]
+}

@@ -1,0 +1,437 @@
+{
+ "code_rev": "67355ba",
+ "pdf_sha256": "c02068c5eee3860c660d26217be0eac4a7f6e520ac51425d2330271652850a44",
+ "v1": {},
+ "v4": {
+  "BS1": {
+   "gok": 419.57,
+   "bottoms": [
+    0.3,
+    1.4,
+    2.3,
+    2.4
+   ],
+   "soils": [
+    [
+     0.0,
+     0.3,
+     "Schluff"
+    ],
+    [
+     0.3,
+     1.4,
+     "Schluff"
+    ],
+    [
+     1.4,
+     2.3,
+     "Schluff"
+    ],
+    [
+     2.3,
+     2.4,
+     "Fels (Dolomitstein)"
+    ]
+   ],
+   "gw": [],
+   "gw_status": null
+  },
+  "BS2": {
+   "gok": 419.39,
+   "bottoms": [
+    0.4,
+    2.0,
+    2.1
+   ],
+   "soils": [
+    [
+     0.0,
+     0.4,
+     ""
+    ],
+    [
+     0.4,
+     2.0,
+     "Schluff"
+    ],
+    [
+     2.0,
+     2.1,
+     "Fels (Dolomitstein)"
+    ]
+   ],
+   "gw": [],
+   "gw_status": null
+  },
+  "BS3": {
+   "gok": 421.1,
+   "bottoms": [
+    0.3,
+    1.8,
+    2.0,
+    2.1
+   ],
+   "soils": [
+    [
+     0.0,
+     0.3,
+     ""
+    ],
+    [
+     0.3,
+     1.8,
+     "Schluff"
+    ],
+    [
+     1.8,
+     2.0,
+     "Schluff"
+    ],
+    [
+     2.0,
+     2.1,
+     "Schluff"
+    ]
+   ],
+   "gw": [],
+   "gw_status": null
+  },
+  "BS4": {
+   "gok": 420.22,
+   "bottoms": [
+    0.4,
+    1.4,
+    1.8,
+    2.9,
+    3.0
+   ],
+   "soils": [
+    [
+     0.0,
+     0.4,
+     ""
+    ],
+    [
+     0.4,
+     1.4,
+     "Schluff"
+    ],
+    [
+     1.4,
+     1.8,
+     "Schluff"
+    ],
+    [
+     1.8,
+     2.9,
+     "Schluff"
+    ],
+    [
+     2.9,
+     3.0,
+     "Fels (Dolomitstein)"
+    ]
+   ],
+   "gw": [],
+   "gw_status": null
+  },
+  "BS5": {
+   "gok": 421.07,
+   "bottoms": [
+    0.3,
+    0.4,
+    2.25,
+    2.3
+   ],
+   "soils": [
+    [
+     0.0,
+     0.3,
+     "Schluff"
+    ],
+    [
+     0.3,
+     0.4,
+     "Schluff"
+    ],
+    [
+     0.4,
+     2.25,
+     "Schluff"
+    ],
+    [
+     2.25,
+     2.3,
+     "Fels (Dolomitstein)"
+    ]
+   ],
+   "gw": [],
+   "gw_status": null
+  },
+  "BS6": {
+   "gok": 419.83,
+   "bottoms": [
+    0.3,
+    1.2,
+    2.0,
+    2.05,
+    2.1
+   ],
+   "soils": [
+    [
+     0.0,
+     0.3,
+     "Steine"
+    ],
+    [
+     0.3,
+     1.2,
+     "Schluff"
+    ],
+    [
+     1.2,
+     2.0,
+     ""
+    ],
+    [
+     2.0,
+     2.05,
+     "Schluff"
+    ],
+    [
+     2.05,
+     2.1,
+     "Fels (Dolomitstein)"
+    ]
+   ],
+   "gw": [],
+   "gw_status": null
+  },
+  "BS7": {
+   "gok": 420.9,
+   "bottoms": [
+    0.2,
+    1.3,
+    2.3,
+    2.8,
+    3.6,
+    3.65,
+    3.7
+   ],
+   "soils": [
+    [
+     0.0,
+     0.2,
+     "Schluff"
+    ],
+    [
+     0.2,
+     1.3,
+     "Schluff"
+    ],
+    [
+     1.3,
+     2.3,
+     "Schluff"
+    ],
+    [
+     2.3,
+     2.8,
+     "Schluff"
+    ],
+    [
+     2.8,
+     3.6,
+     "Kies"
+    ],
+    [
+     3.6,
+     3.65,
+     ""
+    ],
+    [
+     3.65,
+     3.7,
+     ""
+    ]
+   ],
+   "gw": [],
+   "gw_status": null
+  }
+ },
+ "v4_detail": [
+  {
+   "code": "BS 1",
+   "page": 23,
+   "scale": 50,
+   "mode": "reihenfolge (4/4 Labels)",
+   "gok": 419.57,
+   "bottoms": [
+    0.3,
+    1.4,
+    2.3,
+    2.4
+   ],
+   "soils": [
+    "Schluff",
+    "Schluff",
+    "Schluff",
+    "Fels (Dolomitstein)"
+   ],
+   "unconfirmed": 0,
+   "gw": [],
+   "gw_status": null,
+   "dups": []
+  },
+  {
+   "code": "BS 2",
+   "page": 24,
+   "scale": 50,
+   "mode": "direkt (3/3 Labels)",
+   "gok": 419.39,
+   "bottoms": [
+    0.4,
+    2.0,
+    2.1
+   ],
+   "soils": [
+    "",
+    "Schluff",
+    "Fels (Dolomitstein)"
+   ],
+   "unconfirmed": 0,
+   "gw": [],
+   "gw_status": null,
+   "dups": []
+  },
+  {
+   "code": "BS 3",
+   "page": 25,
+   "scale": 50,
+   "mode": "reihenfolge (4/4 Labels)",
+   "gok": 421.1,
+   "bottoms": [
+    0.3,
+    1.8,
+    2.0,
+    2.1
+   ],
+   "soils": [
+    "",
+    "Schluff",
+    "Schluff",
+    "Schluff"
+   ],
+   "unconfirmed": 0,
+   "gw": [],
+   "gw_status": null,
+   "dups": []
+  },
+  {
+   "code": "BS 4",
+   "page": 26,
+   "scale": 50,
+   "mode": "direkt (5/5 Labels)",
+   "gok": 420.22,
+   "bottoms": [
+    0.4,
+    1.4,
+    1.8,
+    2.9,
+    3.0
+   ],
+   "soils": [
+    "",
+    "Schluff",
+    "Schluff",
+    "Schluff",
+    "Fels (Dolomitstein)"
+   ],
+   "unconfirmed": 0,
+   "gw": [],
+   "gw_status": null,
+   "dups": [
+    "S.34 M1:100"
+   ]
+  },
+  {
+   "code": "BS 5",
+   "page": 27,
+   "scale": 50,
+   "mode": "reihenfolge (4/4 Labels)",
+   "gok": 421.07,
+   "bottoms": [
+    0.3,
+    0.4,
+    2.25,
+    2.3
+   ],
+   "soils": [
+    "Schluff",
+    "Schluff",
+    "Schluff",
+    "Fels (Dolomitstein)"
+   ],
+   "unconfirmed": 0,
+   "gw": [],
+   "gw_status": null,
+   "dups": []
+  },
+  {
+   "code": "BS 6",
+   "page": 28,
+   "scale": 50,
+   "mode": "reihenfolge (5/5 Labels)",
+   "gok": 419.83,
+   "bottoms": [
+    0.3,
+    1.2,
+    2.0,
+    2.05,
+    2.1
+   ],
+   "soils": [
+    "Steine",
+    "Schluff",
+    "",
+    "Schluff",
+    "Fels (Dolomitstein)"
+   ],
+   "unconfirmed": 0,
+   "gw": [],
+   "gw_status": null,
+   "dups": []
+  },
+  {
+   "code": "BS 7",
+   "page": 29,
+   "scale": 50,
+   "mode": "reihenfolge (7/7 Labels)",
+   "gok": 420.9,
+   "bottoms": [
+    0.2,
+    1.3,
+    2.3,
+    2.8,
+    3.6,
+    3.65,
+    3.7
+   ],
+   "soils": [
+    "Schluff",
+    "Schluff",
+    "Schluff",
+    "Schluff",
+    "Kies",
+    "",
+    ""
+   ],
+   "unconfirmed": 0,
+   "gw": [],
+   "gw_status": null,
+   "dups": [
+    "S.34 M1:100"
+   ]
+  }
+ ]
+}

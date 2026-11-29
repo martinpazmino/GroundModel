@@ -1,0 +1,459 @@
+{
+ "code_rev": "67355ba",
+ "pdf_sha256": "6a66a3c5e33f55e93d224accb0cafec055de6c27f2294ac1e75545ed19b9e88c",
+ "v1": {},
+ "v4": {
+  "BS1": {
+   "gok": null,
+   "bottoms": [
+    0.17,
+    0.3,
+    0.8,
+    1.5
+   ],
+   "soils": [
+    [
+     0.0,
+     0.17,
+     ""
+    ],
+    [
+     0.17,
+     0.3,
+     "Auffuellung"
+    ],
+    [
+     0.3,
+     0.8,
+     "Auffuellung"
+    ],
+    [
+     0.8,
+     1.5,
+     "Auffuellung"
+    ]
+   ],
+   "gw": [],
+   "gw_status": null
+  },
+  "BS2": {
+   "gok": null,
+   "bottoms": [
+    0.18,
+    0.3,
+    1.0,
+    1.5
+   ],
+   "soils": [
+    [
+     0.0,
+     0.18,
+     ""
+    ],
+    [
+     0.18,
+     0.3,
+     "Auffuellung"
+    ],
+    [
+     0.3,
+     1.0,
+     "Auffuellung"
+    ],
+    [
+     1.0,
+     1.5,
+     "Sand"
+    ]
+   ],
+   "gw": [],
+   "gw_status": null
+  },
+  "BK1": {
+   "gok": 374.99,
+   "bottoms": [
+    0.2,
+    3.1,
+    4.0,
+    8.8,
+    23.52,
+    29.44,
+    30.04
+   ],
+   "soils": [
+    [
+     0.0,
+     0.2,
+     "Mutterboden"
+    ],
+    [
+     0.2,
+     3.1,
+     "Mutterboden"
+    ],
+    [
+     3.1,
+     4.0,
+     "Ton"
+    ],
+    [
+     4.0,
+     8.8,
+     "Sand"
+    ],
+    [
+     8.8,
+     23.52,
+     "Ton"
+    ],
+    [
+     23.52,
+     29.44,
+     "Ton"
+    ],
+    [
+     29.44,
+     30.04,
+     "Ton"
+    ]
+   ],
+   "gw": [
+    5.3,
+    6.5
+   ],
+   "gw_status": null
+  },
+  "BK2": {
+   "gok": 374.98,
+   "bottoms": [
+    0.1,
+    0.25,
+    1.8,
+    2.0,
+    16.38,
+    29.97
+   ],
+   "soils": [
+    [
+     0.0,
+     0.1,
+     "Asphalt"
+    ],
+    [
+     0.1,
+     0.25,
+     "Beton"
+    ],
+    [
+     0.25,
+     1.8,
+     "Asphalt"
+    ],
+    [
+     1.8,
+     2.0,
+     "Auffuellung"
+    ],
+    [
+     2.0,
+     16.38,
+     "Auffuellung"
+    ],
+    [
+     16.38,
+     29.97,
+     "Sand"
+    ]
+   ],
+   "gw": [
+    3.35,
+    6.0
+   ],
+   "gw_status": null
+  },
+  "BK3": {
+   "gok": 376.05,
+   "bottoms": [
+    0.5,
+    1.7,
+    4.7,
+    8.8,
+    9.98,
+    30.0
+   ],
+   "soils": [
+    [
+     0.0,
+     0.5,
+     "Mutterboden"
+    ],
+    [
+     0.5,
+     1.7,
+     "Ton"
+    ],
+    [
+     1.7,
+     4.7,
+     "Ton"
+    ],
+    [
+     4.7,
+     8.8,
+     "Sand"
+    ],
+    [
+     8.8,
+     9.98,
+     "Ton"
+    ],
+    [
+     9.98,
+     30.0,
+     "Sand"
+    ]
+   ],
+   "gw": [
+    5.48,
+    6.5
+   ],
+   "gw_status": null
+  },
+  "BK03": {
+   "gok": null,
+   "bottoms": [
+    0.83,
+    2.02,
+    3.2,
+    4.38,
+    5.56,
+    6.74,
+    7.92,
+    9.1,
+    10.3
+   ],
+   "soils": [
+    [
+     0.0,
+     0.83,
+     ""
+    ],
+    [
+     0.83,
+     2.02,
+     ""
+    ],
+    [
+     2.02,
+     3.2,
+     ""
+    ],
+    [
+     3.2,
+     4.38,
+     ""
+    ],
+    [
+     4.38,
+     5.56,
+     ""
+    ],
+    [
+     5.56,
+     6.74,
+     ""
+    ],
+    [
+     6.74,
+     7.92,
+     ""
+    ],
+    [
+     7.92,
+     9.1,
+     ""
+    ],
+    [
+     9.1,
+     10.3,
+     ""
+    ]
+   ],
+   "gw": [],
+   "gw_status": null
+  }
+ },
+ "v4_detail": [
+  {
+   "code": "BS 1",
+   "page": 48,
+   "scale": 25,
+   "mode": "massstab-text (6/7 Labels)",
+   "gok": null,
+   "bottoms": [
+    0.17,
+    0.3,
+    0.8,
+    1.5
+   ],
+   "soils": [
+    "",
+    "Auffuellung",
+    "Auffuellung",
+    "Auffuellung"
+   ],
+   "unconfirmed": 0,
+   "gw": [],
+   "gw_status": null,
+   "dups": []
+  },
+  {
+   "code": "BS 2",
+   "page": 49,
+   "scale": 25,
+   "mode": "direkt (4/4 Labels)",
+   "gok": null,
+   "bottoms": [
+    0.18,
+    0.3,
+    1.0,
+    1.5
+   ],
+   "soils": [
+    "",
+    "Auffuellung",
+    "Auffuellung",
+    "Sand"
+   ],
+   "unconfirmed": 0,
+   "gw": [],
+   "gw_status": null,
+   "dups": []
+  },
+  {
+   "code": "BK1",
+   "page": 50,
+   "scale": 150,
+   "mode": "direkt (5/5 Labels)",
+   "gok": 374.99,
+   "bottoms": [
+    0.2,
+    3.1,
+    4.0,
+    8.8,
+    23.52,
+    29.44,
+    30.04
+   ],
+   "soils": [
+    "Mutterboden",
+    "Mutterboden",
+    "Ton",
+    "Sand",
+    "Ton",
+    "Ton",
+    "Ton"
+   ],
+   "unconfirmed": 3,
+   "gw": [
+    5.3,
+    6.5
+   ],
+   "gw_status": null,
+   "dups": []
+  },
+  {
+   "code": "BK2",
+   "page": 51,
+   "scale": 150,
+   "mode": "massstab-text (5/5 Labels)",
+   "gok": 374.98,
+   "bottoms": [
+    0.1,
+    0.25,
+    1.8,
+    2.0,
+    16.38,
+    29.97
+   ],
+   "soils": [
+    "Asphalt",
+    "Beton",
+    "Asphalt",
+    "Auffuellung",
+    "Auffuellung",
+    "Sand"
+   ],
+   "unconfirmed": 2,
+   "gw": [
+    3.35,
+    6.0
+   ],
+   "gw_status": null,
+   "dups": []
+  },
+  {
+   "code": "BK3",
+   "page": 52,
+   "scale": 150,
+   "mode": "direkt (5/5 Labels)",
+   "gok": 376.05,
+   "bottoms": [
+    0.5,
+    1.7,
+    4.7,
+    8.8,
+    9.98,
+    30.0
+   ],
+   "soils": [
+    "Mutterboden",
+    "Ton",
+    "Ton",
+    "Sand",
+    "Ton",
+    "Sand"
+   ],
+   "unconfirmed": 2,
+   "gw": [
+    5.48,
+    6.5
+   ],
+   "gw_status": null,
+   "dups": []
+  },
+  {
+   "code": "BK03",
+   "page": 71,
+   "scale": 197,
+   "mode": "direkt (0/2 Labels)",
+   "gok": null,
+   "bottoms": [
+    0.83,
+    2.02,
+    3.2,
+    4.38,
+    5.56,
+    6.74,
+    7.92,
+    9.1,
+    10.3
+   ],
+   "soils": [
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    ""
+   ],
+   "unconfirmed": 9,
+   "gw": [],
+   "gw_status": null,
+   "dups": []
+  }
+ ]
+}

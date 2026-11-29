@@ -1,0 +1,138 @@
+{
+ "pdf_sha256": "ef1efe80d6d5220b8ffba0749a91fec15e8e075ace4eb4510ef7c6469e98a5ba",
+ "modul": "sondierungen.py",
+ "modul_sha256": "e65ec7790cd5dfe723e694fedbec77561fc17c89bba9fe7e57f3a4daa15e051b",
+ "sondierungen": [
+  {
+   "code": "CPT 1",
+   "art": "CPT",
+   "seite": 4,
+   "form": "diagramm",
+   "werte": [],
+   "endtiefe": null,
+   "ansatzhoehe": null,
+   "konfidenz": 0.35,
+   "hinweise": [
+    "Gescanntes Diagramm: Achsen/Kurven durch OCR/Aufloesung nicht sicher auswertbar — keine Werte extrahiert (konservative Scan-Regel)."
+   ],
+   "beleg": {
+    "seiten": [
+     4
+    ],
+    "auch_auf_seiten": [
+     9,
+     34
+    ],
+    "bbox": [
+     279.6,
+     478.2,
+     312.4,
+     490.5
+    ],
+    "methode": "raster_konservativ",
+    "achsen": {},
+    "datei": "hh_gropiusring.pdf"
+   },
+   "quelle": "OCR"
+  },
+  {
+   "code": "DPH 2",
+   "art": "DPH",
+   "seite": 42,
+   "form": "diagramm",
+   "werte": [],
+   "endtiefe": 9.0,
+   "ansatzhoehe": 20.7,
+   "konfidenz": 0.35,
+   "hinweise": [
+    "Scan-Diagramm: keine geschlossene Balken- oder Treppenstruktur (Rauschen/Artefakte) — keine Werte extrahiert."
+   ],
+   "beleg": {
+    "seiten": [
+     42
+    ],
+    "auch_auf_seiten": [
+     34
+    ],
+    "bbox": [
+     235.0,
+     256.0,
+     575.0,
+     1106.5
+    ],
+    "methode": "raster_konservativ",
+    "achsen": {
+     "x_min": 10.0,
+     "x_max": 30.0,
+     "y_r2": 1.0
+    },
+    "datei": "hh_gropiusring.pdf"
+   },
+   "quelle": "OCR"
+  },
+  {
+   "code": "CPT 3",
+   "art": "CPT",
+   "seite": 50,
+   "form": "diagramm",
+   "werte": [],
+   "endtiefe": null,
+   "ansatzhoehe": null,
+   "konfidenz": 0.35,
+   "hinweise": [
+    "Gescanntes Diagramm: Achsen/Kurven durch OCR/Aufloesung nicht sicher auswertbar — keine Werte extrahiert (konservative Scan-Regel)."
+   ],
+   "beleg": {
+    "seiten": [
+     50
+    ],
+    "auch_auf_seiten": [
+     9,
+     34
+    ],
+    "bbox": [
+     470.4,
+     788.1,
+     505.2,
+     803.8
+    ],
+    "methode": "raster_konservativ",
+    "achsen": {},
+    "datei": "hh_gropiusring.pdf"
+   },
+   "quelle": "OCR"
+  },
+  {
+   "code": "CPT 5",
+   "art": "CPT",
+   "seite": 51,
+   "form": "diagramm",
+   "werte": [],
+   "endtiefe": null,
+   "ansatzhoehe": null,
+   "konfidenz": 0.35,
+   "hinweise": [
+    "Gescanntes Diagramm: Achsen/Kurven durch OCR/Aufloesung nicht sicher auswertbar — keine Werte extrahiert (konservative Scan-Regel)."
+   ],
+   "beleg": {
+    "seiten": [
+     51
+    ],
+    "auch_auf_seiten": [
+     9,
+     34
+    ],
+    "bbox": [
+     470.4,
+     788.1,
+     505.4,
+     803.8
+    ],
+    "methode": "raster_konservativ",
+    "achsen": {},
+    "datei": "hh_gropiusring.pdf"
+   },
+   "quelle": "OCR"
+  }
+ ]
+}
