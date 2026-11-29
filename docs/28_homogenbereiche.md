@@ -186,8 +186,8 @@ Sondierung's own GOK, and DPH values use the mid-depth of each step.
 - next to the Ansprache, as *Messwerte, nicht eingestuft*.
 
 **No correlation (N10 → Lagerungsdichte, q_c → Konsistenz):** none is applied. No source text for such a correlation
-has been read here, and the classification is the engineer's call (docs/05, docs/29 §2). This waits for the expert
-(#29) and a catalogue entry with a read source.
+has been read here, and the classification is the engineer's call (docs/05, docs/29 §2). Decided on 2026-11-28 (D111,
+#29): statistics only, never classified by the app.
 
 **Catalogue:** `sondierung.n10_je_einheit` and `sondierung.qc_je_einheit` (docs/29 §8.2). CPT and DPH are no longer
 *ungenutzt* in the readiness view.
@@ -452,6 +452,11 @@ The user provided the full text of five ATV (vob-online print-outs; not in the r
 Each checked ATV carries `geprueft` (edition, Abschnitt, date, result) in `homogenbereiche.json`; the test
 `test_matrix_gegen_volltext_der_atv` fixes the checked cells. Still read only from the figure: DIN 18300 (and GK 1),
 18312, 18313, 18319, 18320, 18321. The Fels lists of the ATV are not modelled (the matrix covers Boden only).
+
+
+**Closed as checked (2026-11-28, D113).** DIN 18300, 18300 GK 1, 18312, 18313, 18319, 18320 and 18321 stay read only
+from the figure. The app says so under the ATV choice, and the IFC carries it as `Kennwerte_Matrix_Stand` in
+`CPset_Homogenbereich_<ATV>`. A check against the full text can be added any time (field `geprueft`).
 
 ## 10b. Scanned report pages: OCR (Issue #18, 2026-11-19, training PDFs, not blind)
 

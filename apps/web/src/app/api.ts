@@ -355,7 +355,7 @@ export type Grundwasser = {
 
 /** Kennwerte je ATV der VOB/C für Homogenbereiche (docs/28). */
 export type HbDaten = {
-  atv: { code: string; gewerk: string }[];
+  atv: { code: string; gewerk: string; geprueft?: { ausgabe: string; datum: string } }[];
   kennwerte: { nr: string; name: string }[];
   matrix: Record<string, Record<string, string>>;
   quelle: string;

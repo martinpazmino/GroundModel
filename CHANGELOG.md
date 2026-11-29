@@ -6,6 +6,9 @@ the version is the app version shown in the footer (`server/api.py`, `VERSION`).
 ## [Unreleased]
 
 ### Added
+- Homogenbereiche (#17): the app and the IFC (`Kennwerte_Matrix_Stand`) say per ATV whether its Kennwerte were checked
+  against the full text or only read from the figure. Decisions D110–D113 recorded (Grundwasserfläche as built,
+  Sondierungen as statistics only, D108 confirmed, parked items not planned).
 - Read-only tools for LLMs over the information package (#30, docs/29 §7.1): `wissen.paket` (overview, Einheiten,
   Bohrungen, a value by id, gaps, readiness, planner, catalogue; every number with its id and value kind, the parts
   checked against the manifest) and an optional MCP server `python -m wissen.mcp_server <paket_agsi.zip>`.

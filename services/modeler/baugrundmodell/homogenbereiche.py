@@ -51,6 +51,16 @@ def kennwerte_text(code: str) -> str:
                      for k in kennwerte(code))
 
 
+def matrix_stand(code: str) -> str:
+    """Wie die Kennwerte der ATV belegt sind (#17): gegen den Volltext einer Ausgabe geprueft oder nur aus der Abbildung
+    gelesen. Ungeprueftes wird so genannt, nie still als geprueft behandelt."""
+    a = next(x for x in atv_liste() if x["code"] == code)
+    g = a.get("geprueft")
+    if g:
+        return f"gegen den Volltext {code}:{g['ausgabe']} geprüft ({g['datum']})"
+    return f"nur aus der Abbildung der Matrix gelesen, nicht gegen den Volltext von {code} geprüft"
+
+
 def pset_name(code: str) -> str:
     return "CPset_Homogenbereich_" + re.sub(r"[^0-9A-Za-z]+", "", code)
 
