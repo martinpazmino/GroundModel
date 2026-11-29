@@ -1,0 +1,385 @@
+{
+ "pdf_sha256": "31d3fc42eab1b71d6139e0113f3a51a83aad7683379f55266be315b855eea767",
+ "modul": "sondierungen.py",
+ "modul_sha256": "e65ec7790cd5dfe723e694fedbec77561fc17c89bba9fe7e57f3a4daa15e051b",
+ "sondierungen": [
+  {
+   "code": "CPT 2",
+   "art": "CPT",
+   "seite": 4,
+   "form": "diagramm",
+   "werte": [],
+   "endtiefe": null,
+   "ansatzhoehe": null,
+   "konfidenz": 0.35,
+   "hinweise": [
+    "Gescanntes Diagramm: Achsen/Kurven durch OCR/Aufloesung nicht sicher auswertbar — keine Werte extrahiert (konservative Scan-Regel)."
+   ],
+   "beleg": {
+    "seiten": [
+     4
+    ],
+    "auch_auf_seiten": [
+     9,
+     36
+    ],
+    "bbox": [
+     278.2,
+     478.2,
+     306.0,
+     490.5
+    ],
+    "methode": "raster_konservativ",
+    "achsen": {},
+    "datei": "hh_borchertring.pdf"
+   },
+   "quelle": "OCR"
+  },
+  {
+   "code": "CPT 2a",
+   "art": "CPT",
+   "seite": 9,
+   "form": "laengsschnitt",
+   "werte": [],
+   "endtiefe": null,
+   "ansatzhoehe": null,
+   "konfidenz": 0.35,
+   "hinweise": [
+    "Gescanntes Diagramm: Achsen/Kurven durch OCR/Aufloesung nicht sicher auswertbar — keine Werte extrahiert (konservative Scan-Regel)."
+   ],
+   "beleg": {
+    "seiten": [
+     9
+    ],
+    "auch_auf_seiten": [],
+    "bbox": [
+     212.9,
+     468.1,
+     242.2,
+     479.2
+    ],
+    "methode": "raster_konservativ",
+    "achsen": {},
+    "datei": "hh_borchertring.pdf"
+   },
+   "quelle": "Text"
+  },
+  {
+   "code": "CPT 9",
+   "art": "CPT",
+   "seite": 9,
+   "form": "laengsschnitt",
+   "werte": [],
+   "endtiefe": null,
+   "ansatzhoehe": null,
+   "konfidenz": 0.35,
+   "hinweise": [
+    "Gescanntes Diagramm: Achsen/Kurven durch OCR/Aufloesung nicht sicher auswertbar — keine Werte extrahiert (konservative Scan-Regel)."
+   ],
+   "beleg": {
+    "seiten": [
+     9
+    ],
+    "auch_auf_seiten": [],
+    "bbox": [
+     215.3,
+     488.0,
+     239.5,
+     498.9
+    ],
+    "methode": "raster_konservativ",
+    "achsen": {},
+    "datei": "hh_borchertring.pdf"
+   },
+   "quelle": "Text"
+  },
+  {
+   "code": "CPT 9a",
+   "art": "CPT",
+   "seite": 9,
+   "form": "laengsschnitt",
+   "werte": [],
+   "endtiefe": null,
+   "ansatzhoehe": null,
+   "konfidenz": 0.35,
+   "hinweise": [
+    "Gescanntes Diagramm: Achsen/Kurven durch OCR/Aufloesung nicht sicher auswertbar — keine Werte extrahiert (konservative Scan-Regel)."
+   ],
+   "beleg": {
+    "seiten": [
+     9
+    ],
+    "auch_auf_seiten": [],
+    "bbox": [
+     212.9,
+     507.7,
+     242.2,
+     518.8
+    ],
+    "methode": "raster_konservativ",
+    "achsen": {},
+    "datei": "hh_borchertring.pdf"
+   },
+   "quelle": "Text"
+  },
+  {
+   "code": "CPT 12",
+   "art": "CPT",
+   "seite": 21,
+   "form": "diagramm",
+   "werte": [],
+   "endtiefe": null,
+   "ansatzhoehe": null,
+   "konfidenz": 0.35,
+   "hinweise": [
+    "Gescanntes Diagramm: Achsen/Kurven durch OCR/Aufloesung nicht sicher auswertbar — keine Werte extrahiert (konservative Scan-Regel)."
+   ],
+   "beleg": {
+    "seiten": [
+     21
+    ],
+    "auch_auf_seiten": [
+     9,
+     36
+    ],
+    "bbox": [
+     487.8,
+     751.5,
+     518.0,
+     764.8
+    ],
+    "methode": "raster_konservativ",
+    "achsen": {},
+    "datei": "hh_borchertring.pdf"
+   },
+   "quelle": "OCR"
+  },
+  {
+   "code": "CPT 2a",
+   "art": "CPT",
+   "seite": 36,
+   "form": "laengsschnitt",
+   "werte": [],
+   "endtiefe": 9.0,
+   "ansatzhoehe": null,
+   "konfidenz": 0.35,
+   "hinweise": [
+    "Gescanntes Diagramm: Achsen/Kurven durch OCR/Aufloesung nicht sicher auswertbar — keine Werte extrahiert (konservative Scan-Regel)."
+   ],
+   "beleg": {
+    "seiten": [
+     36
+    ],
+    "auch_auf_seiten": [],
+    "bbox": [
+     4254.1,
+     157.3,
+     4330.1,
+     176.8
+    ],
+    "methode": "raster_konservativ",
+    "achsen": {},
+    "datei": "hh_borchertring.pdf"
+   },
+   "quelle": "OCR"
+  },
+  {
+   "code": "CPT 9",
+   "art": "CPT",
+   "seite": 36,
+   "form": "laengsschnitt",
+   "werte": [],
+   "endtiefe": null,
+   "ansatzhoehe": null,
+   "konfidenz": 0.35,
+   "hinweise": [
+    "Gescanntes Diagramm: Achsen/Kurven durch OCR/Aufloesung nicht sicher auswertbar — keine Werte extrahiert (konservative Scan-Regel)."
+   ],
+   "beleg": {
+    "seiten": [
+     36
+    ],
+    "auch_auf_seiten": [],
+    "bbox": [
+     2780.6,
+     150.5,
+     2844.4,
+     168.8
+    ],
+    "methode": "raster_konservativ",
+    "achsen": {},
+    "datei": "hh_borchertring.pdf"
+   },
+   "quelle": "OCR"
+  },
+  {
+   "code": "CPT 9a",
+   "art": "CPT",
+   "seite": 36,
+   "form": "laengsschnitt",
+   "werte": [],
+   "endtiefe": null,
+   "ansatzhoehe": null,
+   "konfidenz": 0.35,
+   "hinweise": [
+    "Gescanntes Diagramm: Achsen/Kurven durch OCR/Aufloesung nicht sicher auswertbar — keine Werte extrahiert (konservative Scan-Regel)."
+   ],
+   "beleg": {
+    "seiten": [
+     36
+    ],
+    "auch_auf_seiten": [],
+    "bbox": [
+     3199.7,
+     149.4,
+     3276.0,
+     169.2
+    ],
+    "methode": "raster_konservativ",
+    "achsen": {},
+    "datei": "hh_borchertring.pdf"
+   },
+   "quelle": "OCR"
+  },
+  {
+   "code": "DPH 2",
+   "art": "DPH",
+   "seite": 48,
+   "form": "diagramm",
+   "werte": [],
+   "endtiefe": 9.0,
+   "ansatzhoehe": 19.15,
+   "konfidenz": 0.35,
+   "hinweise": [
+    "Scan-Diagramm: keine geschlossene Balken- oder Treppenstruktur (Rauschen/Artefakte) — keine Werte extrahiert."
+   ],
+   "beleg": {
+    "seiten": [
+     48
+    ],
+    "auch_auf_seiten": [
+     36
+    ],
+    "bbox": [
+     205.0,
+     252.0,
+     545.5,
+     1103.0
+    ],
+    "methode": "raster_konservativ",
+    "achsen": {
+     "x_min": 5.0,
+     "x_max": 30.0,
+     "y_r2": 1.0
+    },
+    "datei": "hh_borchertring.pdf"
+   },
+   "quelle": "OCR"
+  },
+  {
+   "code": "DPH 3",
+   "art": "DPH",
+   "seite": 49,
+   "form": "diagramm",
+   "werte": [],
+   "endtiefe": 9.0,
+   "ansatzhoehe": 20.96,
+   "konfidenz": 0.35,
+   "hinweise": [
+    "Scan-Diagramm: keine geschlossene Balken- oder Treppenstruktur (Rauschen/Artefakte) — keine Werte extrahiert."
+   ],
+   "beleg": {
+    "seiten": [
+     49
+    ],
+    "auch_auf_seiten": [
+     36
+    ],
+    "bbox": [
+     201.0,
+     220.0,
+     541.5,
+     1070.0
+    ],
+    "methode": "raster_konservativ",
+    "achsen": {
+     "x_min": 10.0,
+     "x_max": 30.0,
+     "y_r2": 1.0
+    },
+    "datei": "hh_borchertring.pdf"
+   },
+   "quelle": "OCR"
+  },
+  {
+   "code": "DPH 5",
+   "art": "DPH",
+   "seite": 50,
+   "form": "diagramm",
+   "werte": [],
+   "endtiefe": 9.0,
+   "ansatzhoehe": null,
+   "konfidenz": 0.35,
+   "hinweise": [
+    "Scan-Diagramm: keine geschlossene Balken- oder Treppenstruktur (Rauschen/Artefakte) — keine Werte extrahiert."
+   ],
+   "beleg": {
+    "seiten": [
+     50
+    ],
+    "auch_auf_seiten": [
+     36
+    ],
+    "bbox": [
+     240.5,
+     232.0,
+     581.0,
+     1082.5
+    ],
+    "methode": "raster_konservativ",
+    "achsen": {
+     "x_min": 10.0,
+     "x_max": 30.0,
+     "y_r2": 1.0
+    },
+    "datei": "hh_borchertring.pdf"
+   },
+   "quelle": "OCR"
+  },
+  {
+   "code": "DPH 1",
+   "art": "DPH",
+   "seite": 51,
+   "form": "diagramm",
+   "werte": [],
+   "endtiefe": 9.0,
+   "ansatzhoehe": 19.5,
+   "konfidenz": 0.35,
+   "hinweise": [
+    "Scan-Diagramm: keine geschlossene Balken- oder Treppenstruktur (Rauschen/Artefakte) — keine Werte extrahiert."
+   ],
+   "beleg": {
+    "seiten": [
+     51
+    ],
+    "auch_auf_seiten": [
+     36
+    ],
+    "bbox": [
+     205.5,
+     247.0,
+     545.5,
+     1097.5
+    ],
+    "methode": "raster_konservativ",
+    "achsen": {
+     "x_min": 10.0,
+     "x_max": 30.0,
+     "y_r2": 1.0
+    },
+    "datei": "hh_borchertring.pdf"
+   },
+   "quelle": "OCR"
+  }
+ ]
+}

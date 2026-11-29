@@ -433,6 +433,7 @@ class Arbeitsplatz:
         eingabe = {"docs": pl.ohne_pruefvermerke(vorb.docs), "vorgabe": p.vorgabe, "methode": e.methode,
                    "puffer": e.puffer, "raster": e.raster, "basis": e.basis, "ursprung": list(ursprung),
                    **({"orientierung": e.orientierung} if e.orientierung and e.methode == "implizit" else {}),
+                   **({"abschnitt_m": e.abschnitt_m} if e.abschnitt_m else {}),
                    "dgm": p.dgm.get("stand") if self._mit_dgm(p) else None}
         return hashlib.sha256(json.dumps(eingabe, sort_keys=True).encode()).hexdigest()[:16]
 
@@ -606,7 +607,8 @@ class Arbeitsplatz:
                     try:
                         m = pl.modell_bauen(vorb.docs, p.vorgabe, e.methode, e.puffer, e.raster, e.basis, ursprung,
                                             *self._dgm_fuer_modell(sig, p),
-                                            orientierung=e.orientierung if e.methode == "implizit" else None)
+                                            orientierung=e.orientierung if e.methode == "implizit" else None,
+                                            abschnitt_m=e.abschnitt_m)
                         self._modelle[schluessel] = (m, pl.bericht(m))
                         while len(self._modelle) > MODELLE_IM_SPEICHER:
                             self._modelle.popitem(last=False)

@@ -575,3 +575,51 @@ def test_sondierungen_stuetzpunkte_standard_aus_und_exakte_bohrkontakte(tmp_path
     logger = ifcopenshell.validate.json_logger()
     ifcopenshell.validate.validate(f, logger)
     assert logger.statements == []
+
+
+def _trasse_wechsel() -> syn.Fall:
+    """6 km Trasse, die Schichtfolge wechselt bei km 3: westlich Sand ueber Ton, oestlich Kies ueber Schluff ueber Sand.
+    Eine Einheitenfolge fuer die ganze Laenge muss beides in eine Folge zwingen."""
+    def gok(x, y):
+        return 45.0 + 0.001 * x
+
+    def west(x):
+        return x < 3000.0
+
+    return syn.Fall("trasse_wechsel", gok, [
+        ("Auffuellung", lambda x, y: gok(x, y) - 1.0),
+        ("Sand", lambda x, y: (30.0 if west(x) else gok(x, y) - 1.0)),
+        ("Kies", lambda x, y: (30.0 if west(x) else 38.0)),
+        ("Schluff", lambda x, y: (30.0 if west(x) else 33.0)),
+        ("Sand", lambda x, y: (30.0 if west(x) else 26.0)),
+        ("Ton", lambda x, y: -200.0)],
+        [(f"BK {k + 1}", 120.0 * k, 200.0 * math.sin(120.0 * k / 2000.0) + (10.0 if k % 2 else -10.0), 25.0)
+         for k in range(51)])
+
+
+def test_trasse_einheiten_je_abschnitt():
+    """Abschnitte entlang der Trasse: Einheiten je Abschnitt, in den anderen fehlen sie (Maechtigkeit 0, nie
+    erfunden); Kontakte exakt, Koerper geschlossen; ohne Abschnitte ein Hinweis auf die lange Trasse."""
+    ganz, _ = modell(_trasse_wechsel())
+    assert any("langgestreckte Trasse" in h for h in ganz.hinweise)
+    m, _ = modell(_trasse_wechsel(), abschnitt_m=1500.0)
+    a = m.parameter["abschnitte"]
+    assert [x["name"] for x in a] == ["A1", "A2", "A3", "A4"] and sum(len(x["bohrungen"]) for x in a) == 51
+    assert all(e.name.startswith(("A1 ", "A2 ", "A3 ", "A4 ")) for e in m.einheiten)
+    abschnitt_von = {c: x["name"] for x in a for c in x["bohrungen"]}
+    for j, e in enumerate(m.einheiten):
+        for b, ks in zip(m.bohrungen, m.kontakte):
+            if not e.name.startswith(abschnitt_von[b.code] + " "):
+                assert ks[j].status == "fehlt", (e.name, b.code)                # fremder Abschnitt: fehlt
+                i = m.bohrungen.index(b)
+                dick = m.flaechen[j][i] - m.flaechen[j + 1][i]
+                # im erbohrten Bereich nie: hoechstens unter der Endteufe (Zensur-Marge, dort ist nichts bekannt)
+                assert dick < 1e-6 or m.flaechen[j][i] <= b.ende + 1e-6, (e.name, b.code, dick)
+    assert m.max_abweichung < 1e-6 and all(k["pruefung"]["geschlossen"] for k in m.koerper)
+    assert not any("langgestreckte Trasse" in h for h in m.hinweise) and "je Abschnitt entlang der Trasse" in m.hinweise[0]
+    b = bericht(m)
+    assert b["parameter"]["abschnitt_m"] == 1500.0
+    # mit einer Vorgabe der Einheiten gilt die fuer das ganze Modell (Hinweis)
+    v, _ = modell(_trasse_wechsel(), abschnitt_m=1500.0,
+                  vorgabe=einheiten_aus_vorgabe([{"name": "Boden", "bodenarten": ["Auffuellung", "Sand", "Kies", "Schluff", "Ton"]}]))
+    assert "abschnitte" not in v.parameter and any("nicht angewandt" in h for h in v.hinweise)

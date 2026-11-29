@@ -22,6 +22,11 @@ and evaluates them.
 [15](15_results_real_pdfs.md). For the next blind round: GGU-STRATIG, WinBohr, another scanned one
 and one with a coordinate table.
 
+> [!NOTE]
+> 2026-11-29: the municipal sites answer from the cloud session again. Twelve reports were fetched and frozen as blind
+> round 8 ([15 §8.13](15_results_real_pdfs.md#813-blind-round-8-twelve-public-reports-frozen-2026-11-29-22)). The
+> manifest gives their sha256 and the facts of the screening.
+
 ## 1. How to unblock it (pick one)
 
 1. **Allow the domains** in the environment settings (Network access → Allowed domains): the hosts

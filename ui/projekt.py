@@ -44,6 +44,7 @@ class Einstellungen:
     gok_relativ: bool = True                # fehlt die GOK bei allen: 0 m (relativ, markiert)
     gelaende_dgm: bool = True               # mit DGM: Oberkante aus dem DGM, an den Bohrungen auf die GOK (docs/21 §4.4)
     orientierung: dict | None = None        # implizit: je Einheit {"fallrichtung", "fallwinkel"} in Grad (docs/27 G4)
+    abschnitt_m: float | None = None        # Trasse: Einheiten je Abschnitt dieser Laenge (docs/18 §7.1), None = aus
 
 
 @dataclass
@@ -708,6 +709,11 @@ def aendern(docs: list[dict], p: Projekt, op: dict) -> str:
             raise ValueError("Interpolation: idw, tps oder implizit")
         if "orientierung" in neu:
             neu["orientierung"] = orientierung_pruefen(neu["orientierung"])
+        if "abschnitt_m" in neu:
+            a = zahl(neu["abschnitt_m"])
+            if a is not None and not 200 <= a <= 50_000:
+                raise ValueError("Abschnitte entlang der Trasse: 200 bis 50 000 m (leer = aus)")
+            neu["abschnitt_m"] = None if a is None else round(a, 1)
         p.einstellungen = {**p.einstellungen, **neu}
     elif art == "durchmesser":
         d = zahl(op.get("wert"))

@@ -40,11 +40,12 @@ function einstellungen() {
   const p = S.modell?.bericht?.parameter ?? {};
   // offen, sobald eine Einstellung vom Standard abweicht (ui/projekt.py, Einstellungen)
   const eigene = e.methode !== "idw" || e.puffer !== null || e.raster !== null || e.basis !== null || !e.gok_relativ
-    || !e.gelaende_dgm;
+    || !e.gelaende_dgm || !!e.abschnitt_m;
+  const abschnitte = (p as Record<string, unknown>).abschnitte as { name: string; von_m: number; bis_m: number; bohrungen: string[] }[] | undefined;
   return html`
     <details class="erweitert karte" ?open=${erweitertAuf || eigene}
       @toggle=${(ev: Event) => { erweitertAuf = (ev.target as HTMLDetailsElement).open; }}>
-      <summary>Erweitert <span class="leise klein">Interpolation · Puffer · Raster · Basis · Gelände</span></summary>
+      <summary>Erweitert <span class="leise klein">Interpolation · Puffer · Raster · Basis · Gelände · Trasse</span></summary>
       <div class="einstellung">
         <span>Interpolation ${hilfe("methode")}</span>
         <label class="inline"><input type="radio" name="methode" .checked=${e.methode === "idw"} @change=${() => setzen("methode", "idw")}> IDW</label>
@@ -65,6 +66,14 @@ function einstellungen() {
         <label class="inline"><input type="checkbox" .checked=${e.gelaende_dgm} @change=${(ev: Event) =>
           setzen("gelaende_dgm", (ev.target as HTMLInputElement).checked)}> Gelände aus dem DGM</label>${hilfe("gelaende_dgm")}
       </div>` : nothing}
+      <div class="einstellung">
+        <label class="inline"><input type="checkbox" .checked=${!!e.abschnitt_m} @change=${(ev: Event) =>
+          setzen("abschnitt_m", (ev.target as HTMLInputElement).checked ? 1000 : null)}> Einheiten je Abschnitt entlang der Trasse</label>${hilfe("abschnitt_m")}
+        ${e.abschnitt_m ? html`<input type="number" step="100" min="200" class="kurz" .value=${live(String(e.abschnitt_m))}
+          @change=${(ev: Event) => setzen("abschnitt_m", Number((ev.target as HTMLInputElement).value))}> m` : nothing}
+      </div>
+      ${abschnitte?.length ? html`<p class="leise klein">Abschnitte: ${abschnitte.map((a) =>
+        `${a.name} ${zahl(a.von_m, 0)}–${zahl(a.bis_m, 0)} m (${a.bohrungen.length})`).join(" · ")}</p>` : nothing}
       ${p.raster_m !== undefined ? html`<p class="leise klein">gerechnet: Puffer ${zahl(Number(p.puffer_m), 0)} m · Raster ${zahl(Number(p.raster_m))} m ·
         Basis ${zahl(Number(p.basis_nhn), 2)} m NHN · Fläche ${zahl(Number(p.flaeche_m2) / 1e4, 2)} ha ·
         Gelände ${gelaendeText(p.gelaende as unknown as Record<string, unknown> | undefined)}</p>` : nothing}

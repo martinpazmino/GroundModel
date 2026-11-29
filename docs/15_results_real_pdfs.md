@@ -484,10 +484,28 @@ The whole app was run on the round-5 PDFs after #54, as **training** (not blind 
   not in this report as a table.
 - **BER Baugrund 1:** the Bohrungen run along a 13-km Trasse (stations `B-5+365-G` … `SB-13+660-G`).
   - The Grundwasserfläche is the best of the three: 56 levels, 0.50 m MAE.
-  - The large σ (63 m) is the extent of the sands between distant Bohrungen. One set of Einheiten for 13 km does not
-    hold, and a Trasse needs units per section. That belongs with the Trasse example (docs/20) and is not built.
+  - The large σ (63 m) is the extent of the sands between distant Bohrungen: one set of Einheiten for 13 km does not
+    hold. Since 2026-11-28 there is the option *Einheiten je Abschnitt entlang der Trasse* (docs/18 §7.1). With
+    3-km sections the Kreuzprobe falls from 3.56 to **1.18 m MAE**, the maximum error from 20.6 to 11.9 m and σ from
+    63 to 22 m.
   - Homogenbereiche: 59 Einheiten → 16 Bereiche.
   - The 80 DPH stay outside the IFC: their sheets (Längsschnitte) give no Lage. They are shown, not placed.
+
+### 8.13 Blind round 8: twelve public reports frozen (2026-11-29, #22)
+
+The municipal and state sites are reachable from the cloud session again. A search for public Gutachten with
+Bohrprofile, together with the manifest entries that could never be fetched, gave **12 PDFs from new sources**:
+Dresden (2), Hamburg (2), Wolfsburg, NLWKN, Offenstetten, Hasenweidweg (Regierung von Schwaben), Lichtenau, Oppenau,
+Rothenburg o. d. T. and Aurich. None of them was in the corpus (sha256 compared).
+
+- **Fetch failures:** 13 more URLs answered 404 (link gone), 429 (uvp-verbund.de) or 403 (Bremen).
+- **Frozen before opening:** the predictions (v4 Bohrungen and Sondierungen) were frozen without opening the PDFs and
+  are in `benchmark/frozen/runde8`.
+- **Manifest:** `benchmark/manifest.tsv` holds the URL, the sha256 and the facts of the automatic screening (pages,
+  text layer, pages with vector drawings, scans). Nine reports have vector pages; the two Hamburg ones have none.
+- **Predicted:** 44 Bohrungen in 8 reports and 60 Sondierungen in 8 reports. Four reports gave no Bohrung (Dresden VB
+  6065, Lichtenau, NLWKN, Oppenau). Whether that is right or a miss is decided by the ground truth.
+- **Ground truth:** still to be transcribed. These are blind figures once scored, and are kept apart from training.
 
 ## 9. Next steps
 

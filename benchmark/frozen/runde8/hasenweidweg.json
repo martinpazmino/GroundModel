@@ -1,0 +1,327 @@
+{
+ "code_rev": "67355ba",
+ "pdf_sha256": "1911a11af41467f381c15fa1fed73634d55db47f2e199a22793e1a66ae65918f",
+ "v1": {},
+ "v4": {
+  "KRB01/19": {
+   "gok": null,
+   "bottoms": [
+    0.05,
+    0.8,
+    1.5,
+    3.2,
+    5.3,
+    5.6,
+    6.0
+   ],
+   "soils": [
+    [
+     0.0,
+     0.05,
+     "Asphalt"
+    ],
+    [
+     0.05,
+     0.8,
+     "Auffuellung"
+    ],
+    [
+     0.8,
+     1.5,
+     "Schluff"
+    ],
+    [
+     1.5,
+     3.2,
+     "Sand"
+    ],
+    [
+     3.2,
+     5.3,
+     "Sand"
+    ],
+    [
+     5.3,
+     5.6,
+     "Sand"
+    ],
+    [
+     5.6,
+     6.0,
+     "Schluff"
+    ]
+   ],
+   "gw": [
+    1.5
+   ],
+   "gw_status": null
+  },
+  "BK01/19": {
+   "gok": null,
+   "bottoms": [
+    0.05,
+    0.6,
+    2.3,
+    3.0,
+    22.01
+   ],
+   "soils": [
+    [
+     0.0,
+     0.05,
+     "Asphalt"
+    ],
+    [
+     0.05,
+     0.6,
+     "Auffuellung"
+    ],
+    [
+     0.6,
+     2.3,
+     "Ton"
+    ],
+    [
+     2.3,
+     3.0,
+     "Schluff"
+    ],
+    [
+     3.0,
+     22.01,
+     "Schluff"
+    ]
+   ],
+   "gw": [],
+   "gw_status": "kein Grundwasser"
+  },
+  "BK02/19": {
+   "gok": null,
+   "bottoms": [
+    0.09,
+    1.0,
+    1.5,
+    2.5,
+    3.4,
+    6.0,
+    11.5,
+    18.01
+   ],
+   "soils": [
+    [
+     0.0,
+     0.09,
+     "Asphalt"
+    ],
+    [
+     0.09,
+     1.0,
+     "Auffuellung"
+    ],
+    [
+     1.0,
+     1.5,
+     "Ton"
+    ],
+    [
+     1.5,
+     2.5,
+     "Sand"
+    ],
+    [
+     2.5,
+     3.4,
+     "Sand"
+    ],
+    [
+     3.4,
+     6.0,
+     "Schluff"
+    ],
+    [
+     6.0,
+     11.5,
+     "Ton"
+    ],
+    [
+     11.5,
+     18.01,
+     "Ton"
+    ]
+   ],
+   "gw": [
+    6.1
+   ],
+   "gw_status": null
+  },
+  "KRB02/19": {
+   "gok": null,
+   "bottoms": [
+    0.2,
+    1.0,
+    1.7,
+    2.5,
+    2.9,
+    3.6
+   ],
+   "soils": [
+    [
+     0.0,
+     0.2,
+     ""
+    ],
+    [
+     0.2,
+     1.0,
+     "Auffuellung"
+    ],
+    [
+     1.0,
+     1.7,
+     "Auffuellung"
+    ],
+    [
+     1.7,
+     2.5,
+     "Auffuellung"
+    ],
+    [
+     2.5,
+     2.9,
+     "Kies"
+    ],
+    [
+     2.9,
+     3.6,
+     "Sand"
+    ]
+   ],
+   "gw": [],
+   "gw_status": null
+  }
+ },
+ "v4_detail": [
+  {
+   "code": "KRB01/19",
+   "page": 44,
+   "scale": 50,
+   "mode": "reihenfolge (7/7 Labels)",
+   "gok": null,
+   "bottoms": [
+    0.05,
+    0.8,
+    1.5,
+    3.2,
+    5.3,
+    5.6,
+    6.0
+   ],
+   "soils": [
+    "Asphalt",
+    "Auffuellung",
+    "Schluff",
+    "Sand",
+    "Sand",
+    "Sand",
+    "Schluff"
+   ],
+   "unconfirmed": 0,
+   "gw": [
+    1.5
+   ],
+   "gw_status": null,
+   "dups": [
+    "S.29 M1:150"
+   ]
+  },
+  {
+   "code": "BK01/19",
+   "page": 32,
+   "scale": 100,
+   "mode": "reihenfolge (4/4 Labels)",
+   "gok": null,
+   "bottoms": [
+    0.05,
+    0.6,
+    2.3,
+    3.0,
+    22.01
+   ],
+   "soils": [
+    "Asphalt",
+    "Auffuellung",
+    "Ton",
+    "Schluff",
+    "Schluff"
+   ],
+   "unconfirmed": 1,
+   "gw": [],
+   "gw_status": "kein Grundwasser",
+   "dups": [
+    "S.29 M1:150"
+   ]
+  },
+  {
+   "code": "BK02/19",
+   "page": 35,
+   "scale": 100,
+   "mode": "reihenfolge (6/6 Labels)",
+   "gok": null,
+   "bottoms": [
+    0.09,
+    1.0,
+    1.5,
+    2.5,
+    3.4,
+    6.0,
+    11.5,
+    18.01
+   ],
+   "soils": [
+    "Asphalt",
+    "Auffuellung",
+    "Ton",
+    "Sand",
+    "Sand",
+    "Schluff",
+    "Ton",
+    "Ton"
+   ],
+   "unconfirmed": 2,
+   "gw": [
+    6.1
+   ],
+   "gw_status": null,
+   "dups": [
+    "S.29 M1:150"
+   ]
+  },
+  {
+   "code": "KRB02/19",
+   "page": 46,
+   "scale": 50,
+   "mode": "reihenfolge (6/6 Labels)",
+   "gok": null,
+   "bottoms": [
+    0.2,
+    1.0,
+    1.7,
+    2.5,
+    2.9,
+    3.6
+   ],
+   "soils": [
+    "",
+    "Auffuellung",
+    "Auffuellung",
+    "Auffuellung",
+    "Kies",
+    "Sand"
+   ],
+   "unconfirmed": 0,
+   "gw": [],
+   "gw_status": null,
+   "dups": []
+  }
+ ]
+}

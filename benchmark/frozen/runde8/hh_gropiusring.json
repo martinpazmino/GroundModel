@@ -1,0 +1,333 @@
+{
+ "code_rev": "67355ba",
+ "pdf_sha256": "ef1efe80d6d5220b8ffba0749a91fec15e8e075ace4eb4510ef7c6469e98a5ba",
+ "v1": {},
+ "v4": {
+  "BS2": {
+   "gok": 20.88,
+   "bottoms": [
+    0.09,
+    0.7,
+    1.4,
+    1.8,
+    2.7,
+    3.1,
+    7.0,
+    9.0
+   ],
+   "soils": [
+    [
+     0.0,
+     0.09,
+     "Fels (Pflasterstein)"
+    ],
+    [
+     0.09,
+     0.7,
+     "Fels (Pflasterstein)"
+    ],
+    [
+     0.7,
+     1.4,
+     "Sand"
+    ],
+    [
+     1.4,
+     1.8,
+     "Sand"
+    ],
+    [
+     1.8,
+     2.7,
+     "Sand"
+    ],
+    [
+     2.7,
+     3.1,
+     "Sand"
+    ],
+    [
+     3.1,
+     7.0,
+     "Schluff"
+    ],
+    [
+     7.0,
+     9.0,
+     "Schluff"
+    ]
+   ],
+   "gw": [],
+   "gw_status": "kein Grundwasser"
+  },
+  "BS4": {
+   "gok": 20.9,
+   "bottoms": [
+    0.1,
+    0.5,
+    2.6,
+    8.1,
+    8.85,
+    11.99
+   ],
+   "soils": [
+    [
+     0.0,
+     0.1,
+     ""
+    ],
+    [
+     0.1,
+     0.5,
+     "Asphalt"
+    ],
+    [
+     0.5,
+     2.6,
+     "Sand"
+    ],
+    [
+     2.6,
+     8.1,
+     "Schluff"
+    ],
+    [
+     8.1,
+     8.85,
+     "Schluff"
+    ],
+    [
+     8.85,
+     11.99,
+     "Schluff"
+    ]
+   ],
+   "gw": [
+    4.86
+   ],
+   "gw_status": null
+  },
+  "BS1": {
+   "gok": 20.65,
+   "bottoms": [
+    0.6,
+    2.3,
+    3.2,
+    6.97,
+    8.6,
+    9.0
+   ],
+   "soils": [
+    [
+     0.0,
+     0.6,
+     "Sand"
+    ],
+    [
+     0.6,
+     2.3,
+     "Sand"
+    ],
+    [
+     2.3,
+     3.2,
+     "Sand"
+    ],
+    [
+     3.2,
+     6.97,
+     "Schluff"
+    ],
+    [
+     6.97,
+     8.6,
+     "Schluff"
+    ],
+    [
+     8.6,
+     9.0,
+     "Sand"
+    ]
+   ],
+   "gw": [],
+   "gw_status": null
+  },
+  "BS3": {
+   "gok": null,
+   "bottoms": [
+    0.08,
+    2.0,
+    3.2,
+    3.2,
+    5.0,
+    6.4,
+    8.0,
+    9.0
+   ],
+   "soils": [
+    [
+     0.0,
+     0.08,
+     "Fels (Pflasterstein)"
+    ],
+    [
+     0.08,
+     2.0,
+     "Sand"
+    ],
+    [
+     2.0,
+     3.2,
+     "Sand"
+    ],
+    [
+     3.2,
+     3.2,
+     "Sand"
+    ],
+    [
+     3.2,
+     5.0,
+     "Sand"
+    ],
+    [
+     5.0,
+     6.4,
+     "Sand"
+    ],
+    [
+     6.4,
+     8.0,
+     "Sand"
+    ],
+    [
+     8.0,
+     9.0,
+     "Sand"
+    ]
+   ],
+   "gw": [],
+   "gw_status": null
+  }
+ },
+ "v4_detail": [
+  {
+   "code": "BS 2",
+   "page": 34,
+   "scale": 100,
+   "mode": "direkt (7/7 Labels)",
+   "gok": 20.88,
+   "bottoms": [
+    0.09,
+    0.7,
+    1.4,
+    1.8,
+    2.7,
+    3.1,
+    7.0,
+    9.0
+   ],
+   "soils": [
+    "Fels (Pflasterstein)",
+    "Fels (Pflasterstein)",
+    "Sand",
+    "Sand",
+    "Sand",
+    "Sand",
+    "Schluff",
+    "Schluff"
+   ],
+   "unconfirmed": 1,
+   "gw": [],
+   "gw_status": "kein Grundwasser",
+   "dups": []
+  },
+  {
+   "code": "BS 4",
+   "page": 34,
+   "scale": 100,
+   "mode": "massstab-text (4/7 Labels)",
+   "gok": 20.9,
+   "bottoms": [
+    0.1,
+    0.5,
+    2.6,
+    8.1,
+    8.85,
+    11.99
+   ],
+   "soils": [
+    "",
+    "Asphalt",
+    "Sand",
+    "Schluff",
+    "Schluff",
+    "Schluff"
+   ],
+   "unconfirmed": 2,
+   "gw": [
+    4.86
+   ],
+   "gw_status": null,
+   "dups": []
+  },
+  {
+   "code": "BS 1",
+   "page": 34,
+   "scale": 100,
+   "mode": "massstab-text (6/7 Labels)",
+   "gok": 20.65,
+   "bottoms": [
+    0.6,
+    2.3,
+    3.2,
+    6.97,
+    8.6,
+    9.0
+   ],
+   "soils": [
+    "Sand",
+    "Sand",
+    "Sand",
+    "Schluff",
+    "Schluff",
+    "Sand"
+   ],
+   "unconfirmed": 1,
+   "gw": [],
+   "gw_status": null,
+   "dups": []
+  },
+  {
+   "code": "BS 3",
+   "page": 40,
+   "scale": null,
+   "mode": "schichtenverzeichnis",
+   "gok": null,
+   "bottoms": [
+    0.08,
+    2.0,
+    3.2,
+    3.2,
+    5.0,
+    6.4,
+    8.0,
+    9.0
+   ],
+   "soils": [
+    "Fels (Pflasterstein)",
+    "Sand",
+    "Sand",
+    "Sand",
+    "Sand",
+    "Sand",
+    "Sand",
+    "Sand"
+   ],
+   "unconfirmed": 0,
+   "gw": [],
+   "gw_status": null,
+   "dups": []
+  }
+ ]
+}

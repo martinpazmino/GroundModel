@@ -6,6 +6,12 @@ the version is the app version shown in the footer (`server/api.py`, `VERSION`).
 ## [Unreleased]
 
 ### Added
+- Corpus (#22, docs/15 §8.13): twelve public reports from new sources fetched, their predictions frozen blind (round 8,
+  `benchmark/frozen/runde8`), URL, sha256 and screening facts in `benchmark/manifest.tsv`.
+- Trasse in Abschnitten (docs/18 §7.1, option in *Einheiten → Erweitert*): Einheiten are correlated and interpolated per
+  section along the main direction; in other sections a unit has thickness 0 (contact kind `fremd`). Synthetic Trasse
+  with a change of sequence: Kreuzprobe 0.31 → 0.03 m; BER (13 km, training) 3.56 → 1.18 m with 3-km sections. Off
+  by default (continuous geology: slightly worse), a hint on long elongated models.
 - Homogenbereiche (#17): the app and the IFC (`Kennwerte_Matrix_Stand`) say per ATV whether its Kennwerte were checked
   against the full text or only read from the figure. Decisions D110–D113 recorded (Grundwasserfläche as built,
   Sondierungen as statistics only, D108 confirmed, parked items not planned).

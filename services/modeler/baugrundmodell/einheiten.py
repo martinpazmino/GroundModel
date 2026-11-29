@@ -58,6 +58,8 @@ class Bohrung:
     hoehe: str = "m NHN"               # Herkunft der Ansatzhoehe: m NHN, manuell, relativ
     schichten: list[dict] = field(default_factory=list)   # Schichten des PDFs (Index wie in Abschnitt.schichten)
     herkunft: str = "Gutachten"        # Gutachten, SGD (Datenbank eines Landes) oder BoreholeML (Datei)
+    abschnitt: int | None = None       # Trasse: Abschnitt entlang der Hauptrichtung (korrelieren_abschnittsweise)
+    trasse: dict | None = None         # Achse und Grenzen der Abschnitte (fuer die Netzknoten, flaechen.schichtmodell)
 
     @property
     def ende(self) -> float:
@@ -69,6 +71,7 @@ class Einheit:
     name: str
     klassen: frozenset[str]
     vorgegeben: bool = False
+    abschnitt: int | None = None       # Trasse: die Einheit gilt nur in diesem Abschnitt
 
     @property
     def klasse(self) -> str:
@@ -80,7 +83,8 @@ class Kontakt:
     """Unterkante einer Einheit in einer Bohrung.
 
     art: exakt (z), frei (zwischen lo und hi, Gruppe = gleiche Hoehe), zensiert (<= hi, die Bohrung
-    endet in der Einheit) oder unbekannt (<= hi, Einheit unter der Endteufe).
+    endet in der Einheit), unbekannt (<= hi, Einheit unter der Endteufe) oder fremd (Einheit eines anderen
+    Abschnitts der Trasse: nie Stuetzpunkt, Maechtigkeit 0).
     """
     art: str
     status: str                  # vorhanden | fehlt | unbekannt
@@ -356,6 +360,74 @@ def korrelieren(bohrungen: list[Bohrung], vorgabe: list[Einheit] | None = None
     return einheiten, zuordnung, hinweise
 
 
+def abschnitte_entlang(bohrungen: list[Bohrung], laenge_m: float, mindestens: int = 3) -> tuple[list[list[Bohrung]], list[dict]]:
+    """Bohrungen einer Trasse in Abschnitte von etwa laenge_m entlang ihrer Hauptrichtung (Hauptachse der Lage).
+
+    Jeder Abschnitt hat mindestens ``mindestens`` Bohrungen (kleinere werden dem Nachbarn zugeschlagen). Rueckgabe:
+    Abschnitte (von Anfang bis Ende der Trasse) und je Abschnitt {name, von_m, bis_m, bohrungen}."""
+    xy = [(b.x, b.y) for b in bohrungen]
+    mx, my = sum(x for x, _ in xy) / len(xy), sum(y for _, y in xy) / len(xy)
+    sxx = sum((x - mx) ** 2 for x, _ in xy)
+    syy = sum((y - my) ** 2 for _, y in xy)
+    sxy = sum((x - mx) * (y - my) for x, y in xy)
+    winkel = 0.5 * math.atan2(2 * sxy, sxx - syy)                 # Hauptachse (groesste Streuung)
+    ux, uy = math.cos(winkel), math.sin(winkel)
+    s = {b.code: (b.x - mx) * ux + (b.y - my) * uy for b in bohrungen}
+    s0 = min(s.values())
+    folge = sorted(bohrungen, key=lambda b: s[b.code])
+    gruppen: list[list[Bohrung]] = []
+    for b in folge:
+        k = int((s[b.code] - s0) // laenge_m)
+        while len(gruppen) <= k:
+            gruppen.append([])
+        gruppen[k].append(b)
+    gruppen = [g for g in gruppen if g]
+    zusammen: list[list[Bohrung]] = []
+    for g in gruppen:                                              # zu kleine Abschnitte an den vorigen haengen
+        if zusammen and len(zusammen[-1]) < mindestens:
+            zusammen[-1].extend(g)
+        else:
+            zusammen.append(list(g))
+    if len(zusammen) > 1 and len(zusammen[-1]) < mindestens:
+        zusammen[-2].extend(zusammen.pop())
+    info = [{"name": f"A{k + 1}", "von_m": round(s[g[0].code] - s0, 1), "bis_m": round(s[g[-1].code] - s0, 1),
+             "bohrungen": [b.code for b in g]} for k, g in enumerate(zusammen)]
+    # Grenzen der Abschnitte auf der Achse: Mitte zwischen der letzten Bohrung des einen und der ersten des naechsten
+    grenzen = [(s[zusammen[k][-1].code] + s[zusammen[k + 1][0].code]) / 2 for k in range(len(zusammen) - 1)]
+    achse = {"mx": mx, "my": my, "ux": ux, "uy": uy, "grenzen": grenzen}
+    for k, g in enumerate(zusammen):
+        for b in g:
+            b.abschnitt, b.trasse = k, achse
+    return zusammen, info
+
+
+def korrelieren_abschnittsweise(bohrungen: list[Bohrung], laenge_m: float
+                                ) -> tuple[list[Einheit], dict[str, list[tuple]], list[str], list[dict]]:
+    """Trasse: Einheiten je Abschnitt korrelieren (eine Einheitenfolge haelt nicht ueber Kilometer), dann aneinander-
+    haengen. In den Bohrungen der anderen Abschnitte fehlt eine Einheit (S, Maechtigkeit 0): sie wird dort nie
+    erfunden. Namen mit dem Abschnitt ("A2 Sand 1")."""
+    gruppen, info = abschnitte_entlang(bohrungen, laenge_m)
+    einheiten: list[Einheit] = []
+    zuordnung: dict[str, list[tuple]] = {}
+    hinweise: list[str] = []
+    je_abschnitt: list[list[Einheit]] = []
+    for k, (g, inf) in enumerate(zip(gruppen, info)):
+        eh, zu, hw = korrelieren(g, None)
+        for e in eh:
+            e.name = f"{inf['name']} {e.name}"
+            e.abschnitt = k
+        inf["einheiten"] = [e.name for e in eh]
+        hinweise += [f"{inf['name']}: {h}" for h in hw]
+        je_abschnitt.append(eh)
+        einheiten += eh
+        zuordnung.update(zu)
+    for g, eigene in zip(gruppen, je_abschnitt):
+        fremde = [e for e in einheiten if not any(e is x for x in eigene)]
+        for b in g:
+            zuordnung[b.code] = zuordnung[b.code] + [("S", None, e) for e in fremde]
+    return einheiten, zuordnung, hinweise, info
+
+
 def _benennen(einheiten: list[Einheit]) -> None:
     """Automatische Einheiten: Bodenart, bei Wiederholung durchnummeriert (Sand 1, Sand 2)."""
     auto = [e for e in einheiten if not e.vorgegeben]
@@ -378,6 +450,9 @@ def kontakte(b: Bohrung, ops: list[tuple], einheiten: list[Einheit]) -> list[Kon
     aus: list[Kontakt] = []
     for j, (op, _) in enumerate(folge):
         st = status[op]
+        if b.abschnitt is not None and einheiten[j].abschnitt is not None and einheiten[j].abschnitt != b.abschnitt:
+            aus.append(Kontakt("fremd", "fehlt"))           # Einheit eines anderen Abschnitts: dort nie
+            continue
         if op == "T":
             aus.append(Kontakt("unbekannt", st, hi=b.ende))
             continue

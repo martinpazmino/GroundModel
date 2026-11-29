@@ -1,0 +1,329 @@
+{
+ "code_rev": "67355ba",
+ "pdf_sha256": "5166592effb2963005721f4597b009450974b1bc877f53bafc0ff4678208708d",
+ "v1": {},
+ "v4": {
+  "RKS05": {
+   "gok": null,
+   "bottoms": [
+    0.4,
+    0.9,
+    3.5
+   ],
+   "soils": [
+    [
+     0.0,
+     0.4,
+     "Mutterboden"
+    ],
+    [
+     0.4,
+     0.9,
+     "Sand"
+    ],
+    [
+     0.9,
+     3.5,
+     "Geschiebemergel"
+    ]
+   ],
+   "gw": [
+    1.3
+   ],
+   "gw_status": null
+  },
+  "B11": {
+   "gok": null,
+   "bottoms": [
+    27.25
+   ],
+   "soils": [
+    [
+     0.0,
+     27.25,
+     ""
+    ]
+   ],
+   "gw": [],
+   "gw_status": null
+  },
+  "RKS03": {
+   "gok": null,
+   "bottoms": [
+    0.4,
+    0.5,
+    2.6,
+    5.0
+   ],
+   "soils": [
+    [
+     0.0,
+     0.4,
+     "Mutterboden"
+    ],
+    [
+     0.4,
+     0.5,
+     ""
+    ],
+    [
+     0.5,
+     2.6,
+     "Sand"
+    ],
+    [
+     2.6,
+     5.0,
+     "Geschiebemergel"
+    ]
+   ],
+   "gw": [
+    1.3
+   ],
+   "gw_status": null
+  },
+  "RKS01": {
+   "gok": null,
+   "bottoms": [
+    0.4,
+    1.6,
+    5.0
+   ],
+   "soils": [
+    [
+     0.0,
+     0.4,
+     "Mutterboden"
+    ],
+    [
+     0.4,
+     1.6,
+     "Sand"
+    ],
+    [
+     1.6,
+     5.0,
+     "Geschiebemergel"
+    ]
+   ],
+   "gw": [
+    0.8
+   ],
+   "gw_status": null
+  },
+  "RKS02": {
+   "gok": null,
+   "bottoms": [
+    0.4,
+    0.6,
+    1.5,
+    4.3,
+    5.0
+   ],
+   "soils": [
+    [
+     0.0,
+     0.4,
+     "Mutterboden"
+    ],
+    [
+     0.4,
+     0.6,
+     ""
+    ],
+    [
+     0.6,
+     1.5,
+     "Sand"
+    ],
+    [
+     1.5,
+     4.3,
+     "Geschiebemergel"
+    ],
+    [
+     4.3,
+     5.0,
+     "Geschiebemergel"
+    ]
+   ],
+   "gw": [
+    1.3
+   ],
+   "gw_status": null
+  },
+  "RKS04": {
+   "gok": null,
+   "bottoms": [
+    0.4,
+    1.4,
+    5.0
+   ],
+   "soils": [
+    [
+     0.0,
+     0.4,
+     "Mutterboden"
+    ],
+    [
+     0.4,
+     1.4,
+     "Sand"
+    ],
+    [
+     1.4,
+     5.0,
+     "Geschiebemergel"
+    ]
+   ],
+   "gw": [
+    1.0
+   ],
+   "gw_status": null
+  }
+ },
+ "v4_detail": [
+  {
+   "code": "RKS 05",
+   "page": 18,
+   "scale": 35,
+   "mode": "direkt (3/3 Labels)",
+   "gok": null,
+   "bottoms": [
+    0.4,
+    0.9,
+    3.5
+   ],
+   "soils": [
+    "Mutterboden",
+    "Sand",
+    "Geschiebemergel"
+   ],
+   "unconfirmed": 0,
+   "gw": [
+    1.3
+   ],
+   "gw_status": null,
+   "dups": [
+    "S.13 M1:2500"
+   ]
+  },
+  {
+   "code": "B11",
+   "page": 13,
+   "scale": 2500,
+   "mode": "massstab-text (0/0 Labels)",
+   "gok": null,
+   "bottoms": [
+    27.25
+   ],
+   "soils": [
+    ""
+   ],
+   "unconfirmed": 1,
+   "gw": [],
+   "gw_status": null,
+   "dups": []
+  },
+  {
+   "code": "RKS 03",
+   "page": 16,
+   "scale": 35,
+   "mode": "direkt (4/4 Labels)",
+   "gok": null,
+   "bottoms": [
+    0.4,
+    0.5,
+    2.6,
+    5.0
+   ],
+   "soils": [
+    "Mutterboden",
+    "",
+    "Sand",
+    "Geschiebemergel"
+   ],
+   "unconfirmed": 0,
+   "gw": [
+    1.3
+   ],
+   "gw_status": null,
+   "dups": [
+    "S.13 M1:2500"
+   ]
+  },
+  {
+   "code": "RKS 01",
+   "page": 14,
+   "scale": 35,
+   "mode": "direkt (3/3 Labels)",
+   "gok": null,
+   "bottoms": [
+    0.4,
+    1.6,
+    5.0
+   ],
+   "soils": [
+    "Mutterboden",
+    "Sand",
+    "Geschiebemergel"
+   ],
+   "unconfirmed": 0,
+   "gw": [
+    0.8
+   ],
+   "gw_status": null,
+   "dups": []
+  },
+  {
+   "code": "RKS 02",
+   "page": 15,
+   "scale": 35,
+   "mode": "direkt (5/5 Labels)",
+   "gok": null,
+   "bottoms": [
+    0.4,
+    0.6,
+    1.5,
+    4.3,
+    5.0
+   ],
+   "soils": [
+    "Mutterboden",
+    "",
+    "Sand",
+    "Geschiebemergel",
+    "Geschiebemergel"
+   ],
+   "unconfirmed": 0,
+   "gw": [
+    1.3
+   ],
+   "gw_status": null,
+   "dups": []
+  },
+  {
+   "code": "RKS 04",
+   "page": 17,
+   "scale": 35,
+   "mode": "direkt (3/3 Labels)",
+   "gok": null,
+   "bottoms": [
+    0.4,
+    1.4,
+    5.0
+   ],
+   "soils": [
+    "Mutterboden",
+    "Sand",
+    "Geschiebemergel"
+   ],
+   "unconfirmed": 0,
+   "gw": [
+    1.0
+   ],
+   "gw_status": null,
+   "dups": []
+  }
+ ]
+}
