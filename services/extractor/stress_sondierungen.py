@@ -1376,8 +1376,59 @@ def _fall_s15_cpt_felder(ordner: Path) -> str:
                       "abgebrochene CPT mit Tiefenachse 0/1")
 
 
+def _fall_s16_tabelle_n_folgeblatt(ordner: Path) -> str:
+    """Runde 8 (UBV): 'Tiefe [m] | N | Petrographie', Hoehe im Kopf, Fortsetzung auf einem Folgeblatt ohne Kopf."""
+    dok = pymupdf.open()
+    n10 = [5, 20, 42, 46, 29, 21, 22, 22, 22, 18, 14, 9, 10, 10, 12, 10, 11, 9, 9, 6,
+           6, 8, 13, 15, 20, 13, 14, 18, 21, 18, 19, 16, 18, 19, 27, 26, 28, 27, 31, 42,
+           31, 36, 35, 37, 35, 32, 31, 26, 24, 26]
+    pro_seite = 48
+    for teil in (0, 1):
+        seite = dok.new_page(width=595, height=842)
+        if teil == 0:
+            seite.insert_text((60, 52), "Auswertung der Rammsondierung nach DIN 4094", fontsize=9)
+            seite.insert_text((60, 76), "Sondierung Nr.:   DPL 16", fontsize=9)
+            seite.insert_text((260, 76), "Sondierart:  leichte Rammsonde (DPL)", fontsize=8)
+            seite.insert_text((60, 94), "OW:  412273,0", fontsize=8)
+            seite.insert_text((220, 94), "NW:  5652040", fontsize=8)
+            seite.insert_text((470, 94), "Höhe: 152,5 m NHN", fontsize=8)     # weit rechts vom Kopf (UBV)
+            seite.insert_text((360, 120), "Schlagzahl / 10 cm Eindringtiefe", fontsize=7)
+        y0 = 130.0 if teil == 0 else 60.0
+        for x, t in ((62, "Tiefe"), (110, "N"), (140, "Petrographie"), (230, "Lagerung/")):
+            seite.insert_text((x, y0), t, fontsize=8)
+        seite.insert_text((64, y0 + 9), "[m]", fontsize=8)
+        zeilen = range(0, pro_seite) if teil == 0 else range(pro_seite, 100)
+        y = y0 + 22
+        for i in zeilen:
+            t = round((i + 1) * 0.1, 1)
+            seite.insert_text((62, y), _fmt(t), fontsize=7.5)
+            if i < len(n10):
+                seite.insert_text((110, y), str(n10[i]), fontsize=7.5)
+                seite.insert_text((140, y), "Schluff, Feinsand", fontsize=7)
+                seite.insert_text((235, y), "halbfest", fontsize=7)
+            y += 12.0
+            if y > 800:
+                break
+    werte = [[round(i * 0.1, 1), round((i + 1) * 0.1, 1), n] for i, n in enumerate(n10)]
+    stichprobe = []
+    for i in (0, 5, 10, 15, 20, 25, 30, 40, 48, 49):
+        seite_nr, zeile = (1, i) if i < pro_seite else (2, i - pro_seite)
+        y_z = (130.0 if seite_nr == 1 else 60.0) + 22 + zeile * 12.0
+        stichprobe.append({"tiefe": werte[i][1], "wert": n10[i], "seite": seite_nr,
+                           "lage": f"Tabelle Zeile {zeile + 1} x=110.0, y={y_z:.1f} pt"})
+    sond = [{
+        "code": "DPL 16", "art": "DPL", "seite": 1, "auch_auf_seiten": [2], "form": "tabelle",
+        "ansatzhoehe": 152.5, "endtiefe": 5.0, "werte": werte,
+        "stichprobe": stichprobe,
+        "unsicher": [],
+    }]
+    return _speichere(ordner, "s16_tabelle_n_folgeblatt", dok, sond,
+                      "Runde 8 (UBV): Kopf 'Tiefe [m] | N' neben Petrographie, 'Hoehe: 152,5 m NHN' im Kopf, "
+                      "Zeilen 4,90 und 5,00 auf dem Folgeblatt ohne Kopf, danach leere Zeilen bis 10 m")
+
+
 def build(ordner: Path | str) -> list[str]:
-    """Erzeugt alle fuenfzehn synthetischen Sondierungs-Stressfaelle im Zielordner."""
+    """Erzeugt alle sechzehn synthetischen Sondierungs-Stressfaelle im Zielordner."""
     ziel = Path(ordner)
     ziel.mkdir(parents=True, exist_ok=True)
     erzeugt = [
@@ -1396,6 +1447,7 @@ def build(ordner: Path | str) -> list[str]:
         _fall_s13_nachbarkopf(ziel),
         _fall_s14_zwei_felder(ziel),
         _fall_s15_cpt_felder(ziel),
+        _fall_s16_tabelle_n_folgeblatt(ziel),
     ]
     codes: list[str] = []
     for name in erzeugt:

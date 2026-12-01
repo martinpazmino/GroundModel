@@ -575,6 +575,60 @@ What failed (to be fixed as training from now on; these figures stay blind):
 
 Totals with round 8 included are training from here on; the blind figures above are the reference.
 
+### 8.14 After round 8: the fixes, measured as training (2026-12-01)
+
+Rules from round 8 (docs/16 E10, G9, G10, L16b, T1b, T16–T22; docs/05 §5.4): `kuerzel_erweitert`, `saeule_luecke`,
+`unterkante_zeilenanfang`, `labels_rechtsbuendig`, `gok_klammer`, `rasterlinie_quer`, `doppelcode`, `text_kodiert`,
+`generic_numerisch`, `stein_ist_korn` in v4; `tabelle_kopf_n_allein`, `tabelle_folgeblatt`, `hoehe_im_kopf`,
+`fliesstext_kein_kopf` in the Sondierungen stage. Each has a stress case that fails without it (v4 `s46`–`s48`,
+Sondierungen `s16`; `tests/test_blindrunde8_regeln.py`). One ground-truth convention was aligned: Dresden VB 6065 codes
+without the kind behind the dash (`Bg 1/22 - Schurf` → `Bg 1/22`), as for every other code (L13).
+
+**Training figures** (not blind; the blind ones stay in §8.13):
+
+| Round 8, twelve reports | blind (§8.13) | training after the fixes |
+|---|---|---|
+| Bohrungen | 40/90 | **84/90** |
+| Boundaries (exact) | 232/519 (215) | **468/519 (462)** |
+| GOK | 25/77 | **65/77** |
+| GW | 21/51 | **38/51** |
+| False Bohrungen | 4 | 4 |
+| False boundaries | 63 | **15** |
+
+Per report:
+- 12 reports complete or nearly so:
+  - complete: Dresden 2/2 and VB 6065 16/16, both with all boundaries and Bodenarten; Lichtenau 9/9; NLWKN 5/5;
+    Aurich 13/13;
+  - Wolfsburg 11/12, 0 false boundaries (KB 7a, two short core layers, is the miss);
+  - Hasenweidweg GOK 4/4.
+- The Hamburg scans are as before: 8/12 and 4/5. They are sections at 1:100 as images of up to 27556 px. Bodenart is
+  low there because the signature `A` (Auffüllung) is not read.
+- The four false Bohrungen are unchanged:
+  - Dresden `B 1`/`B 2`: the driller's sheets of the same holes, under another code;
+  - Aurich `B11`: a point of the Lageplan;
+  - Offenstetten `BK03`: a laboratory sheet.
+
+Sondierungen of round 8 (`sondierungen_eval.py`, training):
+
+| | blind (§8.13) | training |
+|---|---|---|
+| Found | 49/58 | **52/58** |
+| False Sondierungen | 11 | **5** |
+| Endtiefe ± 5 cm | 16/58 | **37/58** |
+| N10 per step | 907/2228 | **1757/2228** |
+
+The five false ones are the driller's diagrams of Dresden DPH 3–7 (p. 102–106), a second copy of the Gutachter's tables (same values). Open: NLWKN DPL A1–A4 (one wide sheet), Wolfsburg Endtiefe 3/10, the scanned DPH of Hamburg without values.
+
+**No regression** (`regression.py`; baseline now 25 real, 48 stress and 6 synthetic cases):
+- the 13 real PDFs of the old set, all stress and all synthetic cases are unchanged;
+- rounds 5/6 (training), nothing worse: A20 200/200 and U09 5/5 as before; BER Baugrund 1 79/80 with exact boundaries 562 → 570/575; Planfeststellung Bohrungen 95 → 96/115, Bodenart 333 → 377, GW 67 → 69/69.
+- The Sondierungen stage is identical on rounds 5/6 (A20 RS 30/30, Planfeststellung 23/24, BER 80/80, U09 5/5), and
+  all 16 Sondierungen stress cases are complete.
+
+**Through the app** (`POST /api/gutachten`, then the model): Hasenweidweg (4 Bohrungen + 4 DPH) and Lichtenau (9 RKB)
+give a model in 68 s and 33 s; `check_app.mjs` 60/60 without page errors. These are the demo reports of
+[32 §4](32_validation_protocol.md).
+
 ## 9. Next steps
 
 1. Fifth blind round done (§8.8). Fix in this order: no project number as a Bohrung code, codes with a station
@@ -586,13 +640,10 @@ Totals with round 8 included are training from here on; the blind figures above 
    ([05](05_sondierungen.md)).
 4. Legend samples from segments → Schraffur and water symbols with real data.
 5. Bring lessons L1–L18 into the implementation plan ([10](10_implementation_plan.md)).
-6. From round 8 (§8.13), as training:
-   - profiles whose description line begins with the bottom depth (Dresden, 18 Bohrungen);
-   - never take a height axis as depth labels (Wolfsburg);
-   - prefer the table on the same page to the bar diagram, and never take a code in a sentence as a Sondierung;
-   - GOK in `… m ü. NN` above the column;
-   - labels with a unit;
-   - a duplicate under another code (Gutachter / driller) is marked, not a second Bohrung.
+6. From round 8 (§8.13): done as training (§8.14) except
+   - a duplicate under another code (Gutachter / driller) is still a second Bohrung;
+   - the Auffüllung signature `A` in scanned sections, and water labels there (Hamburg).
+7. Validation with a geotechnical engineer ([32](32_validation_protocol.md)); their PDFs are blind round 9.
 
 Up: [Index](README.md)
 

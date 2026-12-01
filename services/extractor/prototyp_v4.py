@@ -40,8 +40,17 @@ ID_RE = re.compile(r"^(B|BK|KB|KRB|RKS|BS|GWM|SCH)\s*(\d+[a-z]?)(/\d{2})?$")
 HEAD_RE = re.compile(r"^((?:B|BK|KB|KRB|RKS|BS|GWM|SCH)\s*\d+[a-z]?(?:/\d{2})?)(?:\s*[-–:]\s*[A-Za-zÄÖÜäöü0-9].*)?$")
 # Code mit Station (Strecken): 'B-5+365-G', 'SB-0+550-N3', 'SB-7+700-N11,5' (#54)
 STATION_HEAD_RE = re.compile(r"^((?:B|BK|KB|KRB|RKS|BS|SB|GWM|SCH)-\d{1,3}\+\d{3}(?:-[A-Z][A-Za-z0-9,]{0,6})?)$")
-GOK_UE_NN_RE = re.compile(r"([+-]?\d{1,4}[.,]\d{1,2})\s*m\s*(?:ü|ue)\.?\s*(?:NN|NHN)\b", re.I)
+GOK_UE_NN_RE = re.compile(r"([+-]?\d{1,4}[.,]\d{1,3})\s*m\s*(?:ü|ue)\.?\s*(?:NN|NHN)\b", re.I)   # '399,149 m ü. NN'
+# T19: Hoehenbezug am Tiefenmassstab 'm u. GOK (152,50 m NN)' links ueber dem Profil (Runde 8)
+GOK_KLAMMER_RE = re.compile(r"GOK\s*\(\s*([+-]?\d{1,4}[.,]\d{1,3})\s*m\s*(?:ü\.?\s*)?N(?:H)?N\s*\)", re.I)
 GOK_ALLEIN_RE = re.compile(r"^([+-]?\d{1,4}[.,]\d{2})\s*m$")
+# T16: weitere Kuerzel und Jahr im Code: 'Bg 01/2020', 'Bg 4/22 - RKS' (Baugrundbohrung), 'RKB 3' (Rammkernbohrung),
+# 'B 2/2019', Profilbuchstabe 'RKS A4' (Runde 8)
+HEAD_ERW_RE = re.compile(r"^((?:Bg|RKB|B|BK|KB|KRB|RKS|BS)\s*(?:\d{1,3}[a-z]?(?:/(?:\d{4}|\d{2}))?|[A-Z]\d{1,2}))"
+                         r"(?:\s*[-–:]\s*[A-Za-zÄÖÜäöü0-9].*)?$")
+# T20: Doppelcode einer Bohrung mit zwei Verfahren: 'KB/KRB 2' (Kernbohrung durch die Befestigung, dann KRB),
+# 'KRB/GWM 1' (KRB, zur GWM ausgebaut) -> Code der Bohrung mit dem Bodenprofil: 'KRB 2', 'KRB 1' (Runde 8)
+DOPPEL_HEAD_RE = re.compile(r"^(?:KB/(KRB|RKS|BS|B)|(KRB|RKS|BS|BK|B)/GWM)\s*(\d{1,3}[a-z]?)$")
 # Code mit Zusatz: 'BS 105A' (Grossbuchstabe), 'BS 22.1' (Teilnummer) (#55); Tiefen wie '1.20' haben kein Kuerzel davor
 ZUSATZ_HEAD_RE = re.compile(r"^((?:B|BK|KB|KRB|RKS|BS|GWM|SCH)\s*\d{1,4}(?:[A-Z]|\.\d{1,2}))$")
 # T14: Kuerzel aus der Legende der Seite ('BK = Rammkernbohrung', 'S = Baggerschurf'), Codes 'BK A/1', 'S A1' (#54)
@@ -117,6 +126,16 @@ RULES = {
     "doppel_anderer_code": True, # T11  gleiche GOK + Grenzen unter anderem Code = dieselbe Bohrung (#54)
     "gw_label_text": True,       # W7b  Label 'GW 0.94m' (auch schwarz) mit Datum gilt, nicht das Symbol (#54)
     "gw_blaue_labels": True,     # W7   blaues Wasserlabel '3.10 (213.21)' + Datum gilt, nicht das Dreieck (#54)
+    "kuerzel_erweitert": True,   # T16  'Bg 01/2020', 'RKB 3', Jahr im Code (Runde 8)
+    "saeule_luecke": True,       # G9   Saeule bricht an einer duennen Schicht ohne Raender ab: zusammenfuegen (Runde 8)
+    "unterkante_zeilenanfang": True,  # T17 Zeile beginnt mit ihrer Unterkante '0,20  Holozaen, Mittelsand ...' (Runde 8)
+    "labels_rechtsbuendig": True,  # T18 rechtsbuendige Labels mit verschiedenem x0 sind eine Spalte (Runde 8)
+    "gok_klammer": True,         # T19  'm u. GOK (152,50 m NN)' am Tiefenmassstab des Profils (Runde 8)
+    "rasterlinie_quer": True,    # G10  waagrechte Linie weit beidseits ueber die Saeule = Raster der Hoehenachse (Runde 8)
+    "doppelcode": True,          # T20  'KB/KRB 2', 'KRB/GWM 1': Code der Bohrung mit dem Bodenprofil (Runde 8)
+    "text_kodiert": True,        # E10  Textlage ohne Unicode (Zeichensalat) -> OCR wie ohne Text (Runde 8)
+    "generic_numerisch": True,   # T1b  'Bohrung 06': reine Zahl behaelt das Wort davor (Runde 8)
+    "stein_ist_korn": True,      # L16b 'Stein (Basalt)' allein ist Korngroesse Steine, nicht Fels; 'Sandstein' bleibt Fels
 }
 
 CODE_TOKEN = r"[A-Z0-9][A-Za-z0-9]*(?:[-/.][A-Za-z0-9]+)*"
@@ -291,6 +310,12 @@ def page_class(page: pymupdf.Page, words, drawings) -> str:
         return "raster_ocr"                              # Scan mit OCR-Textlage (auch mit Vektorrauschen)
     if len(drawings) >= 150 and len(words) < 25:
         return "vektor_ohne_text"                        # AutoCAD mit SHX-Schrift: Text sind Linien
+    if RULES["text_kodiert"] and len(drawings) >= 50:
+        # E10 (Runde 8): Schrift ohne Unicode-Zuordnung - die Textlage ist Zeichensalat (';<=>?@A718'), lesbar nur per OCR
+        lang = [t for _, t, *_ in words if len(t) >= 3 and re.search(r"[A-Za-z]", t)]   # Ziffern sind dort auch vertauscht
+        salat = sum(1 for t in lang if re.search(r"[;<=>?@\x00-\x1f]", t))
+        if len(lang) >= 5 and salat >= 0.5 * len(lang):
+            return "vektor_kodiert"
     return "vektor"
 
 
@@ -617,10 +642,12 @@ def primitives(page: pymupdf.Page):
     drawings = [_xform_drawing(d, m) for d in page.get_drawings()]
     segs: list[Seg] = []
     pclass = page_class(page, words, drawings)
+    if pclass == "vektor_kodiert":                       # E10: Zeichensalat verwerfen, Text kommt aus der OCR
+        words, word_nos = [], []
     scanned = pclass in ("raster", "raster_ocr")
     if scanned:                                          # Linien aus dem Bild
         segs = raster_segments(page)
-    if (pclass in ("raster", "vektor_ohne_text") and RULES["ocr"]) or (pclass == "raster_ocr" and RULES["ocr_supplement"]):
+    if (pclass in ("raster", "vektor_ohne_text", "vektor_kodiert") and RULES["ocr"]) or (pclass == "raster_ocr" and RULES["ocr_supplement"]):
         native = [r for r, *_ in words]
         ocr_extra = [w for w in ocr_words(page) if not any((w[0] & r).get_area() > 0.3 * w[0].get_area() for r in native)]
         words += ocr_extra
@@ -691,6 +718,7 @@ class Column:
     rect: pymupdf.Rect
     bounds: list[float]          # y aller Grenzen inkl. Ober- und Unterkante
     weight: float                # Strichstaerke der Raender
+    raster: list[float] = field(default_factory=list)   # G10: weggelassene Rasterlinien (zurueck nur mit Label)
 
 
 def find_columns(segs: list[Seg], wmin=8, wmax=80, min_ratio=2.5, merge_tol=0.8) -> list[Column]:
@@ -709,14 +737,19 @@ def find_columns(segs: list[Seg], wmin=8, wmax=80, min_ratio=2.5, merge_tol=0.8)
         h = y1 - y0
         if h < min_ratio * w or h < 0.9 * min(a.y1 - a.y0, b.y1 - b.y0):
             continue
-        ys = sorted(s.y0 for s in H if s.x0 <= a.x0 + 0.6 and s.x1 >= b.x0 - 0.6 and y0 - 1 <= s.y0 <= y1 + 1)
+        ext = max(60.0, 2 * w)                            # G10: Rasterlinie der Hoehenachse quer ueber das Blatt
+        quer = [s for s in H if s.x0 <= a.x0 + 0.6 and s.x1 >= b.x0 - 0.6 and y0 - 1 <= s.y0 <= y1 + 1]
+        raster = sorted(s.y0 for s in quer if RULES["rasterlinie_quer"] and s.x0 < a.x0 - ext and s.x1 > b.x0 + ext
+                        and y0 + merge_tol < s.y0 < y1 - merge_tol)
+        ys = sorted(s.y0 for s in quer if s.y0 not in raster)
         bounds = []
         for y in [y0] + ys + [y1]:
             if not bounds or y - bounds[-1] > merge_tol:
                 bounds.append(y)
             elif y == y1:
                 bounds[-1] = y1                               # doppelte Unterkante -> eine Grenze
-        cols.append(Column(pymupdf.Rect(a.x0, y0, b.x0, y1), bounds, min(a.width, b.width)))
+        cols.append(Column(pymupdf.Rect(a.x0, y0, b.x0, y1), bounds, min(a.width, b.width),
+                           [y for y in raster if all(abs(y - q) > merge_tol for q in bounds)]))
     # verschachtelte Kandidaten (Innenstreifen, Rohr einer GWM) -> den mit kraeftigeren Raendern behalten
     cols.sort(key=lambda c: (-round(c.weight, 1), -len(c.bounds), -c.rect.width))
     kept: list[Column] = []
@@ -724,6 +757,20 @@ def find_columns(segs: list[Seg], wmin=8, wmax=80, min_ratio=2.5, merge_tol=0.8)
         if not any(k.rect.x0 - 1 <= c.rect.x0 and c.rect.x1 <= k.rect.x1 + 1 and
                    min(k.rect.y1, c.rect.y1) - max(k.rect.y0, c.rect.y0) > 0.8 * c.rect.height for k in kept):
             kept.append(c)
+    if RULES["saeule_luecke"]:
+        # G9: duenne Schicht (0,1 m bei 1:100 = 2,8 pt) nur als Fuellung, ohne senkrechte Raender: dieselbe Saeule
+        # bricht an ihr ab. Uebereinander, gleiche Raender, Luecke <= 4 pt -> eine Saeule (Runde 8, Dresden)
+        kept.sort(key=lambda c: (round(c.rect.x0), c.rect.y0))
+        out: list[Column] = []
+        for c in kept:
+            p = out[-1] if out else None
+            if p is not None and abs(p.rect.x0 - c.rect.x0) <= 0.8 and abs(p.rect.x1 - c.rect.x1) <= 0.8 \
+                    and 0 <= c.rect.y0 - p.rect.y1 <= 4.0:
+                out[-1] = Column(pymupdf.Rect(p.rect.x0, p.rect.y0, p.rect.x1, c.rect.y1),
+                                 p.bounds + [y for y in c.bounds if y - p.bounds[-1] > merge_tol], min(p.weight, c.weight))
+            else:
+                out.append(c)
+        kept = sorted(out, key=lambda c: (-round(c.weight, 1), -len(c.bounds), -c.rect.width))
     return kept
 
 
@@ -739,6 +786,8 @@ def classify_v3(text: str) -> str:
             return "Mutterboden"
         if w in ANTHROPOGEN:
             return ANTHROPOGEN[w]
+        if RULES["stein_ist_korn"] and w == "stein":
+            return "Steine"
         if w.endswith(ROCK_SUFFIX) and w != "steine":
             return f"Fels ({raw})"
         cls, sure = soil.classify(raw)
@@ -781,8 +830,25 @@ def label_groups(words, col: Column, cols: list[Column], scanned: bool = False):
     groups: dict[int, list] = defaultdict(list)
     for r, v in cands:
         groups[round(r.x0 / 4)].append((r, v))
+    gl = list(groups.values())
+    if RULES["labels_rechtsbuendig"]:
+        # T18: rechtsbuendige Labels ('9,00' / '11,60') haben verschiedene x0, aber dieselbe rechte Kante -> eine Spalte,
+        # wenn die Gruppen uebereinander stehen (Runde 8, Dresden)
+        gl.sort(key=lambda g: min(r.y0 for r, _ in g))
+        merged: list[list] = []
+        for g in gl:
+            x1 = sorted(r.x1 for r, _ in g)[len(g) // 2]
+            for m in merged:
+                mx1 = sorted(r.x1 for r, _ in m)[len(m) // 2]
+                if abs(mx1 - x1) <= 1.5 and abs(min(r.x0 for r, _ in m) - min(r.x0 for r, _ in g)) <= 12 \
+                        and max(r.y1 for r, _ in m) <= min(r.y0 for r, _ in g) + 1:
+                    m.extend(g)
+                    break
+            else:
+                merged.append(list(g))
+        gl = merged
     out = []
-    for g in groups.values():
+    for g in gl:
         g.sort(key=lambda e: e[0].y0)
         g = _longest_non_decreasing(g)                    # versprengte Zahlen (andere Texte) entfernen
         if len(g) >= 2 and not (RULES["axis_filter"] and _axis(g, col)) and not (RULES["paired_filter"] and _paired(g)) \
@@ -1959,6 +2025,12 @@ def find_heads(lines) -> list[tuple[pymupdf.Rect, str]]:
         if m:
             heads.append((r, re.sub(r"\s+", " ", m.group(1) if RULES["head_suffix"] else m.group(0))))
             continue
+        if RULES["doppelcode"] and (m := DOPPEL_HEAD_RE.match(t)):
+            heads.append((r, f"{m.group(1) or m.group(2)} {m.group(3)}"))
+            continue
+        if RULES["kuerzel_erweitert"] and (m := HEAD_ERW_RE.match(t)) and not _schriftfeld_nummer(r, m.group(1), lines):
+            heads.append((r, re.sub(r"\s+", " ", m.group(1))))
+            continue
         if not RULES["generic_heads"]:
             continue
         if (m := ARCHIVE_HEAD_RE.match(t)):
@@ -1977,6 +2049,8 @@ def find_heads(lines) -> list[tuple[pymupdf.Rect, str]]:
                             r = r | q
             if code and FREE_CODE_RE.fullmatch(code) and re.search(r"\d", code) and not DEPTH_RE.match(code) \
                     and not DATE_RE.search(code):
+                if RULES["generic_numerisch"] and code.isdigit():   # 'Bohrung 06': die Zahl allein ist kein Code
+                    code = f"{t.split()[0]} {code}"
                 heads.append((r, re.sub(r"\s*/\s*", "/", code)))
     return heads
 
@@ -2125,6 +2199,15 @@ def extract(pdf: Path):
             drawings = drawings + raster_gw_symbols(page, cols, acols, lines)
         groups_all = [label_groups(words, c, [c] if sheet_anchor else acols, scanned=scanned) for _, _, c in anchored]
         chosen_all = [choose_scale(c, gs, scale_txt) for (_, _, c), gs in zip(anchored, groups_all)]
+        if RULES["rasterlinie_quer"]:                    # G10: Rasterlinie mit gedrucktem Label ist doch eine Grenze
+            for k, ((_, _, c), gs, ch) in enumerate(zip(anchored, groups_all, chosen_all)):
+                if ch is None or not c.raster or not gs:
+                    continue
+                werte = [v for _, v in gs[0]]
+                zurueck = [y for y in c.raster if any(abs(ch[0] * y + ch[1] - v) <= 0.03 for v in werte)]
+                if zurueck:
+                    c.bounds = sorted(c.bounds + zurueck)
+                    chosen_all[k] = choose_scale(c, gs, scale_txt)
         page_has_labels = any(ch and ch[4] > 0 for ch in chosen_all)
         if RULES["coords_text"]:
             xy_text.update(coords_from_text(lines, anchored))
@@ -2138,6 +2221,11 @@ def extract(pdf: Path):
                         and abs((r.x0 + r.x1) / 2 - hx) < 90 and (m := GOK_UE_NN_RE.search(t)):
                     gok = float(m.group(1).replace(",", "."))   # '193,01 m ü. NN', 'Ansatzpunkt: 476.76 m NHN'
 
+            if gok is None and RULES["gok_klammer"]:        # T19: 'm u. GOK (152,50 m NN)' am Tiefenmassstab
+                kl = [(abs((r.x0 + r.x1) / 2 - hx), m) for r, t in lines if hr.y0 - 2 <= r.y0 <= col.rect.y0 + 4
+                      and (m := GOK_KLAMMER_RE.search(t))]
+                if kl:
+                    gok = float(min(kl, key=lambda e: e[0])[1].group(1).replace(",", "."))
             if gok is None and RULES["gok_unter_kopf"]:     # T8: '216.31 m' allein zwischen Kopf und Saeule (#54)
                 unter = [r_t for r_t in lines if hr.y1 - 2 <= r_t[0].y0 and r_t[0].y1 <= col.rect.y0 + 1
                          and abs((r_t[0].x0 + r_t[0].x1) / 2 - hx) < 60 and GOK_ALLEIN_RE.match(r_t[1].strip())]
@@ -2634,9 +2722,60 @@ def _cross_check(bh: Borehole, rec: dict) -> None:
         bh.gw_status = rec["gw_status"]
 
 
+UK_ZEILE_RE = re.compile(r"^\s*(\d{1,3}[.,]\d{2}),?\s+([A-Za-zÄÖÜäöü].*)$")
+STRAT_RE = re.compile(r"^(?:holoz|pleistoz|weichsel|saale|elster|quart|terti|kreide|turon|cenoman|jura|trias|mioz|plioz|"
+                      r"oligoz|eoz|pal(?:ä|ae)oz)", re.I)
+
+
+def _boden_aus_teilen(text: str) -> str:
+    """T17: 'Holozaen, Sand, Kies, steinig, Auffuellung' -> Auffuellung; 'Holozaen, fS+Mu, u' -> Mutterboden.
+    Stratigraphie vorn wird uebersprungen; Mutterboden vor Auffuellung vor dem ersten Hauptanteil."""
+    teile = [p.strip() for p in text.split(",") if p.strip() and not STRAT_RE.match(p.strip())]
+    komp = [k for p in teile for k in re.split(r"[+\s]+", p) if k]
+    if any(k in ("Mutterboden", "Oberboden", "Mu") for k in komp):
+        return "Mutterboden"
+    if any(k == "A" or k.lower().startswith(("auffüllung", "auffuellung")) for k in komp):
+        return "Auffuellung"
+    for p in teile:
+        if (c := classify_v3(p.split("+")[0].strip())) or (c := classify_v3(p)):   # 'U+T' -> Schluff
+            return c
+    return ""
+
+
+def _unterkante_zeilenanfang(bh: Borehole, col: Column, lines, right_limit) -> bool:
+    """T17 (Runde 8): jede Beschreibung beginnt mit ihrer Unterkante ('0,20  Holozaen, Mittelsand …',
+    '0,10, Holozaen, Mu, A'). Die Zahl ordnet die Zeile der Schicht zu, nicht ihre Lage."""
+    def schicht(v: float) -> int | None:                  # Unterkante +-3 cm (Geometrie 4,99 / gedruckt 5,00)
+        k = min(range(len(bh.layers)), key=lambda i: abs(bh.layers[i].bottom - v))
+        return k if abs(bh.layers[k].bottom - v) <= 0.03 else None
+    rechts = sorted([(r, t.strip()) for r, t in lines if col.rect.x1 + 2 < r.x0 < min(col.rect.x1 + 260, right_limit - 5)
+                     and col.rect.y0 - 15 <= r.y0 <= col.rect.y1 + 40], key=lambda e: (e[0].y0, e[0].x0))
+    starts = [(i, r, float(m.group(1).replace(",", "."))) for i, (r, t) in enumerate(rechts)
+              if (m := UK_ZEILE_RE.match(t)) and schicht(float(m.group(1).replace(",", "."))) is not None]
+    if len(starts) < max(2, 0.8 * len(bh.layers)) or max(r.x0 for _, r, _ in starts) - min(r.x0 for _, r, _ in starts) > 3:
+        return False
+    x0 = min(r.x0 for _, r, _ in starts)
+    for j, (i, r, v) in enumerate(starts):
+        ende = starts[j + 1][1].y0 if j + 1 < len(starts) else r.y0 + 60
+        folge = [UK_ZEILE_RE.match(rechts[i][1]).group(2)] + [t for q, t in rechts[i + 1:]
+                                                              if abs(q.x0 - x0) <= 3 and r.y0 < q.y0 < ende - 1]
+        k = schicht(v)
+        ly = bh.layers[k]
+        ly.text = " ".join(folge)
+        ly.soil = _boden_aus_teilen(ly.text)
+        if ly.bottom != v:                                 # die gedruckte Unterkante gilt (wie T2)
+            ly.bottom = v
+            ly.label_confirmed = True
+            if k + 1 < len(bh.layers):
+                bh.layers[k + 1].top = v
+    return True
+
+
 def _assign_text(bh: Borehole, col: Column, lines, words, fit, mode, pairs, right_limit):
     """Beschreibung -> Schicht. Konvention aus den Labels: mit 0,00 = Oberkante, sonst Lage im Intervall."""
     a, b = fit
+    if RULES["unterkante_zeilenanfang"] and len(bh.layers) >= 2 and _unterkante_zeilenanfang(bh, col, lines, right_limit):
+        return
     by_line: dict[tuple, list] = defaultdict(list)
     for r, t, blk, ln in words:
         if not DEPTH_RE.match(t):                         # Label und Text stehen oft in derselben Zeile
@@ -2728,7 +2867,7 @@ def _assign_text(bh: Borehole, col: Column, lines, words, fit, mode, pairs, righ
 # ---------------------------------------------------------------------------
 KIND = (("GWM", "gwm"), ("RKS", "rks"), ("KRB", "rks"), ("BS", "rks"), ("SCH", "schurf"),
         ("BK", "kernbohrung"), ("KB", "kernbohrung"), ("B", "kernbohrung"))
-METHOD = {"vektor": "vector", "vektor_ohne_text": "vector+ocr", "raster": "raster+ocr", "raster_ocr": "raster+ocr_layer"}
+METHOD = {"vektor": "vector", "vektor_ohne_text": "vector+ocr", "vektor_kodiert": "vector+ocr", "raster": "raster+ocr", "raster_ocr": "raster+ocr_layer"}
 
 
 def _kind(code: str) -> str:

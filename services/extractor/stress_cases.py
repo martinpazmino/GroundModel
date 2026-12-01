@@ -821,6 +821,69 @@ def build(out: Path) -> list[str]:
     save("s45_wasserlabel_seite", doc, [_truth("BS 44", L_STD, 45.20, [1.0], kind="rks"),
                                         _truth("BS 45", L_STD, 45.20, [1.8], kind="rks")],
          "W7c/#55: Wasserlabel zwischen zwei Saeulen gleicher GOK gehoert zur Saeule auf der Seite der anderen Labels")
+
+    # s46 Profil im Stil 'Bg 01/2020' (Runde 8, Dresden): jede Beschreibung beginnt mit ihrer Unterkante (T17),
+    # duenne Schicht 0,10 m ohne senkrechte Raender (G9), rechtsbuendige Labels links (T18), Kuerzel 'Bg' mit Jahr (T16),
+    # Hoehenbezug 'm u. GOK (111,58 m NHN)' am Tiefenmassstab (T19), 'Stein (Basalt)' = Steine (L16b)
+    doc = pymupdf.open()
+    p = doc.new_page(width=595, height=842)
+    L46 = [(0.2, "Mutterboden", "Holozän, Mittelsand, feinsandig, Mutterboden, schwarzbraun"),
+           (4.5, "Auffuellung", "Holozän, Sand, Kies, steinig, Auffüllung, braungrau"),
+           (5.5, "Kies", "Pleistozän, Kies, schwach sandig, rotgrau"),
+           (5.8, "Steine", "Pleistozän, Stein (Basalt), grau"),
+           (8.0, "Kies", "Pleistozän, Kies, stark steinig, sandig"),
+           (11.0, "Kies", "Pleistozän, Kies, mittelsandig bis grobsandig"),
+           (11.1, "Schluff", "Turon, Schluff, tonig, sandig, halbfest"),
+           (18.0, "Fels (Mergelstein)", "Turon, Mergelstein, Zersatz, grau, fest")]
+    ppm = PT_PER_M_1_1 / 100
+    top, cx0, cx1 = 120.0, 195.0, 224.0
+    p.insert_text((172, 56), "Bg 01/2020", fontsize=14)          # Kopf ueber der Saeule, Hoehenbezug weit links
+    p.insert_text((20, 71), "m u. GOK (111,58 m NHN)", fontsize=7)
+    duenn = [(b0, b1) for (b0, _, _), (b1, _, _) in zip([(0.0, "", "")] + L46, L46) if b1 - b0 < 0.15]
+    kanten = [0.0]
+    for b0, b1 in duenn:                                 # senkrechte Raender aussetzen, wo die duenne Schicht liegt
+        kanten += [b0, b1]
+    kanten.append(L46[-1][0])
+    for a, b in zip(kanten[::2], kanten[1::2]):
+        _line(p, (cx0, top + a * ppm), (cx0, top + b * ppm), 0.8)
+        _line(p, (cx1, top + a * ppm), (cx1, top + b * ppm), 0.8)
+    for b0, b1 in duenn:
+        p.draw_rect(pymupdf.Rect(cx0, top + b0 * ppm, cx1, top + b1 * ppm), color=None, fill=(0.2, 0.7, 0.2))
+    _line(p, (cx0, top), (cx1, top), 0.8)
+    prev = 0.0
+    for bot, _, desc in L46:
+        y = top + bot * ppm
+        _line(p, (cx0 - 14, y), (cx1 + 14, y), 0.5)
+        for val, yy in ((prev, top + prev * ppm), (bot, y)) if prev == 0.0 else ((bot, y),):
+            lab = _fmt(val, ",")
+            p.insert_text((181 - pymupdf.get_text_length(lab, fontsize=8), yy + 2.5), lab, fontsize=8)
+        p.insert_text((243, top + prev * ppm + 7), f"{_fmt(bot, ',')}  {desc}", fontsize=7)
+        prev = bot
+    p.insert_text((64, top + L46[-1][0] * ppm + 60), "Höhenmaßstab: 1:100", fontsize=8)
+    save("s46_unterkante_zeilenanfang", doc, [_truth("Bg 01/2020", L46, 111.58)],
+         "T16-T19, G9, L16b (Runde 8): Beschreibung beginnt mit der Unterkante, duenne Schicht ohne Raender, "
+         "rechtsbuendige Labels, Hoehenbezug am Tiefenmassstab")
+
+    # s47 Raster der Hoehenachse quer ueber das Blatt (je Meter NN), eine Grenze faellt auf eine Rasterlinie (G10)
+    doc = pymupdf.open()
+    p = doc.new_page(width=595, height=842)
+    s47 = Spec("KRB 47", L_STD, gok=45.40, label_side="right")
+    draw_profile(p, s47)
+    ppm = PT_PER_M_1_1 / s47.scale
+    for i in range(1, 7):                              # 44,40 / 43,40 ... -> Tiefe 1,0 ... 6,0 m
+        y = s47.top_y + (45.40 - (45.40 - i)) * ppm - 0.6 * ppm
+        _line(p, (40, y), (555, y), 0.3)
+        p.insert_text((44, y - 1), _fmt(45.40 - i + 0.6, ","), fontsize=6)
+    save("s47_rasterlinie_quer", doc, [_truth("KRB 47", L_STD, 45.40, kind="rks")],
+         "G10 (Runde 8): Rasterlinien der Hoehenachse quer ueber das Blatt sind keine Grenzen; auf einer Rasterlinie "
+         "mit Label (3,40 m) bleibt die Grenze")
+
+    # s48 Doppelcode einer Bohrung mit zwei Verfahren (T20)
+    doc = pymupdf.open()
+    p = doc.new_page(width=595, height=842)
+    draw_profile(p, Spec("KRB 48", L_ABBR, title="KB/KRB 48", gok=44.80))
+    save("s48_doppelcode", doc, [_truth("KRB 48", L_ABBR, 44.80, kind="rks")],
+         "T20 (Runde 8): 'KB/KRB 48' (Kernbohrung durch die Befestigung, dann KRB) ist die Bohrung KRB 48")
     return made
 
 

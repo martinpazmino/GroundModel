@@ -1,14 +1,7 @@
 {
  "real/16132": {
   "Bohrungen": "0/1",
-  "Grenzen": "0/0",
-  "Grenzen exakt": "0/0",
-  "Bodenart": "-",
-  "GOK": "0/1",
-  "GW": "0/0",
-  "falsche Bohrungen": 0,
-  "falsche Grenzen": 0,
-  "falsches GW": 0
+  "GOK": "0/1"
  },
  "real/A7367": {
   "Bohrungen": "1/1",
@@ -16,59 +9,59 @@
   "Grenzen exakt": "11/11",
   "Bodenart": "11/11",
   "GOK": "1/1",
-  "GW": "0/0",
-  "falsche Bohrungen": 0,
-  "falsche Grenzen": 0,
-  "falsches GW": 0,
   "XY": "1/1",
   "GW-Status": "1/1"
+ },
+ "real/aurich_schirum": {
+  "Bohrungen": "13/13",
+  "Grenzen": "39/39",
+  "Grenzen exakt": "39/39",
+  "Bodenart": "31/39",
+  "GW": "5/5",
+  "falsche Bohrungen": 1
  },
  "real/berlin_v67b": {
   "Bohrungen": "7/11",
   "Grenzen": "55/55",
   "Grenzen exakt": "55/55",
-  "Bodenart": "-",
   "GOK": "6/11",
   "GW": "3/8",
-  "falsche Bohrungen": 0,
-  "falsche Grenzen": 0,
-  "falsches GW": 0,
   "XY": "5/5",
   "ungepruefte Grenzen": 14
  },
- "real/clipping_test": {
-  "Bohrungen": "0/0",
-  "Grenzen": "0/0",
-  "Grenzen exakt": "0/0",
-  "Bodenart": "-",
-  "GOK": "0/0",
-  "GW": "0/0",
-  "falsche Bohrungen": 0,
-  "falsche Grenzen": 0,
-  "falsches GW": 0
+ "real/clipping_test": {},
+ "real/dresden": {
+  "Bohrungen": "2/2",
+  "Grenzen": "27/27",
+  "Grenzen exakt": "27/27",
+  "Bodenart": "27/27",
+  "GOK": "2/2",
+  "GW": "2/2",
+  "falsche Bohrungen": 2
+ },
+ "real/dresden_vb6065": {
+  "Bohrungen": "16/16",
+  "Grenzen": "79/79",
+  "Grenzen exakt": "79/79",
+  "Bodenart": "79/79",
+  "GOK": "16/16"
  },
  "real/example_borehole_profile": {
   "Bohrungen": "1/1",
   "Grenzen": "15/15",
   "Grenzen exakt": "15/15",
-  "Bodenart": "-",
   "GOK": "0/1",
-  "GW": "0/0",
-  "falsche Bohrungen": 0,
-  "falsche Grenzen": 0,
-  "falsches GW": 0,
   "XY": "1/1"
  },
- "real/halle": {
-  "Bohrungen": "0/0",
-  "Grenzen": "0/0",
-  "Grenzen exakt": "0/0",
-  "Bodenart": "-",
-  "GOK": "0/0",
-  "GW": "0/0",
-  "falsche Bohrungen": 0,
-  "falsche Grenzen": 0,
-  "falsches GW": 0
+ "real/halle": {},
+ "real/hasenweidweg": {
+  "Bohrungen": "4/4",
+  "Grenzen": "26/26",
+  "Grenzen exakt": "26/26",
+  "Bodenart": "25/26",
+  "GOK": "4/4",
+  "GW": "2/2",
+  "GW-Status": "1/2"
  },
  "real/hausham": {
   "Bohrungen": "9/9",
@@ -77,33 +70,73 @@
   "Bodenart": "20/20",
   "GOK": "9/9",
   "GW": "4/4",
-  "falsche Bohrungen": 0,
-  "falsche Grenzen": 0,
-  "falsches GW": 0,
   "GW-Status": "5/5"
+ },
+ "real/hh_borchertring": {
+  "Bohrungen": "8/12",
+  "Grenzen": "53/88",
+  "Grenzen exakt": "50/88",
+  "Bodenart": "17/58",
+  "GOK": "5/12",
+  "GW": "1/11",
+  "falsche Grenzen": 13
+ },
+ "real/hh_gropiusring": {
+  "Bohrungen": "4/5",
+  "Grenzen": "26/40",
+  "Grenzen exakt": "24/40",
+  "Bodenart": "12/29",
+  "GOK": "3/5",
+  "GW": "1/4",
+  "falsche Grenzen": 2
+ },
+ "real/lichtenau_neufeld": {
+  "Bohrungen": "9/9",
+  "Grenzen": "44/44",
+  "Grenzen exakt": "44/44",
+  "Bodenart": "31/44",
+  "GOK": "9/9",
+  "GW": "7/7"
  },
  "real/marl_251": {
   "Bohrungen": "12/12",
   "Grenzen": "97/97",
   "Grenzen exakt": "97/97",
   "Bodenart": "18/23",
-  "GOK": "12/12",
-  "GW": "0/0",
-  "falsche Bohrungen": 0,
-  "falsche Grenzen": 0,
-  "falsches GW": 0
+  "GOK": "12/12"
  },
+ "real/nlwkn_profil_a": {
+  "Bohrungen": "5/5",
+  "Grenzen": "31/31",
+  "Grenzen exakt": "31/31",
+  "Bodenart": "17/31",
+  "GOK": "5/5",
+  "GW": "5/5"
+ },
+ "real/offenstetten": {
+  "Bohrungen": "5/5",
+  "Grenzen": "30/30",
+  "Grenzen exakt": "29/30",
+  "Bodenart": "27/30",
+  "GOK": "3/5",
+  "GW": "6/6",
+  "falsche Bohrungen": 1
+ },
+ "real/oppenau": {},
  "real/rednitzhembach": {
   "Bohrungen": "4/4",
   "Grenzen": "15/15",
   "Grenzen exakt": "13/15",
   "Bodenart": "12/15",
   "GOK": "4/4",
-  "GW": "0/0",
-  "falsche Bohrungen": 0,
-  "falsche Grenzen": 0,
-  "falsches GW": 0,
   "GW-Status": "4/4"
+ },
+ "real/rothenburg_wolff": {
+  "Bohrungen": "7/7",
+  "Grenzen": "32/32",
+  "Grenzen exakt": "32/32",
+  "Bodenart": "21/32",
+  "GOK": "7/7"
  },
  "real/talheim": {
   "Bohrungen": "10/10",
@@ -111,21 +144,14 @@
   "Grenzen exakt": "65/65",
   "Bodenart": "8/8",
   "GOK": "8/8",
-  "GW": "4/4",
-  "falsche Bohrungen": 0,
-  "falsche Grenzen": 0,
-  "falsches GW": 0
+  "GW": "4/4"
  },
  "real/triefenstein_bp41": {
   "Bohrungen": "5/5",
   "Grenzen": "24/24",
   "Grenzen exakt": "23/24",
   "Bodenart": "18/24",
-  "GOK": "0/0",
   "GW": "2/2",
-  "falsche Bohrungen": 0,
-  "falsche Grenzen": 0,
-  "falsches GW": 0,
   "GW-Status": "0/3"
  },
  "real/wachenroth": {
@@ -134,10 +160,6 @@
   "Grenzen exakt": "18/18",
   "Bodenart": "18/18",
   "GOK": "6/6",
-  "GW": "0/0",
-  "falsche Bohrungen": 0,
-  "falsche Grenzen": 0,
-  "falsches GW": 0,
   "GW-Status": "6/6"
  },
  "real/wesel_anlage12": {
@@ -145,12 +167,15 @@
   "Grenzen": "24/24",
   "Grenzen exakt": "24/24",
   "Bodenart": "24/24",
-  "GOK": "0/0",
-  "GW": "0/0",
-  "falsche Bohrungen": 0,
-  "falsche Grenzen": 0,
-  "falsches GW": 0,
   "GW-Status": "1/1"
+ },
+ "real/wolfsburg_ggu": {
+  "Bohrungen": "11/12",
+  "Grenzen": "81/83",
+  "Grenzen exakt": "81/83",
+  "Bodenart": "72/72",
+  "GOK": "11/12",
+  "GW": "9/9"
  },
  "stress/s01_kontrolle": {
   "Bohrungen": "1/1",
@@ -158,10 +183,7 @@
   "Grenzen exakt": "5/5",
   "Bodenart": "5/5",
   "GOK": "1/1",
-  "GW": "1/1",
-  "falsche Bohrungen": 0,
-  "falsche Grenzen": 0,
-  "falsches GW": 0
+  "GW": "1/1"
  },
  "stress/s02_gedreht": {
   "Bohrungen": "1/1",
@@ -169,21 +191,14 @@
   "Grenzen exakt": "5/5",
   "Bodenart": "5/5",
   "GOK": "1/1",
-  "GW": "1/1",
-  "falsche Bohrungen": 0,
-  "falsche Grenzen": 0,
-  "falsches GW": 0
+  "GW": "1/1"
  },
  "stress/s03_titel_zusatz": {
   "Bohrungen": "1/1",
   "Grenzen": "5/5",
   "Grenzen exakt": "5/5",
   "Bodenart": "5/5",
-  "GOK": "0/0",
-  "GW": "1/1",
-  "falsche Bohrungen": 0,
-  "falsche Grenzen": 0,
-  "falsches GW": 0
+  "GW": "1/1"
  },
  "stress/s04_einheit_gwtext": {
   "Bohrungen": "2/2",
@@ -192,9 +207,6 @@
   "Bodenart": "9/9",
   "GOK": "2/2",
   "GW": "1/1",
-  "falsche Bohrungen": 0,
-  "falsche Grenzen": 0,
-  "falsches GW": 0,
   "GW-Status": "1/1"
  },
  "stress/s05_oberkante": {
@@ -202,77 +214,41 @@
   "Grenzen": "5/5",
   "Grenzen exakt": "5/5",
   "Bodenart": "5/5",
-  "GOK": "1/1",
-  "GW": "0/0",
-  "falsche Bohrungen": 0,
-  "falsche Grenzen": 0,
-  "falsches GW": 0
+  "GOK": "1/1"
  },
  "stress/s06_proben_gwm": {
   "Bohrungen": "1/1",
   "Grenzen": "5/5",
   "Grenzen exakt": "5/5",
   "Bodenart": "5/5",
-  "GOK": "1/1",
-  "GW": "0/0",
-  "falsche Bohrungen": 0,
-  "falsche Grenzen": 0,
-  "falsches GW": 0
+  "GOK": "1/1"
  },
  "stress/s07_schnitt_dph": {
   "Bohrungen": "2/2",
   "Grenzen": "10/10",
   "Grenzen exakt": "10/10",
   "Bodenart": "10/10",
-  "GOK": "2/2",
-  "GW": "0/0",
-  "falsche Bohrungen": 0,
-  "falsche Grenzen": 0,
-  "falsches GW": 0
+  "GOK": "2/2"
  },
  "stress/s08_kuerzel": {
   "Bohrungen": "1/1",
   "Grenzen": "6/6",
   "Grenzen exakt": "6/6",
-  "Bodenart": "6/6",
-  "GOK": "0/0",
-  "GW": "0/0",
-  "falsche Bohrungen": 0,
-  "falsche Grenzen": 0,
-  "falsches GW": 0
+  "Bodenart": "6/6"
  },
  "stress/s09_schraffur": {
   "Bohrungen": "1/1",
   "Grenzen": "4/4",
   "Grenzen exakt": "4/4",
   "Bodenart": "4/4",
-  "GOK": "1/1",
-  "GW": "0/0",
-  "falsche Bohrungen": 0,
-  "falsche Grenzen": 0,
-  "falsches GW": 0
+  "GOK": "1/1"
  },
- "stress/s10_tabelle": {
-  "Bohrungen": "0/0",
-  "Grenzen": "0/0",
-  "Grenzen exakt": "0/0",
-  "Bodenart": "-",
-  "GOK": "0/0",
-  "GW": "0/0",
-  "falsche Bohrungen": 0,
-  "falsche Grenzen": 0,
-  "falsches GW": 0
- },
+ "stress/s10_tabelle": {},
  "stress/s11_shx_sv": {
   "Bohrungen": "1/1",
   "Grenzen": "7/7",
   "Grenzen exakt": "7/7",
   "Bodenart": "7/7",
-  "GOK": "0/0",
-  "GW": "0/0",
-  "falsche Bohrungen": 0,
-  "falsche Grenzen": 0,
-  "falsches GW": 0,
   "GW-Status": "1/1"
  },
  "stress/s12_raster": {
@@ -281,10 +257,7 @@
   "Grenzen exakt": "5/5",
   "Bodenart": "5/5",
   "GOK": "1/1",
-  "GW": "1/1",
-  "falsche Bohrungen": 0,
-  "falsche Grenzen": 0,
-  "falsches GW": 0
+  "GW": "1/1"
  },
  "stress/s13_fremdcode": {
   "Bohrungen": "1/1",
@@ -293,9 +266,6 @@
   "Bodenart": "3/4",
   "GOK": "1/1",
   "GW": "1/1",
-  "falsche Bohrungen": 0,
-  "falsche Grenzen": 0,
-  "falsches GW": 0,
   "XY": "1/1"
  },
  "stress/s14_massstab_widerspruch": {
@@ -303,44 +273,28 @@
   "Grenzen": "0/8",
   "Grenzen exakt": "0/8",
   "Bodenart": "0/8",
-  "GOK": "1/1",
-  "GW": "0/0",
-  "falsche Bohrungen": 0,
-  "falsche Grenzen": 0,
-  "falsches GW": 0
+  "GOK": "1/1"
  },
  "stress/s15_oberkante_mehrzeilig": {
   "Bohrungen": "1/1",
   "Grenzen": "5/5",
   "Grenzen exakt": "5/5",
   "Bodenart": "5/5",
-  "GOK": "1/1",
-  "GW": "0/0",
-  "falsche Bohrungen": 0,
-  "falsche Grenzen": 0,
-  "falsches GW": 0
+  "GOK": "1/1"
  },
  "stress/s16_kopf_fern": {
   "Bohrungen": "1/1",
   "Grenzen": "5/5",
   "Grenzen exakt": "5/5",
   "Bodenart": "5/5",
-  "GOK": "1/1",
-  "GW": "0/0",
-  "falsche Bohrungen": 0,
-  "falsche Grenzen": 0,
-  "falsches GW": 0
+  "GOK": "1/1"
  },
  "stress/s17_schraffur_gestrichelt": {
   "Bohrungen": "1/1",
   "Grenzen": "3/3",
   "Grenzen exakt": "3/3",
   "Bodenart": "3/3",
-  "GOK": "1/1",
-  "GW": "0/0",
-  "falsche Bohrungen": 0,
-  "falsche Grenzen": 0,
-  "falsches GW": 0
+  "GOK": "1/1"
  },
  "stress/s18_legende_dach": {
   "Bohrungen": "1/1",
@@ -348,21 +302,14 @@
   "Grenzen exakt": "5/5",
   "Bodenart": "5/5",
   "GOK": "1/1",
-  "GW": "2/2",
-  "falsche Bohrungen": 0,
-  "falsche Grenzen": 0,
-  "falsches GW": 0
+  "GW": "2/2"
  },
  "stress/s19_dach_ohne_legende": {
   "Bohrungen": "1/1",
   "Grenzen": "5/5",
   "Grenzen exakt": "5/5",
   "Bodenart": "5/5",
-  "GOK": "1/1",
-  "GW": "0/0",
-  "falsche Bohrungen": 0,
-  "falsche Grenzen": 0,
-  "falsches GW": 0
+  "GOK": "1/1"
  },
  "stress/s20_raster_gw_symbol": {
   "Bohrungen": "1/1",
@@ -370,32 +317,21 @@
   "Grenzen exakt": "5/5",
   "Bodenart": "5/5",
   "GOK": "1/1",
-  "GW": "1/1",
-  "falsche Bohrungen": 0,
-  "falsche Grenzen": 0,
-  "falsches GW": 0
+  "GW": "1/1"
  },
  "stress/s21_raster_schraffur_dreiecke": {
   "Bohrungen": "1/1",
   "Grenzen": "5/5",
   "Grenzen exakt": "5/5",
   "Bodenart": "5/5",
-  "GOK": "1/1",
-  "GW": "0/0",
-  "falsche Bohrungen": 0,
-  "falsche Grenzen": 0,
-  "falsches GW": 0
+  "GOK": "1/1"
  },
  "stress/s22_raster_dreieck_ohne_linie": {
   "Bohrungen": "1/1",
   "Grenzen": "5/5",
   "Grenzen exakt": "5/5",
   "Bodenart": "5/5",
-  "GOK": "1/1",
-  "GW": "0/0",
-  "falsche Bohrungen": 0,
-  "falsche Grenzen": 0,
-  "falsches GW": 0
+  "GOK": "1/1"
  },
  "stress/s23_raster_legende_dach": {
   "Bohrungen": "1/1",
@@ -403,10 +339,7 @@
   "Grenzen exakt": "5/5",
   "Bodenart": "5/5",
   "GOK": "1/1",
-  "GW": "2/2",
-  "falsche Bohrungen": 0,
-  "falsche Grenzen": 0,
-  "falsches GW": 0
+  "GW": "2/2"
  },
  "stress/s24_raster_tiefenlineal_gw": {
   "Bohrungen": "1/1",
@@ -414,43 +347,27 @@
   "Grenzen exakt": "0/5",
   "Bodenart": "5/5",
   "GOK": "1/1",
-  "GW": "1/1",
-  "falsche Bohrungen": 0,
-  "falsche Grenzen": 0,
-  "falsches GW": 0
+  "GW": "1/1"
  },
  "stress/s25_raster_lineal_widerspruch": {
   "Bohrungen": "1/1",
   "Grenzen": "0/5",
   "Grenzen exakt": "0/5",
   "Bodenart": "0/5",
-  "GOK": "1/1",
-  "GW": "0/0",
-  "falsche Bohrungen": 0,
-  "falsche Grenzen": 0,
-  "falsches GW": 0
+  "GOK": "1/1"
  },
  "stress/s26_sv_wasserstand": {
   "Bohrungen": "1/1",
   "Grenzen": "6/6",
   "Grenzen exakt": "6/6",
   "Bodenart": "6/6",
-  "GOK": "0/0",
-  "GW": "1/1",
-  "falsche Bohrungen": 0,
-  "falsche Grenzen": 0,
-  "falsches GW": 0
+  "GW": "1/1"
  },
  "stress/s27_sv_kein_grundwasser": {
   "Bohrungen": "1/1",
   "Grenzen": "6/6",
   "Grenzen exakt": "6/6",
   "Bodenart": "6/6",
-  "GOK": "0/0",
-  "GW": "0/0",
-  "falsche Bohrungen": 0,
-  "falsche Grenzen": 0,
-  "falsches GW": 0,
   "GW-Status": "1/1"
  },
  "stress/s28_zeile_grundlinie": {
@@ -459,43 +376,17 @@
   "Grenzen exakt": "5/5",
   "Bodenart": "5/5",
   "GOK": "1/1",
-  "GW": "1/1",
-  "falsche Bohrungen": 0,
-  "falsche Grenzen": 0,
-  "falsches GW": 0
+  "GW": "1/1"
  },
- "stress/s29_ls_wasserlinien": {
-  "Bohrungen": "0/0",
-  "Grenzen": "0/0",
-  "Grenzen exakt": "0/0",
-  "Bodenart": "-",
-  "GOK": "0/0",
-  "GW": "0/0",
-  "falsche Bohrungen": 0,
-  "falsche Grenzen": 0,
-  "falsches GW": 0
- },
- "stress/s30_ls_wasserlinien_fallen": {
-  "Bohrungen": "0/0",
-  "Grenzen": "0/0",
-  "Grenzen exakt": "0/0",
-  "Bodenart": "-",
-  "GOK": "0/0",
-  "GW": "0/0",
-  "falsche Bohrungen": 0,
-  "falsche Grenzen": 0,
-  "falsches GW": 0
- },
+ "stress/s29_ls_wasserlinien": {},
+ "stress/s30_ls_wasserlinien_fallen": {},
  "stress/s31_projektnummer": {
   "Bohrungen": "1/1",
   "Grenzen": "5/5",
   "Grenzen exakt": "5/5",
   "Bodenart": "5/5",
   "GOK": "1/1",
-  "GW": "1/1",
-  "falsche Bohrungen": 0,
-  "falsche Grenzen": 0,
-  "falsches GW": 0
+  "GW": "1/1"
  },
  "stress/s32_stationscode": {
   "Bohrungen": "1/1",
@@ -503,10 +394,7 @@
   "Grenzen exakt": "5/5",
   "Bodenart": "5/5",
   "GOK": "1/1",
-  "GW": "1/1",
-  "falsche Bohrungen": 0,
-  "falsche Grenzen": 0,
-  "falsches GW": 0
+  "GW": "1/1"
  },
  "stress/s33_schnitt_doppellabel": {
   "Bohrungen": "1/1",
@@ -514,21 +402,14 @@
   "Grenzen exakt": "5/5",
   "Bodenart": "5/5",
   "GOK": "1/1",
-  "GW": "1/1",
-  "falsche Bohrungen": 0,
-  "falsche Grenzen": 0,
-  "falsches GW": 0
+  "GW": "1/1"
  },
  "stress/s34_unterkante_text_darueber": {
   "Bohrungen": "1/1",
   "Grenzen": "6/6",
   "Grenzen exakt": "6/6",
   "Bodenart": "6/6",
-  "GOK": "1/1",
-  "GW": "0/0",
-  "falsche Bohrungen": 0,
-  "falsche Grenzen": 0,
-  "falsches GW": 0
+  "GOK": "1/1"
  },
  "stress/s35_gw_label_text": {
   "Bohrungen": "1/1",
@@ -536,43 +417,28 @@
   "Grenzen exakt": "5/5",
   "Bodenart": "5/5",
   "GOK": "1/1",
-  "GW": "1/1",
-  "falsche Bohrungen": 0,
-  "falsche Grenzen": 0,
-  "falsches GW": 0
+  "GW": "1/1"
  },
  "stress/s36_doppel_anderer_code": {
   "Bohrungen": "2/2",
   "Grenzen": "10/10",
   "Grenzen exakt": "10/10",
   "Bodenart": "10/10",
-  "GOK": "2/2",
-  "GW": "0/0",
-  "falsche Bohrungen": 0,
-  "falsche Grenzen": 0,
-  "falsches GW": 0
+  "GOK": "2/2"
  },
  "stress/s37_ausbauplan": {
   "Bohrungen": "2/2",
   "Grenzen": "8/8",
   "Grenzen exakt": "8/8",
   "Bodenart": "8/8",
-  "GOK": "2/2",
-  "GW": "0/0",
-  "falsche Bohrungen": 0,
-  "falsche Grenzen": 0,
-  "falsches GW": 0
+  "GOK": "2/2"
  },
  "stress/s38_code_zusatz": {
   "Bohrungen": "2/2",
   "Grenzen": "10/10",
   "Grenzen exakt": "10/10",
   "Bodenart": "10/10",
-  "GOK": "2/2",
-  "GW": "0/0",
-  "falsche Bohrungen": 0,
-  "falsche Grenzen": 0,
-  "falsches GW": 0
+  "GOK": "2/2"
  },
  "stress/s39_kein_wasser": {
   "Bohrungen": "1/1",
@@ -580,10 +446,6 @@
   "Grenzen exakt": "5/5",
   "Bodenart": "5/5",
   "GOK": "1/1",
-  "GW": "0/0",
-  "falsche Bohrungen": 0,
-  "falsche Grenzen": 0,
-  "falsches GW": 0,
   "GW-Status": "1/1"
  },
  "stress/s40_gw_label_nn": {
@@ -592,54 +454,35 @@
   "Grenzen exakt": "5/5",
   "Bodenart": "5/5",
   "GOK": "1/1",
-  "GW": "1/1",
-  "falsche Bohrungen": 0,
-  "falsche Grenzen": 0,
-  "falsches GW": 0
+  "GW": "1/1"
  },
  "stress/s41_legende_kuerzel": {
   "Bohrungen": "2/2",
   "Grenzen": "8/8",
   "Grenzen exakt": "8/8",
   "Bodenart": "8/8",
-  "GOK": "2/2",
-  "GW": "0/0",
-  "falsche Bohrungen": 0,
-  "falsche Grenzen": 0,
-  "falsches GW": 0
+  "GOK": "2/2"
  },
  "stress/s42_doppellabel_ohne_linie": {
   "Bohrungen": "1/1",
   "Grenzen": "6/6",
   "Grenzen exakt": "6/6",
   "Bodenart": "5/5",
-  "GOK": "1/1",
-  "GW": "0/0",
-  "falsche Bohrungen": 0,
-  "falsche Grenzen": 0,
-  "falsches GW": 0
+  "GOK": "1/1"
  },
  "stress/s43_pfeil_ansatzpunkt": {
   "Bohrungen": "1/1",
   "Grenzen": "5/5",
   "Grenzen exakt": "5/5",
   "Bodenart": "5/5",
-  "GOK": "1/1",
-  "GW": "0/0",
-  "falsche Bohrungen": 0,
-  "falsche Grenzen": 0,
-  "falsches GW": 0
+  "GOK": "1/1"
  },
  "stress/s44_beschreibungsbloecke": {
   "Bohrungen": "1/1",
   "Grenzen": "5/5",
   "Grenzen exakt": "5/5",
   "Bodenart": "5/5",
-  "GOK": "1/1",
-  "GW": "0/0",
-  "falsche Bohrungen": 0,
-  "falsche Grenzen": 0,
-  "falsches GW": 0
+  "GOK": "1/1"
  },
  "stress/s45_wasserlabel_seite": {
   "Bohrungen": "2/2",
@@ -647,10 +490,28 @@
   "Grenzen exakt": "10/10",
   "Bodenart": "10/10",
   "GOK": "2/2",
-  "GW": "2/2",
-  "falsche Bohrungen": 0,
-  "falsche Grenzen": 0,
-  "falsches GW": 0
+  "GW": "2/2"
+ },
+ "stress/s46_unterkante_zeilenanfang": {
+  "Bohrungen": "1/1",
+  "Grenzen": "8/8",
+  "Grenzen exakt": "8/8",
+  "Bodenart": "8/8",
+  "GOK": "1/1"
+ },
+ "stress/s47_rasterlinie_quer": {
+  "Bohrungen": "1/1",
+  "Grenzen": "5/5",
+  "Grenzen exakt": "5/5",
+  "Bodenart": "5/5",
+  "GOK": "1/1"
+ },
+ "stress/s48_doppelcode": {
+  "Bohrungen": "1/1",
+  "Grenzen": "6/6",
+  "Grenzen exakt": "6/6",
+  "Bodenart": "6/6",
+  "GOK": "1/1"
  },
  "synth/synth_A": {
   "Bohrungen": "3/3",
@@ -659,9 +520,6 @@
   "Bodenart": "18/18",
   "GOK": "3/3",
   "GW": "3/3",
-  "falsche Bohrungen": 0,
-  "falsche Grenzen": 0,
-  "falsches GW": 0,
   "XY": "3/3"
  },
  "synth/synth_A2": {
@@ -671,9 +529,6 @@
   "Bodenart": "18/18",
   "GOK": "3/3",
   "GW": "3/3",
-  "falsche Bohrungen": 0,
-  "falsche Grenzen": 0,
-  "falsches GW": 0,
   "XY": "3/3"
  },
  "synth/synth_A3": {
@@ -683,9 +538,6 @@
   "Bodenart": "18/18",
   "GOK": "3/3",
   "GW": "3/3",
-  "falsche Bohrungen": 0,
-  "falsche Grenzen": 0,
-  "falsches GW": 0,
   "XY": "3/3"
  },
  "synth/synth_A4": {
@@ -695,9 +547,6 @@
   "Bodenart": "18/18",
   "GOK": "3/3",
   "GW": "3/3",
-  "falsche Bohrungen": 0,
-  "falsche Grenzen": 0,
-  "falsches GW": 0,
   "XY": "3/3"
  },
  "synth/synth_A5": {
@@ -707,9 +556,6 @@
   "Bodenart": "18/18",
   "GOK": "3/3",
   "GW": "3/3",
-  "falsche Bohrungen": 0,
-  "falsche Grenzen": 0,
-  "falsches GW": 0,
   "XY": "3/3"
  },
  "synth/synth_B": {
@@ -719,9 +565,6 @@
   "Bodenart": "12/12",
   "GOK": "2/2",
   "GW": "2/2",
-  "falsche Bohrungen": 0,
-  "falsche Grenzen": 0,
-  "falsches GW": 0,
   "XY": "2/2"
  }
 }
