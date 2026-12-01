@@ -1,7 +1,7 @@
 ---
 title: "GroundTwin documentation: index"
 date: 2026-10-23
-updated: 2026-11-21
+updated: 2026-12-01
 tags: [index, geo_agent]
 aliases: [Index, Map of documents]
 ---
@@ -45,6 +45,7 @@ The notes are in English and keep the German technical terms of the Gutachten an
 - [29 GroundTwin Analysis](29_groundtwin_analysis.md): concept (D108, accepted): information package on AGSi (**A1 built**: export `agsi`, §8.1), knowledge catalogue with computed dependencies, readiness planner, value kinds and provenance, roadmap A0–A7.
 - [30 GroundTwin Analysis research log](30_groundtwin_analysis_research.md): AGSi 1.0.1 schema findings, DAUB Teil 3 structure, DAUB TBM selection tables (SLS, EPB), screening experiment on real examples, PLAXIS interfaces.
 - [31 Agent guardrails](31_agent_guardrails.md): rules of CLAUDE.md as tests (`test_hausregeln.py`), feature map with proofs (`feature_map.json`), `dist` check in CI, commands `/regel` and `/verifizieren`, and scheduled routines (`agenten/routinen/`).
+- [32 Validation protocol](32_validation_protocol.md): first session with a geotechnical engineer (questions F1–F6, 90-minute plan, demo material, record sheet, limits to say); their PDFs as a blind round.
 - [28 Homogenbereiche (VOB/C)](28_homogenbereiche.md): Einheiten per Gewerk (ATV) to Homogenbereiche, the Kennwerte matrix per ATV, proposals per Anwendungsfall and from the Gutachter's own Homogenbereiche, Bodenkennwerte and laboratory sheets from the report, Pset per Einheit and Bodenschicht, and a model of Homogenbereiche only; colours of DIN 4023 Tab. 2/3.
 - [27 Ground Analysis and GemPy](27_ground_analysis_gempy.md): what GemPy needs and gives, measured on this project's data; the missing dip of the layers; **G1–G5 built** (`services/analyse` and step Einheiten → Erweitert): Kreuzprobe, Unsicherheit, virtuelle Bohrung, Erkundungsvorschlag, Grundwasserfläche and optional GemPy interpolation.
 

@@ -61,6 +61,10 @@ REGELN: dict[str, bool] = {
     "kurze_rahmen": True,                 # #55: Mindesthoehe des Diagrammrahmens 36 statt 52 pt (x Seitenfaktor)
     "nn_vor_wert": True,                  # #55: Ansatzhoehe 'NN+8,83m'
     "rs_rammsondierung": True,            # #55: 'RS 1' = Rammsondierung, Art aus der Seite ('DPL-5')
+    "tabelle_kopf_n_allein": True,        # Runde 8: Kopf 'Tiefe [m] | N' auf einem Blatt 'Rammsondierung' (UBV)
+    "tabelle_folgeblatt": True,           # Runde 8: Folgeblatt ohne Kopf setzt die Tabelle des Vorblatts fort (UBV)
+    "hoehe_im_kopf": True,                # Runde 8: Ansatzhoehe 'Hoehe: 152,5 m NHN' im Kopf des Blatts (UBV)
+    "fliesstext_kein_kopf": True,         # Runde 8: Code im Fliesstext einer gescannten Berichtsseite ist kein Diagramm
     "stationscode": True,                 # #54: DPH-0+550-G (Code mit Station und Zusatz) ungekuerzt
 }
 
@@ -124,9 +128,11 @@ ANSATZ_RE = re.compile(
     r"(?:Ansatz(?:punkt|h[oö]e?he)|GOK)\s*:?\s*([+-]?\s*\d{1,4}[.,]\d{1,3})\b|"
     r"([+-]\s*\d{2,4}[.,]\d{2,3})\s*m(?:\s*(?:ue?\.?)?\s*(?:NHN|NN))?\b|"
     r"(?:^|\s)(\d{2,4}[.,]\d{2,3})\s*m(?:\s*ue?\.?)?\s*(?:NHN|NN)\b|"
-    r"\bNN\s*([+-]\s*\d{1,4}[.,]\d{1,3})\s*m\b",     # 'NN+8,83m' (Wert nach NN, #55)
+    r"\bNN\s*([+-]\s*\d{1,4}[.,]\d{1,3})\s*m\b|"     # 'NN+8,83m' (Wert nach NN, #55)
+    r"\bH(?:ö|oe|o)he\s*:\s*(\d{1,4}[.,]\d{1,3})\s*m\s*(?:ue?\.?\s*)?(?:NHN|NN)\b",   # 'Hoehe: 152,5 m NHN' (Runde 8)
     re.I,
 )
+HOEHE_KOPF_RE = re.compile(r"\bH(?:ö|oe|o)he\s*:\s*(\d{1,4}[.,]\d{1,3})\s*m\s*(?:ue?\.?\s*)?(?:NHN|NN)\b", re.I)
 ENDTIEFE_RE = re.compile(r"Endtiefe\s*:?\s*(\d{1,3}[.,]\d{1,2})\s*m\b", re.I)
 ABBRUCH_AUF_CM_RE = re.compile(r"(\d{2,3})\s*Schl[äa]e?ge\s*auf\s*(\d{1,2})\s*cm", re.I)
 ABBRUCH_100_RE = re.compile(r"(?:100\s*/\s*10\s*cm|Sonde\s*steht\s*auf|Rammabbruch)", re.I)
@@ -467,7 +473,8 @@ def _suche_ansatzhoehe(
                 continue
         tf = _falten_norm(t)
         for m in ANSATZ_RE.finditer(tf):
-            roh = m.group(1) or m.group(2) or m.group(3) or (m.group(4) if REGELN["nn_vor_wert"] else None)
+            roh = m.group(1) or m.group(2) or m.group(3) or (m.group(4) if REGELN["nn_vor_wert"] else None) \
+                or (m.group(5) if REGELN["hoehe_im_kopf"] else None)
             if not roh:
                 continue
             try:
@@ -647,6 +654,15 @@ def _finde_koepfe(sd: _SeitenDaten) -> list[_Kopf]:
                 if abs(cx - x_ref) > 25.0 * sf:
                     nachbarn_x.append(cx)
         k.ansatzhoehe = _suche_ansatzhoehe(phrasen, x_ref, y_ref, sf, nachbarn_x=nachbarn_x)
+    if REGELN["hoehe_im_kopf"] and len({k.code for k in koepfe}) == 1 and any(k.ansatzhoehe is None for k in koepfe):
+        # Formblatt einer Sondierung: 'Hoehe: 111,11 m NHN' steht irgendwo im Kopf (oberes Drittel), genau einmal
+        h = {m.group(1) for r, t in sd.zeilen if r.y1 <= 0.35 * sd.hoehe
+             if (m := HOEHE_KOPF_RE.search(_falten_norm(t)))}
+        if len(h) == 1:
+            wert = _f(next(iter(h)))
+            for k in koepfe:
+                if k.ansatzhoehe is None:
+                    k.ansatzhoehe = wert
     return koepfe
 
 
@@ -704,13 +720,15 @@ def _wort_zeilen(words: list[tuple], scale_f: float) -> list[list[tuple[pymupdf.
     return out
 
 
-def _extrahiere_tabellen(sd: _SeitenDaten, koepfe: list[_Kopf]) -> list[dict]:
-    """Extrahiert DPH/DPL/DPM-Wertetabellen (inkl. zweispaltiger Doppelpaare)."""
+def _extrahiere_tabellen(sd: _SeitenDaten, koepfe: list[_Kopf], folge_kopf: _Kopf | None = None) -> list[dict]:
+    """Extrahiert DPH/DPL/DPM-Wertetabellen (inkl. zweispaltiger Doppelpaare).
+
+    ``folge_kopf``: Folgeblatt ohne Kopf (Runde 8, UBV): die Tabelle setzt die des Vorblatts fort und traegt dessen Code."""
     sf = sd.scale_f
     gesamttext = _falten_norm(" ".join(t for _, t in sd.zeilen))
     if "tiefe" not in gesamttext.lower() and "teufe" not in gesamttext.lower():
         return []
-    hat_schlag = bool(re.search(r"n\s*10|n\s*20|n\s*30|schlagzahl|schlae?ge", gesamttext, re.I))
+    hat_schlag = bool(re.search(r"n\s*10|n\s*20|n\s*30|schlagzahl|schlae?ge", gesamttext, re.I)) or folge_kopf is not None
     if REGELN["tabelle_kopf_schlagzahl"] and not hat_schlag:
         return []
 
@@ -733,8 +751,15 @@ def _extrahiere_tabellen(sd: _SeitenDaten, koepfe: list[_Kopf]) -> list[dict]:
         if not re.search(r"\b(?:tiefe|teufe|sondiertiefe)\b", kopf_txt, re.I):
             continue
 
+        # Runde 8 (UBV): Spaltenkopf nur 'N' neben 'Tiefe [m]', die Seite nennt Rammsondierung / Schlagzahl
+        n_allein = [
+            (r, t) for r, t in kopf_woerter
+            if REGELN["tabelle_kopf_n_allein"] and t.strip() == "N" and hat_schlag
+            and (re.search(r"rammsond", gesamttext, re.I) or folge_kopf is not None)
+        ]
         if REGELN["tabelle_kopf_schlagzahl"]:
-            if not re.search(r"\b(?:n\s*10|n_?10|n\s*20|n\s*30|schlagzahl|schl[äa]e?ge)\b", kopf_txt, re.I):
+            if not re.search(r"\b(?:n\s*10|n_?10|n\s*20|n\s*30|schlagzahl|schl[äa]e?ge)\b", kopf_txt, re.I) \
+                    and not n_allein:
                 continue
             if LABOR_SPALTE_RE.search(kopf_txt) or NEGATIV_KONTEXT_RE.search(kopf_txt):
                 continue
@@ -762,7 +787,7 @@ def _extrahiere_tabellen(sd: _SeitenDaten, koepfe: list[_Kopf]) -> list[dict]:
             (r, t)
             for r, t in kopf_woerter
             if re.match(r"^(?:n\s*10|n_?10|n\s*20|n\s*30|schlagzahl|schlae?ge)", _falten_norm(t), re.I)
-        ]
+        ] + n_allein
         if not REGELN["tabelle_kopf_schlagzahl"] and not wert_koepfe:
             # Ablation: irgendeine numerische Spalte rechts von Tiefe annehmen
             wert_koepfe = [(r, t) for r, t in zeile if r.x0 > tiefe_koepfe[0][0].x1 + 5 * sf]
@@ -787,6 +812,8 @@ def _extrahiere_tabellen(sd: _SeitenDaten, koepfe: list[_Kopf]) -> list[dict]:
                 tx1 = min(tx1, wr.x0 - 4 * sf)
                 wx0 = wr.x0 - 14 * sf
                 wx1 = wr.x1 + 48 * sf
+                if any(wr == q for q, _ in n_allein):    # schmale Spalte 'N', rechts daneben Petrographie (UBV)
+                    wx1 = wr.x1 + 14 * sf
             else:
                 wx0 = tx1
                 wx1 = tr.x1 + 115 * sf
@@ -860,7 +887,7 @@ def _extrahiere_tabellen(sd: _SeitenDaten, koepfe: list[_Kopf]) -> list[dict]:
             continue
 
         gefuellt = [p for p in rohe_paare if p[1] is not None]
-        if len(gefuellt) < 3:
+        if len(gefuellt) < (1 if folge_kopf is not None else 3):     # Folgeblatt: oft nur die letzten Zeilen
             continue
 
         # Gescannte Tabelle mit zu vielen verlorenen OCR-Schlagzahlen konservativ abweisen
@@ -949,7 +976,9 @@ def _extrahiere_tabellen(sd: _SeitenDaten, koepfe: list[_Kopf]) -> list[dict]:
             prev_u = d_u_r
 
         bbox_t = pymupdf.Rect(paare[0][0][0], y_hdr, paare[-1][1][1], y_tab_max)
-        kopf = _naechster_kopf(koepfe, bbox_t, sf, DPH_ARTEN)
+        kopf = folge_kopf or _naechster_kopf(koepfe, bbox_t, sf, DPH_ARTEN)
+        if folge_kopf is not None:
+            hinweise.append("Folgeblatt ohne Kopf: Tabelle setzt die des Vorblatts fort")
         if kopf is None:
             if REGELN["tabelle_kopf_schlagzahl"]:
                 continue
@@ -2501,6 +2530,14 @@ def _extrahiere_diagramme(
     kand_rahmen = _kandidaten_rahmen(sd)
     ergebnisse: list[dict] = []
     abgedeckte_koepfe: set[int] = set()
+    # Runde 8: Berichtsseite (Fliesstext) - 'anhand CPT 2, 9 und 12' oder eine Tabellenzeile 'CPT 2a 20,0 19,4' ist kein
+    # Diagrammkopf; Diagrammblaetter und Schnitte haben kaum Zeilen mit vielen Woertern
+    # 12 Zeilen mit >= 8 Woertern, oder >= 150 Woerter bei >= 3,4 je Zeile und >= 5 langen Zeilen (Berichtsseite mit
+    # Tabelle); Sondierblaetter und Schnitte: viele kurze Zeilen (Berlin S. 33: 3,1 je Zeile, 1 lange Zeile)
+    _wz = [len(re.findall(r"[A-Za-zÄÖÜäöüß]{3,}", t)) for _, t in sd.zeilen]
+    _lang = sum(1 for n in _wz if n >= 8)
+    prosa_seite = REGELN["fliesstext_kein_kopf"] and sd.scanned and (
+        _lang >= 12 or (sum(_wz) >= 150 and sum(_wz) >= 3.4 * max(len(_wz), 1) and _lang >= 5))
     # Tiefenachsen der Felder, die eine eigene haben (fuer Nachbarfelder ohne Beschriftung, z. B. R_f neben q_c)
     mit_achse: list[tuple[pymupdf.Rect, _AchseY, str]] = []
     if REGELN["tiefenachse_vom_nachbarfeld"]:
@@ -2562,6 +2599,8 @@ def _extrahiere_diagramme(
 
         # Gescanntes Diagramm (auf Rasterseiten gibt es keine Vektor-Sondierungskurven)
         if sd.scanned:
+            if prosa_seite:                                # Runde 8: Code im Fliesstext, kein Diagramm
+                continue
             if kopf.art in CPT_ARTEN and REGELN["scan_konservativ"]:
                 end_est = _y_achse_endtiefe(y_ax, rahmen)
                 ergebnisse.append(
@@ -2724,7 +2763,7 @@ def _extrahiere_diagramme(
         )
 
     # Konservativer Scan-Fallback fuer gescannte Diagrammkoepfe mit belegtem Tiefenlineal / CPT-Panels
-    if sd.scanned and REGELN["scan_konservativ"]:
+    if sd.scanned and REGELN["scan_konservativ"] and not prosa_seite:
         seite_laengs = nhn_global is not None or _ist_laengsschnitt_seite(sd, koepfe)
         for idx, kopf in enumerate(koepfe):
             if idx in abgedeckte_koepfe:
@@ -3075,7 +3114,8 @@ def _zusammenfuehren(
             for cand in grp[1:]:
                 vor = aktive_kette[-1]
                 if (
-                    vor["form"] == cand["form"] == "diagramm"
+                    (vor["form"] == cand["form"] == "diagramm"
+                     or (REGELN["tabelle_folgeblatt"] and vor["form"] == cand["form"] == "tabelle"))
                     and vor.get("werte")
                     and cand.get("werte")
                     and cand["seite"] > vor["seite"]
@@ -3157,6 +3197,7 @@ def lesen(pdf: Path | str, doc=None, ocr: bool = True) -> list[dict]:
 
     roh_liste: list[dict] = []
     seiten_daten: dict[int, _SeitenDaten] = {}
+    vorige_tabelle: dict | None = None
     try:
         for pno, page in enumerate(doc):
             sd = _seiten_primitive(page, pno + 1, ocr=ocr)
@@ -3165,9 +3206,16 @@ def lesen(pdf: Path | str, doc=None, ocr: bool = True) -> list[dict]:
             nhn_global = _laengsschnitt_nhn_regression(sd, koepfe)
 
             tab_sond = _extrahiere_tabellen(sd, koepfe)
+            if not tab_sond and not koepfe and vorige_tabelle is not None and REGELN["tabelle_folgeblatt"]:
+                v = vorige_tabelle
+                kopf_v = _Kopf(pymupdf.Rect(0, 0, 1, 1), v["code"], v["art"], True, v.get("ansatzhoehe"))
+                folge = _extrahiere_tabellen(sd, [], folge_kopf=kopf_v)
+                ende_v = float(v["werte"][-1][1])
+                tab_sond = [f for f in folge if f.get("werte") and abs(float(f["werte"][0][0]) - ende_v) <= 0.15]
             diag_sond = _extrahiere_diagramme(sd, koepfe, nhn_global)
             roh_liste.extend(tab_sond)
             roh_liste.extend(diag_sond)
+            vorige_tabelle = tab_sond[0] if len(tab_sond) == 1 and tab_sond[0].get("werte") else None
 
         return _zusammenfuehren(roh_liste, seiten_daten, pfad.name)
     finally:

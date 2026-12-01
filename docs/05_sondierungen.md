@@ -150,6 +150,10 @@ Each rule switched off on the three vector PDFs, the stress and the synthetic ca
 | `cpt_felder_verbinden` | q_c and R_f panels of one CPT on the same page with different channels and overlapping height are one record (depths of the 0.2-m grid merged, `beleg.felder` lists both frames) → s15 R_f 0/31 without (the R_f record was dropped by the deduplication) |
 | `cpt_einheit_aus_titel` | the unit of each channel from its axis title (`qc [MN/m²]`, `Rf [%]`, `f_s [kPa]`), kept in `einheiten`; without a title it stays open and the AGS4/BoreholeML exports do not convert → s04 `MPa`/`kPa`, s15 `MN/m²`/`%` |
 | `kurve_im_rahmen` | a stroke entirely above the top edge or below the bottom edge (tick of the value axis; tolerance 0.1 × page factor, so a short last curve segment at the edge stays) is no part of the curve → s15 q_c at 0.0 m 0.0 instead of 0.4 (max error 2.42 % → 0.00 %) |
+| `tabelle_kopf_n_allein` (round 8) | a table headed only `Tiefe [m]` and `N` next to Petrographie on a sheet that says `Rammsondierung` (UBV): without it the bar diagram beside it is read, 0.1–0.2 m off. s16 → 0/1 without; Dresden DPH 3–7, VB 6065 DPL/DPM |
+| `tabelle_folgeblatt` (round 8) | the next sheet without a head continues the table when its first depth follows the last one (± 0.15 m). s16: Endtiefe 4.80 instead of 5.00 without |
+| `hoehe_im_kopf` (round 8) | `Höhe: 152,5 m NHN` anywhere in the head of a one-sounding sheet (upper third, exactly one). s16: Ansatzhöhe open without |
+| `fliesstext_kein_kopf` (round 8) | on a scanned report page (12 or more lines with 8 or more words, or 150 or more words at 3.4 or more per line with 5 long lines) a code in a sentence or a table row is no diagram: Borchertring 5 false CPT, Gropiusring 1 → 0; the sheets of Berlin (3.1 words per line) stay sheets |
 
 The tests hold the strongest ones: rule off → case fails (`tests/test_sondierungen_extraktion.py`).
 

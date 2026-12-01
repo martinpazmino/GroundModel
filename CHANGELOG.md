@@ -6,6 +6,14 @@ the version is the app version shown in the footer (`server/api.py`, `VERSION`).
 ## [Unreleased]
 
 ### Added
+- Extraction after round 8 (docs/15 §8.14, docs/16 E10, G9, G10, T16–T22): profiles whose line begins with the bottom
+  depth (`0,20  Holozän, …`), `Bg`/`RKB` codes and the year in the code, a thin layer that breaks the column, the grid of
+  the height axis is no boundary, `KB/KRB 2` double codes, a text layer without Unicode goes to OCR, GOK `(152,50 m NN)`
+  at the depth axis; Sondierungen tables headed `Tiefe [m] | N` with a continuation sheet and `Höhe:` in the head win over
+  the bar diagram, a code in a sentence of a scanned page is no Sondierung. Round 8 as training: Bohrungen 40 → 84/90,
+  false boundaries 63 → 15; no regression on the old set and on rounds 5/6. Stress `s46`–`s48`, Sondierungen `s16`.
+- Validation protocol for a session with a geotechnical engineer (docs/32): questions, 90-minute plan, demo reports,
+  record sheet, limits to say.
 - Blind round 8 scored (#22, docs/15 §8.13): ground truth of the twelve reports transcribed after freezing (90
   Bohrungen, 58 Sondierungen, 2228 N10 values; from the image where there is no text layer). Blind: Bohrungen 40/90,
   boundaries 232/519, 4 false Bohrungen, 63 false boundaries (48 from a height axis in Wolfsburg); Sondierungen

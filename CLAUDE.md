@@ -78,6 +78,8 @@ license **AGPL-3.0-or-later** (D79).
   catalogue with computed dependencies, readiness planner. GroundTwin derives, the engineer sets characteristic
   values; correlations are conditional (store validity and uncertainty); LLMs only via deterministic tools.
   Roadmap A0–A7 + data workstream B (#18, #26, #27) as critical path.
+- `docs/32_validation_protocol.md`: validation with a geotechnical engineer (questions F1–F6, session plan, demo material,
+  record sheet); their PDFs are frozen as a blind round before the session.
 - `docs/24_agent_team.md`: agent team (MVP built in `agenten/`): Claude as orchestrator, Gemini API agents (no tools,
   patches in worktrees, Claude approves), measured token profile, Google subscription limits (no automation through `agy`).
   Scheduled routines the user runs in Antigravity: `agenten/routinen/` (push only to `agy/routine-<name>`, docs/31 §6).
