@@ -245,3 +245,125 @@ def test_baseline_der_sondierungen_passt_zur_stufe():
     assert modul_huelle(REPO / "services/extractor/sondierungen.py") == soll, (
         "sondierungen.py hat sich seit der Baseline geaendert. Messen (echte PDFs, Stress, synthetisch; docs/05 §5) "
         "und ohne Rueckgang mit --write die Baseline neu schreiben.")
+
+
+# E3 (docs/16): Seitentext nur aus der normierten Schicht. textebene.py liest fuer die Zusatzstufen (Text oder OCR),
+# prototyp_v4.primitives und sondierungen._seiten_primitive sind die Schicht der Profile und Sondierungen (E1).
+GET_TEXT_SCHICHT = {"services/extractor/textebene.py", "services/extractor/prototyp_v4.py",
+                    "services/extractor/sondierungen.py"}
+BESTAND_GET_TEXT = {"services/extractor/prototyp_v2.py"}   # Prototyp v2 (alt): darf nur verschwinden
+
+
+def _get_text_aufrufe(quelle: str) -> list[int]:
+    return [n.lineno for n in ast.walk(ast.parse(quelle)) if isinstance(n, ast.Call)
+            and isinstance(n.func, ast.Attribute) and n.func.attr == "get_text"]
+
+
+def test_seitentext_nur_aus_der_textschicht():
+    fehler = []
+    for f in sorted((REPO / BEREICHE["extractor"]).glob("*.py")):
+        if _rel(f) in GET_TEXT_SCHICHT | BESTAND_GET_TEXT:
+            continue
+        for zeile in _get_text_aufrufe(f.read_text(encoding="utf-8")):
+            fehler.append(f"{_rel(f)}:{zeile}: page.get_text() direkt (E3). Zeilen, Woerter und Bloecke aus "
+                          f"textebene.lesen(seite, ocr) holen, einen Vorfilter aus textebene.rohtext(seite): eine Stelle "
+                          f"fuer Textebene und OCR der Scans, jede Verbesserung dort gilt fuer alle Stufen.")
+    assert not fehler, "\n".join(fehler)
+
+
+def test_bestand_get_text_ist_noch_noetig():
+    for datei in BESTAND_GET_TEXT:
+        f = REPO / datei
+        assert f.exists() and _get_text_aufrufe(f.read_text(encoding="utf-8")), \
+            f"BESTAND_GET_TEXT {datei} wird nicht mehr gebraucht: aus der Liste streichen"
+
+
+def test_get_text_pruefung_greift():
+    assert _get_text_aufrufe("def f(seite):\n    return seite.get_text('words')\n") == [2]
+    assert _get_text_aufrufe("from textebene import lesen\nlesen(seite, True)\n") == []
+
+
+# X9, X10 (docs/16): web-ifc genau 0.0.77 (0.0.78 bricht das Meshing im Browser); WASM und Worker lokal, nie vom CDN.
+WEB_IFC = "0.0.77"
+CDN = ("unpkg.com", "jsdelivr.net", "cdnjs.cloudflare.com", "esm.sh", "skypack.dev")
+
+
+def _viewer_fehler(paket: dict, lock: dict | None, quellen: dict[str, str]) -> list[str]:
+    fehler = []
+    v = {**paket.get("dependencies", {}), **paket.get("devDependencies", {})}.get("web-ifc")
+    if v != WEB_IFC:
+        fehler.append(f"apps/web/package.json: web-ifc {v!r}. Genau \"{WEB_IFC}\", ohne ^ oder ~ (X9: 0.0.78 passt "
+                      f"im Browser nicht zu seiner wasm, StreamMeshes). Ein Update erst nach check.mjs im Browser.")
+    lv = ((lock or {}).get("packages") or {}).get("node_modules/web-ifc", {}).get("version")
+    if lock is not None and lv != WEB_IFC:
+        fehler.append(f"apps/web/package-lock.json: web-ifc {lv!r}. npm install nach dem Pin, damit Lock und "
+                      f"package.json dieselbe Version tragen.")
+    for name, text in quellen.items():
+        for i, zeile in enumerate(text.splitlines(), 1):
+            for host in CDN:
+                if host in zeile:
+                    fehler.append(f"{name}:{i}: {host}. WASM und Worker liegen lokal (X10): npm run vendor kopiert sie "
+                                  f"nach public/vendor, den Worker liefert Vite (?url); offline und mit fester Version.")
+        if "IfcLoader" in text and "autoSetWasm: false" not in text:
+            fehler.append(f"{name}: IfcLoader ohne autoSetWasm: false. That Open laedt die wasm sonst von unpkg (X10); "
+                          f"setup({{ autoSetWasm: false, wasm: {{ path: vendor, absolute: true }} }}).")
+    return fehler
+
+
+def test_viewer_web_ifc_gepinnt_und_wasm_lokal():
+    web = REPO / "apps/web"
+    lock = web / "package-lock.json"
+    quellen = {_rel(f): f.read_text(encoding="utf-8") for f in sorted((web / "src").rglob("*"))
+               if f.suffix in {".ts", ".js", ".mjs"}}
+    fehler = _viewer_fehler(json.loads((web / "package.json").read_text(encoding="utf-8")),
+                            json.loads(lock.read_text(encoding="utf-8")) if lock.exists() else None, quellen)
+    assert not fehler, "\n".join(fehler)
+
+
+def test_viewer_pruefung_greift():
+    gut = {"dependencies": {"web-ifc": WEB_IFC}}
+    assert not _viewer_fehler(gut, None, {"a.ts": "ifcLoader.setup({ autoSetWasm: false })\n// IfcLoader"})
+    assert _viewer_fehler({"dependencies": {"web-ifc": "^0.0.77"}}, None, {})
+    assert _viewer_fehler(gut, {"packages": {"node_modules/web-ifc": {"version": "0.0.78"}}}, {})
+    assert _viewer_fehler(gut, None, {"a.ts": 'const w = "https://unpkg.com/web-ifc@0.0.77/";'})
+    assert _viewer_fehler(gut, None, {"a.ts": "await ifcLoader.setup(); // IfcLoader"})
+
+
+# X27 (docs/16): eigene Umgebungsvariablen tragen den Namen der App; generische Namen kollidieren mit dem System
+# (tcsh setzt HOST auf den Rechnernamen). PORT bleibt, weil die Plattformen es setzen.
+UMGEBUNG_FREI = {"PORT"}
+UMGEBUNG_PRAEFIX = ("GEO_AGENT_", "GEO_OCR_")
+
+
+def _umgebungsschluessel(quelle: str) -> list[tuple[int, str]]:
+    out = []
+    for n in ast.walk(ast.parse(quelle)):
+        if isinstance(n, ast.Call) and ast.unparse(n.func) in {"os.getenv", "getenv", "os.environ.get", "environ.get",
+                                                              "os.environ.setdefault", "os.environ.pop"} \
+                and n.args and isinstance(n.args[0], ast.Constant) and isinstance(n.args[0].value, str):
+            out.append((n.lineno, n.args[0].value))
+        elif isinstance(n, ast.Subscript) and ast.unparse(n.value) in {"os.environ", "environ"} \
+                and isinstance(n.slice, ast.Constant) and isinstance(n.slice.value, str):
+            out.append((n.lineno, n.slice.value))
+        elif isinstance(n, ast.Compare) and isinstance(n.left, ast.Constant) and isinstance(n.left.value, str) \
+                and any(ast.unparse(c) in {"os.environ", "environ"} for c in n.comparators):
+            out.append((n.lineno, n.left.value))
+    return out
+
+
+def test_umgebungsvariablen_tragen_den_app_namen():
+    fehler = []
+    for ordner in ("server", "ui"):
+        for f in _py(ordner):
+            for zeile, k in _umgebungsschluessel(f.read_text(encoding="utf-8")):
+                if k not in UMGEBUNG_FREI and not k.startswith(UMGEBUNG_PRAEFIX):
+                    fehler.append(f"{_rel(f)}:{zeile}: Umgebungsvariable {k}. Eigene Namen beginnen mit GEO_AGENT_ (X27: "
+                                  f"tcsh setzt HOST auf den Rechnernamen und haette den Server ins Netz gestellt); nur "
+                                  f"PORT bleibt, weil Render und Docker es setzen. Neue Variable auch in docs/22.")
+    assert not fehler, "\n".join(fehler)
+
+
+def test_umgebung_pruefung_greift():
+    q = ('import os\nh = os.environ.get("HOST", "127.0.0.1")\np = os.environ["PORT"]\n'
+         'a = os.getenv("GEO_AGENT_ARBEIT")\nif "DEBUG" in os.environ:\n    pass\n')
+    assert sorted(_umgebungsschluessel(q)) == [(2, "HOST"), (3, "PORT"), (4, "GEO_AGENT_ARBEIT"), (5, "DEBUG")]

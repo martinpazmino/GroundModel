@@ -52,14 +52,6 @@ def gruppen(text: str) -> tuple[list[str], list[str]]:
     return sorted(set(frei)), sorted(set(klammer) - set(frei))
 
 
-def _zeilen(seite) -> list[tuple[pymupdf.Rect, str]]:
-    out = []
-    for blk in seite.get_text("dict")["blocks"]:
-        for ln in blk.get("lines", []):
-            t = _norm(" ".join(s["text"] for s in ln["spans"]))
-            if t:
-                out.append((pymupdf.Rect(ln["bbox"]), t))
-    return sorted(out, key=lambda e: (round(e[0].y0 / 3), e[0].x0))
 
 
 def _links_der_zeile(r, zeilen, bloecke) -> list:
@@ -94,7 +86,7 @@ def lesen(pdf, doc=None, ocr: bool = True) -> list[dict]:
     offen: dict | None = None                       # Abschnitt (Form L), der ueber Zeilen und Seiten weiterlaeuft
     atv_text = ""
     for nr, seite in enumerate(doc):
-        if "Homogenbereich" not in seite.get_text() and offen is None and not textebene.ist_scan(seite):
+        if "Homogenbereich" not in textebene.rohtext(seite) and offen is None and not textebene.ist_scan(seite):
             continue
         s = textebene.lesen(seite, ocr)
         text = s.text

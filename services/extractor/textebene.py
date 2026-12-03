@@ -38,8 +38,13 @@ def _norm(t: str) -> str:
     return " ".join((t or "").replace("­", "").split())
 
 
+def rohtext(seite: pymupdf.Page) -> str:
+    """Text der Textebene ohne Positionen, als schneller Vorfilter einer Stufe (E3: der einzige Weg ausser lesen())."""
+    return seite.get_text()
+
+
 def ist_scan(seite: pymupdf.Page) -> bool:
-    return len(seite.get_text().strip()) < MIN_TEXT and bool(seite.get_images())
+    return len(rohtext(seite).strip()) < MIN_TEXT and bool(seite.get_images())
 
 
 def lesen(seite: pymupdf.Page, ocr: bool = True) -> Seite:
