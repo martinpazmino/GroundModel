@@ -87,26 +87,14 @@ def param_von(text: str) -> str | None:
     return None
 
 
-def _zeilen(seite) -> list[tuple[pymupdf.Rect, str]]:
-    out = []
-    for blk in seite.get_text("dict")["blocks"]:
-        for ln in blk.get("lines", []):
-            t = " ".join(s["text"] for s in ln["spans"]).strip()
-            if t:
-                out.append((pymupdf.Rect(ln["bbox"]), _norm(t)))
-    return out
 
 
-def _woerter(seite) -> list[tuple[pymupdf.Rect, str]]:
-    return [(pymupdf.Rect(w[:4]), w[4]) for w in seite.get_text("words")]
 
 
 def _mitte(r: pymupdf.Rect) -> tuple[float, float]:
     return (r.x0 + r.x1) / 2, (r.y0 + r.y1) / 2
 
 
-def _bloecke(seite) -> list[tuple[pymupdf.Rect, str]]:
-    return [(pymupdf.Rect(b[:4]), _norm(b[4])) for b in seite.get_text("blocks") if b[4].strip()]
 
 
 def _stapel(zeilen) -> list[tuple[pymupdf.Rect, str]]:
