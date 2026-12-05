@@ -267,3 +267,52 @@ def test_unbekanntes(client):
     assert client.get("/api/projekt/000000000000").status_code == 404
     assert client.post("/api/beispiel", json={"name": "gibtsnicht"}).status_code == 404
     assert client.post("/api/gutachten", files={"dateien": ("a.pdf", b"nein", "application/pdf")}).status_code == 400
+
+
+def test_einchecken_verlauf_fehler_und_neustart(client):
+    """Stand einchecken (POST /api/projekt/{sig}/einchecken): Fehlerfaelle, Verlauf, Persistenz, Zuruecksetzen."""
+    fehlt = client.post("/api/projekt/000000000000/einchecken", json={"kommentar": "x"})
+    assert fehlt.status_code == 404 and "nicht gefunden" in fehlt.json()["detail"]
+    sig = oeffnen(client, "demo")
+    assert client.post(f"/api/projekt/{sig}/einchecken", json={"kommentar": ["falsch"]}).status_code == 422
+
+    # Ausgangszustand, Modell rechnen und erster Check-in
+    z0 = client.get(f"/api/projekt/{sig}").json()
+    assert z0["eincheckungen"] == [] and z0["eingecheckt"] is None and not z0["seit_einchecken_geaendert"]
+    m = client.post(f"/api/projekt/{sig}/modell").json()
+    e1 = client.post(f"/api/projekt/{sig}/einchecken", json={"kommentar": "erster Stand"}).json()
+    assert e1["eintrag"]["nr"] == 1 and e1["eintrag"]["kommentar"] == "erster Stand"
+    assert e1["eintrag"]["modell"] == m["schluessel"][:12]
+    assert e1["zustand"]["eingecheckt"].startswith("v1 ") and not e1["zustand"]["seit_einchecken_geaendert"]
+
+    # Pruefstand aendern -> seitdem geaendert -> zweiter Check-in -> Server-Neustart -> Eingabe aendern
+    aendern(client, sig, {"op": "alle_pruefen"})
+    assert client.get(f"/api/projekt/{sig}").json()["seit_einchecken_geaendert"]
+    e2 = client.post(f"/api/projekt/{sig}/einchecken", json={"kommentar": "alle geprueft"}).json()
+    assert e2["eintrag"]["nr"] == 2 and len(e2["zustand"]["eincheckungen"]) == 2
+    assert e2["zustand"]["eingecheckt"].startswith("v2 ") and not e2["zustand"]["seit_einchecken_geaendert"]
+
+    client.app.state.arbeitsplatz._projekte.clear()
+    z_neu = client.get(f"/api/projekt/{sig}").json()
+    assert len(z_neu["eincheckungen"]) == 2 and z_neu["eingecheckt"].startswith("v2 ")
+    assert not z_neu["seit_einchecken_geaendert"]
+
+    aendern(client, sig, {"op": "entfernen", "id": z0["bohrungen"][0]["id"]})
+    assert client.get(f"/api/projekt/{sig}").json()["seit_einchecken_geaendert"]
+
+    # Zuruecksetzen verwirft auch die Eincheckungen
+    z_reset = client.post(f"/api/projekt/{sig}/zuruecksetzen").json()
+    assert z_reset["eincheckungen"] == [] and z_reset["eingecheckt"] is None and not z_reset["seit_einchecken_geaendert"]
+
+
+@pytest.mark.xfail(
+    strict=True,
+    reason="arbeitsplatz.einchecken (Zeile 740) speichert modell=None ohne gecachtes Modell, "
+           "arbeitsplatz.zustand (Zeile 470) uebergibt aber immer schluessel -> sofort seit_einchecken_geaendert=True",
+)
+def test_einchecken_ohne_modell_markiert_nicht_sofort_als_geaendert(client):
+    """Einchecken vor Modellberechnung darf nicht unmittelbar seit_einchecken_geaendert=True liefern."""
+    sig = oeffnen(client, "demo")
+    e1 = client.post(f"/api/projekt/{sig}/einchecken", json={}).json()
+    assert e1["eintrag"]["nr"] == 1 and e1["eintrag"]["modell"] is None
+    assert not e1["zustand"]["seit_einchecken_geaendert"]
