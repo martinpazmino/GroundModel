@@ -232,7 +232,33 @@ because each section has fewer Bohrungen. That is why it stays off by default.
 Tests: `services/modeler/tests/test_modell.py::test_trasse_einheiten_je_abschnitt`,
 `tests/test_trasse_abschnitte_app.py`.
 
-## 8. Limits and next steps
+## 8. Export set and Fragments (.frag)
+
+`scripts/export_satz.py` writes one model per interpolation and sorts the files by kind:
+
+```text
+<ziel>/ifc/<name>_<methode>.ifc            IFC 4.3 (§4), with the Sondierungen (docs/05 §7)
+<ziel>/frag/<name>_<methode>.frag          the same as Fragments of That Open
+<ziel>/json/<name>_<methode>.bericht.json  the report of the modeller (§6)
+<ziel>/json/vergleich.json                 per Einheit volume and largest thickness per method, and the spread
+<ziel>/json/eingabe/                       the inputs unchanged (extraction, Sondierungen)
+<ziel>/LIESMICH.md                         what lies where, with the sha256 of every file
+```
+
+Methods: `idw`, `tps` and `implizit` (GemPy, only with `requirements-analyse.txt`); a method that is not
+available is named and skipped, never replaced silently. All methods are exact at the Bohrungen; the spread in
+`vergleich.json` shows how much the volume of an Einheit depends on the interpolation, not which one is right.
+
+**Fragments** (`.frag`, the binary format That Open loads fastest): `apps/web/scripts/ifc_zu_frag.mjs` (`npm run frag
+-- <a.ifc> … --ordner <ziel>`) converts with `@thatopen/fragments` (IfcImporter) and web-ifc in the versions of the
+viewer, adds the geotechnical classes the importer drops otherwise (`IfcBorehole`, `IfcGeomodel`, `IfcGeoslice`,
+`IfcGeotechnicalStratum`, `IfcGeographicElement`, the same list as the viewer, checked by a test) and keeps the
+property sets, so a `.frag` is as traceable as the IFC. It reads the result back and prints its classes. In the
+viewer, *Als .frag speichern* (sidebar, *Modell*) saves the loaded model the same way, in the browser, without Node;
+the server image needs no Node either. Measured on the synthetic demo (12 Bohrungen, 2 CPT): IFC 1.3 MB → `.frag`
+0.5 MB, 64 strata, 14 boreholes (2 of them Sondierungen with their curves), all property sets.
+
+## 9. Limits and next steps
 
 1. **Correlation only by class and elevation**: two different sands (e.g. Talsand and
    Schmelzwassersand) with the same class are merged → today the engineer corrects it with

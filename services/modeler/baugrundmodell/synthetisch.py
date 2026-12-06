@@ -190,6 +190,36 @@ def trasse() -> Fall:
         ("Ton", lambda x, y: -200.0)], bohrungen)
 
 
+# Spitzenwiderstand q_c (MN/m²) und Reibungsverhaeltnis R_f (%) je Bodenart: grobe Lehrbuchwerte, nur fuer die
+# synthetischen Sondierungen (Darstellung im IFC), nie fuer eine Einstufung
+CPT_TYPISCH = {"Auffuellung": (4.0, 1.2), "Sand": (14.0, 0.7), "Kies": (24.0, 0.5), "Torf": (0.4, 6.0),
+               "Geschiebemergel": (5.0, 3.0), "Ton": (1.5, 4.5)}
+
+
+def sondierung(fall: Fall, code: str, x: float, y: float, endtiefe: float, schritt: float = 0.2) -> dict:
+    """Eine synthetische Drucksondierung (CPT) im Format von ui.sondierung.fuer_ifc (Issue #27, Teil 3): q_c, f_s,
+    R_f je 0,2 m aus der Bodenart an der Stelle, mit einer kleinen gleichmaessigen Schwankung (kein Zufall)."""
+    gok = round(fall.gok(x, y), 2)
+    schichten = profil(fall, x, y, endtiefe)
+    werte = []
+    t = schritt
+    while t <= endtiefe + 1e-9:
+        art = next((k for k, o, u in schichten if o <= t <= u), schichten[-1][0])
+        qc0, rf0 = CPT_TYPISCH.get(art, (5.0, 2.0))
+        qc = round(qc0 * (1 + 0.12 * math.sin(7.0 * t)), 2)
+        rf = round(rf0 * (1 + 0.08 * math.cos(5.0 * t)), 2)
+        werte.append([round(t, 2), qc, round(qc * rf / 100, 3), rf])
+        t += schritt
+    kurven = [(name, [w[0] for w in werte], [w[i] for w in werte], einheit, f"{name} über der Tiefe (synthetisch)")
+              for i, name, einheit in ((1, "q_c", "MN/m²"), (2, "f_s", "MN/m²"), (3, "R_f", "%"))]
+    return {"id": f"{fall.name}:{code}", "code": code, "art": "CPT", "form": "diagramm",
+            "x": URSPRUNG[0] + x, "y": URSPRUNG[1] + y, "epsg": EPSG, "gok": gok, "gok_quelle": "synthetisch",
+            "endtiefe": float(endtiefe), "endtiefe_aus": "synthetisch", "werte": werte, "kurven": kurven,
+            "zensierte": [], "zensiert": 0, "konfidenz": 1.0, "geprueft": True, "hinweise": ["synthetisch"],
+            "dokument": f"synthetisch_{fall.name}.pdf", "sha256": "0" * 64, "seite": 1, "methode": "synthetisch",
+            "quelle": "synthetisch", "lage": f"synthetisch (EPSG:{EPSG})"}
+
+
 FAELLE = {f.__name__: f for f in (geneigt, auskeilen, linse, zensiert, stoerungen, demo, trasse)}
 
 

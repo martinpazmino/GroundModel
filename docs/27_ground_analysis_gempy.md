@@ -77,7 +77,7 @@ Useful functions found in the code:
 ## 2. Why it matters for this project
 
 The layer model N3 is a layer cake: one surface per Einheit over a common TIN, interpolated in 2D (IDW or thin-plate
-spline), trimmed from top to bottom, exact at every contact. Its known limits are in [18 §8](18_layer_modeler.md#8-limits-and-next-steps):
+spline), trimmed from top to bottom, exact at every contact. Its known limits are in [18 §9](18_layer_modeler.md#9-limits-and-next-steps):
 
 - no faults, no bodies that repeat or overhang;
 - uncertainty only as the distance to the nearest Bohrung;

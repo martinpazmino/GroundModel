@@ -170,7 +170,11 @@ license **AGPL-3.0-or-later** (D79).
   evidence per value; read them, never apply them silently (proposal with a click). IFC: `CPset_Bodenansprache` per
   Schicht.
 - `services/modeler` (package `baugrundmodell`): `python -m baugrundmodell model.ifc a.json [...] --bericht report.json`;
-  tests `cd services/modeler && python -m pytest tests`. Every change: exact contacts, closed solids, IFC without
+  tests `cd services/modeler && python -m pytest tests`.
+  Export set by kind of file: `python scripts/export_satz.py <a.json> --ziel <dir> [--methoden idw tps implizit]
+  [--sondierungen s.json]` → `ifc/`, `frag/`, `json/` + `LIESMICH.md` (docs/18 §8); Fragments `.frag` with
+  `apps/web/scripts/ifc_zu_frag.mjs` (`npm run frag`, geotechnical classes kept like the viewer, test) or the viewer
+  button *Als .frag speichern*. Every change: exact contacts, closed solids, IFC without
   errors, **unit METRE** (M17).
 - `apps/web` (step app `src/app`, viewer `src/viewer`: TwinBimM controls, Lage editor): after changing anything
   `npm run build` and **commit `apps/web/dist`** (the server uses it without Node); web-ifc 0.0.77 (X9). Test:
