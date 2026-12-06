@@ -11,7 +11,7 @@ import math
 import re
 import statistics
 import sys
-from collections import defaultdict
+from collections import Counter, defaultdict
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -66,6 +66,9 @@ REGELN: dict[str, bool] = {
     "hoehe_im_kopf": True,                # Runde 8: Ansatzhoehe 'Hoehe: 152,5 m NHN' im Kopf des Blatts (UBV)
     "fliesstext_kein_kopf": True,         # Runde 8: Code im Fliesstext einer gescannten Berichtsseite ist kein Diagramm
     "stationscode": True,                 # #54: DPH-0+550-G (Code mit Station und Zusatz) ungekuerzt
+    "innenrahmen": True,                  # Rahmen mit Titelzone: das Gitter darunter ist der Diagrammrahmen
+    "mehrere_achsen_je_zeile": True,      # eine Tickzeile mit mehreren Feldern (τm | qc | Rf): je Feld eine Achse
+    "cpt_kurve_je_feld": True,            # gleich gezeichnete Kurven nebeneinander: die Kurve gehoert zu ihrem Feld
 }
 
 DPH_ARTEN = {"DPH", "DPL", "DPM", "DPSH", "SRS"}
@@ -92,7 +95,7 @@ def _code(art: str, nr: str) -> str:
     return f"{art} {nr}"
 
 
-ARCHIV_SOND_RE = re.compile(r"^(DS\s*\d+[a-z]?/\d{2}|D\s*\d+[a-z]?/\d{2}|R\s*\d+[a-z]?)$")
+ARCHIV_SOND_RE = re.compile(r"^(DS\s*\d+[a-zA-Z]?/\d{2}|D\s*\d+[a-zA-Z]?/\d{2}|R\s*\d+[a-zA-Z]?)$")  # 'DS 48A/19'
 BOHR_CODE_RE = re.compile(r"^(?:B|BK|KB|KRB|RKS|BS|GWM|SCH|RB|SST)\s*\d+[a-z]?(?:/\d{2}|/[IVX]+)?$")
 
 SOND_KONTEXT_RE = re.compile(
@@ -128,7 +131,7 @@ ANSATZ_RE = re.compile(
     r"(?:Ansatz(?:punkt|h[oö]e?he)|GOK)\s*:?\s*([+-]?\s*\d{1,4}[.,]\d{1,3})\b|"
     r"([+-]\s*\d{2,4}[.,]\d{2,3})\s*m(?:\s*(?:ue?\.?)?\s*(?:NHN|NN))?\b|"
     r"(?:^|\s)(\d{2,4}[.,]\d{2,3})\s*m(?:\s*ue?\.?)?\s*(?:NHN|NN)\b|"
-    r"\bNN\s*([+-]\s*\d{1,4}[.,]\d{1,3})\s*m\b|"     # 'NN+8,83m' (Wert nach NN, #55)
+    r"\bNH?N\s*([+-]\s*\d{1,4}[.,]\d{1,3})\s*m\b|"   # 'NN+8,83m', 'NHN-0,37m' (Wert nach NN/NHN, #55)
     r"\bH(?:ö|oe|o)he\s*:\s*(\d{1,4}[.,]\d{1,3})\s*m\s*(?:ue?\.?\s*)?(?:NHN|NN)\b",   # 'Hoehe: 152,5 m NHN' (Runde 8)
     re.I,
 )
@@ -1287,6 +1290,81 @@ class _AchseX:
     farbe: tuple[float, ...] | None
     label_txt: str
     ticks: list[tuple[float, float]]
+    feld: tuple[float, float] | None = None   # x-Bereich des eigenen Felds, wenn eine Tickzeile mehrere Felder traegt
+
+
+def _senkrechte(sd: _SeitenDaten, rahmen: pymupdf.Rect, anteil: float = 0.6) -> list[tuple[float, float]]:
+    """Senkrechte Linien im Rahmen, mindestens `anteil` seiner Hoehe lang: (x, Oberkante)."""
+    sf = sd.scale_f
+    out = []
+    for d in sd.drawings:
+        for it in d["items"]:
+            if it[0] == "l":
+                a, b = it[1], it[2]
+                if abs(a.x - b.x) < 0.3 * sf and abs(a.y - b.y) >= anteil * rahmen.height \
+                        and rahmen.x0 - 2 * sf <= a.x <= rahmen.x1 + 2 * sf \
+                        and min(a.y, b.y) < rahmen.y1 and max(a.y, b.y) > rahmen.y0:
+                    out.append((float(a.x), float(min(a.y, b.y))))
+            elif it[0] == "re":
+                q = it[1]
+                if q.height >= anteil * rahmen.height and q.y0 < rahmen.y1 and q.y1 > rahmen.y0:
+                    for x in (q.x0, q.x1):
+                        if rahmen.x0 - 2 * sf <= x <= rahmen.x1 + 2 * sf:
+                            out.append((float(x), float(q.y0)))
+    return out
+
+
+def _innenrahmen(sd: _SeitenDaten, rahmen: pymupdf.Rect) -> pymupdf.Rect | None:
+    """Rahmen mit Titelzone (Kanalnamen und Wertachse innerhalb des Rahmens): das Gitter darunter ist das Diagramm.
+    Seine Senkrechten beginnen gemeinsam unter der Titelzone (mindestens drei); ihr Bereich ist der innere Rahmen."""
+    sf = sd.scale_f
+    linien = _senkrechte(sd, rahmen)
+    if len(linien) < 3:
+        return None
+    oben = Counter(round(y / sf) for _, y in linien)
+    y_gitter, anzahl = max(oben.items(), key=lambda e: (e[1], e[0]))
+    y_gitter *= sf
+    if anzahl < 3 or not (rahmen.y0 + 5 * sf < y_gitter < rahmen.y0 + 0.25 * rahmen.height):
+        return None
+    xs = [x for x, y in linien if abs(y - y_gitter) <= 1.5 * sf]
+    if max(xs) - min(xs) < 30 * sf:
+        return None
+    return pymupdf.Rect(min(xs), y_gitter, max(xs), rahmen.y1)
+
+
+def _achsen_laeufe(clean: list[tuple[pymupdf.Rect, float]], linien_x: list[float], sf: float
+                   ) -> list[list[tuple[float, float]]]:
+    """Eine Tickzeile mit mehreren Feldern (z. B. τm 0,5…0,0 | qc 0…25 | Rf 10…0) in Laeufe teilen: Folgen gleicher
+    Schrittweite in Wert und x, je mindestens drei Ticks. Die Ticks stehen auf Gitterlinien und werden auf sie
+    gerastet; ein Tick an einer Feldgrenze darf zu beiden Laeufen gehoeren."""
+    pts = sorted(((r.x0 + r.x1) / 2.0, v) for r, v in clean)
+    if len(pts) < 6:
+        return []
+    abst = float(np.median(np.diff([x for x, _ in pts]))) if len(pts) > 1 else 0.0
+    gerastet = []
+    for x, v in pts:
+        nah = [lx for lx in linien_x if abs(lx - x) <= 0.4 * abst]
+        gerastet.append((min(nah, key=lambda lx: abs(lx - x)) if nah else x, v, bool(nah)))
+    laeufe: list[list[tuple[float, float, bool]]] = []
+    lauf = [gerastet[0]]
+    for p in gerastet[1:]:
+        if len(lauf) >= 2:
+            dv, dx = lauf[-1][1] - lauf[-2][1], lauf[-1][0] - lauf[-2][0]
+            if abs((p[1] - lauf[-1][1]) - dv) <= 0.06 * abs(dv) + 1e-9 and abs((p[0] - lauf[-1][0]) - dx) <= 0.25 * abs(dx):
+                lauf.append(p)
+                continue
+            if len(lauf) >= 3:
+                laeufe.append(lauf)
+            lauf = [lauf[-1], p] if abs(p[0] - lauf[-1][0]) > 0.5 * sf else [p]
+            continue
+        if abs(p[0] - lauf[-1][0]) <= 0.5 * sf:         # gleiche Stelle (Grenze zweier Felder): neuer Anfang
+            lauf = [p]
+        else:
+            lauf.append(p)
+    if len(lauf) >= 3:
+        laeufe.append(lauf)
+    # jede Achse traegt Gitterlinien: mindestens 70 % der Ticks gerastet
+    return [[(x, v) for x, v, _ in l] for l in laeufe if sum(g for _, _, g in l) >= 0.7 * len(l)]
 
 
 def _kalibriere_x_achsen(sd: _SeitenDaten, rahmen: pymupdf.Rect) -> list[_AchseX]:
@@ -1316,6 +1394,7 @@ def _kalibriere_x_achsen(sd: _SeitenDaten, rahmen: pymupdf.Rect) -> list[_AchseX
     bohr_ziffer_rects = _bohr_code_ziffer_rects(sd.words, sf) if REGELN["tiefe_nicht_bohrungscode"] else []
 
     for band_name, y_lo, y_hi in baender:
+        mehrfeld: list[_AchseX] = []
         toks: list[tuple[pymupdf.Rect, float]] = []
         for r, t, *_ in sd.words:
             yc = (r.y0 + r.y1) / 2.0
@@ -1371,6 +1450,30 @@ def _kalibriere_x_achsen(sd: _SeitenDaten, rahmen: pymupdf.Rect) -> list[_AchseX
             xs = np.array([(r.x0 + r.x1) / 2.0 for r, _ in clean], dtype=float)
             vs = np.array([v for _, v in clean], dtype=float)
             ticks_xy = list(zip(xs.tolist(), vs.tolist()))
+
+            if REGELN["mehrere_achsen_je_zeile"] and len(clean) >= 6 and not _arithmetische_folge_ok(vs.tolist(), tol_rel=0.06):
+                linien_x = sorted({round(x, 2) for x, _ in _senkrechte(sd, rahmen)})
+                laeufe = _achsen_laeufe(clean, linien_x, sf)
+                felder: list[_AchseX] = []
+                for i, lauf in enumerate(laeufe if len(laeufe) >= 2 else []):
+                    lx = np.array([x for x, _ in lauf])
+                    lv = np.array([v for _, v in lauf])
+                    a_x, b_x, r2, _ = _ols_fit(lx, lv)
+                    if r2 < 0.995 or abs(a_x) < 1e-9:
+                        continue
+                    # Feldgrenze: die Gitterlinie naechst der Mitte zwischen zwei Laeufen (an einem geteilten Tick er)
+                    def grenze(x_links: float, x_rechts: float) -> float:
+                        mitte = (x_links + x_rechts) / 2.0
+                        return min(linien_x, key=lambda gx: abs(gx - mitte)) if linien_x else mitte
+                    x_lo = rahmen.x0 if i == 0 else grenze(laeufe[i - 1][-1][0], lauf[0][0])
+                    x_hi = rahmen.x1 if i == len(laeufe) - 1 else grenze(lauf[-1][0], laeufe[i + 1][0][0])
+                    felder.append(_AchseX(band=band_name, skala="linear", a_x=a_x, b_x=b_x,
+                                          val_min=float(lv.min()), val_max=float(lv.max()),
+                                          x_zero=float(-b_x / a_x), farbe=None, label_txt="",
+                                          ticks=[(float(x), float(v)) for x, v in lauf], feld=(x_lo, x_hi)))
+                if len(felder) >= 2:
+                    mehrfeld = felder
+                    break
 
             # 1) Linear pruefen
             lin_ok = False
@@ -1450,7 +1553,9 @@ def _kalibriere_x_achsen(sd: _SeitenDaten, rahmen: pymupdf.Rect) -> list[_AchseX
                         )
                     )
 
-        if kand_achsen:
+        if mehrfeld:
+            achsen.extend(mehrfeld)                   # eine Zeile, mehrere Felder: alle Achsen dieser Zeile
+        elif kand_achsen:
             # Naechstgelegene Achsenreihe am Rahmenrand waehlen
             achsen.append(max(kand_achsen, key=lambda ax: len(ax.ticks)))
 
@@ -1467,10 +1572,11 @@ def _kalibriere_x_achsen(sd: _SeitenDaten, rahmen: pymupdf.Rect) -> list[_AchseX
         ]
         if REGELN["achsentitel_im_feld"]:
             # zwei Nachbarfelder (q_c | R_f) teilen eine Textzeile: nur die Woerter ueber dem eigenen Feld
+            fx0, fx1 = ax.feld if ax.feld else (rahmen.x0, rahmen.x1)
             woerter = sorted(
                 ((r, str(t)) for r, t, *_ in sd.words
                  if abs((r.y0 + r.y1) / 2.0 - y_such) <= 22 * sf
-                 and rahmen.x0 - 5 * sf <= (r.x0 + r.x1) / 2.0 <= rahmen.x1 + 5 * sf
+                 and fx0 - (0 if ax.feld else 5 * sf) <= (r.x0 + r.x1) / 2.0 <= fx1 + (0 if ax.feld else 5 * sf)
                  and not ZAHL_RE.fullmatch(str(t).strip())),
                 key=lambda e: (round(e[0].y0 / (3 * sf)), e[0].x0))
             if woerter:
@@ -1480,13 +1586,17 @@ def _kalibriere_x_achsen(sd: _SeitenDaten, rahmen: pymupdf.Rect) -> list[_AchseX
 
 
 EINHEIT_RE = re.compile(r"[\[(]\s*(MN\s*/\s*m\s*(?:²|2|\^2)|MPa|kN\s*/\s*m\s*(?:²|2|\^2)|kPa|%)\s*[\])]", re.I)
-KANAL_WORT = {"q_c": r"(?:spitzenwiderstand|\bq_?c\b)", "f_s": r"(?:mantelreibung|\bf_?s\b)",
+KANAL_WORT = {"q_c": r"(?:spitzenwiderstand|\bq_?c\b)", "f_s": r"(?:mantelreibung|\bf_?s\b|τ_?m\b)",
               "R_f": r"(?:reibungsverh\w*|\br_?f\b)"}
+EINHEIT_OHNE_KLAMMER_RE = re.compile(r"\b(MN\s*/\s*m\s*(?:²|2|\^2)|MPa|kN\s*/\s*m\s*(?:²|2|\^2)|kPa)(?![\w/])", re.I)
 
 
 def _kanal_einheit(label: str, kanal: str) -> str | None:
     """Einheit eines Kanals aus dem Achsentitel: die Klammer bis 40 Zeichen nach dem Kanalwort ("qc [MN/m²]")."""
     m = re.search(KANAL_WORT[kanal] + r".{0,40}?" + EINHEIT_RE.pattern, label or "", re.I)
+    if not m and REGELN["mehrere_achsen_je_zeile"]:
+        # ohne Klammer direkt nach dem Kanal ("τm MN/m2"): nur im Titel des eigenen Felds, nie "%" ohne Klammer
+        m = re.search(KANAL_WORT[kanal] + r".{0,40}?" + EINHEIT_OHNE_KLAMMER_RE.pattern, label or "", re.I)
     if not m:
         return None
     e = re.sub(r"\s+", "", m.group(1))
@@ -1734,7 +1844,11 @@ def _ist_bohrprofil_falle(sd: _SeitenDaten, rahmen: pymupdf.Rect, x_achsen: list
         )
     )
     if NEGATIV_KONTEXT_RE.search(um_txt):
-        return True
+        # Blaetter mit Bohrprofilen und Drucksondierungen nebeneinander: die Legende der Bohrungen ("BS Sondierbohrung")
+        # steht im Umfeld. Ein Rahmen mit Kopf und mindestens zwei Feldern mit Sondierkanal im Titel ist eine Sondierung.
+        felder_mit_kanal = sum(1 for ax in x_achsen if ax.feld and SOND_KONTEXT_RE.search(ax.label_txt))
+        if not (REGELN["mehrere_achsen_je_zeile"] and kopf is not None and felder_mit_kanal >= 2):
+            return True
     if kopf is None:
         # Ohne expliziten Sondierungskopf nur akzeptieren, wenn eindeutiges Achsen-Stichwort vorhanden
         achsen_txt = " ".join(ax.label_txt for ax in x_achsen)
@@ -2002,6 +2116,11 @@ def _extrahiere_cpt_vektor(
             return "R_f"
         return None
 
+    # Felder einer Tickzeile (τm | qc | Rf): jede Kurve gehoert zu dem Feld, in dem sie liegt
+    feld_achsen = [ax for ax in x_achsen if ax.feld] if REGELN["cpt_kurve_je_feld"] else []
+    if len(feld_achsen) >= 2:
+        return _cpt_je_feld(innen, rahmen, feld_achsen, y_ax, sf, _kanal_im_titel)
+
     # Achsen Kanälen zuordnen
     ax_nach_kanal: dict[str, _AchseX] = {}
     kanal_von_achse: dict[int, str] = {}
@@ -2104,6 +2223,66 @@ def _extrahiere_cpt_vektor(
         for t in tiefen_alle
     ]
     return werte, hinweise, kanal_grenzen
+
+
+def _kanal_im_titel(txt: str) -> str | None:
+    """Kanal eines Felds: das zuerst genannte Kanalwort ("Reibungsverh. Rf=τm/qc·100" ist R_f, nicht q_c)."""
+    tl = (txt or "").lower()
+    treffer = [(m.start(), kn) for kn, muster in KANAL_WORT.items() for m in re.finditer(muster, tl)]
+    return min(treffer)[1] if treffer else None
+
+
+def _cpt_je_feld(innen: list[dict], rahmen: pymupdf.Rect, felder: list[_AchseX], y_ax: _AchseY, sf: float,
+                 kanal_name) -> tuple[list[list], list[str], dict[str, tuple[str, float, float]]]:
+    """CPT mit mehreren Feldern einer Tickzeile: jedes Kurvenstueck gehoert zum Feld, in dem seine Mitte liegt, und
+    wird auf dessen Achse gelesen; der Kanal ist der Titel des Felds. Lange senkrechte oder waagrechte Striche sind
+    Gitter, keine Kurve. Ein Feld ohne erkannten Kanal wird nicht gelesen (Hinweis), nie geraten."""
+    hinweise: list[str] = []
+    kanaele: dict[int, str] = {}
+    for i, ax in enumerate(felder):
+        kn = kanal_name(ax.label_txt)
+        if kn and kn not in kanaele.values():
+            kanaele[i] = kn
+        else:
+            hinweise.append(f"Feld {i + 1} ({ax.val_min:g}–{ax.val_max:g}) ohne eindeutigen Kanal im Titel: nicht gelesen")
+    segmente: dict[int, list[tuple[tuple[float, float], tuple[float, float]]]] = defaultdict(list)
+    for d in innen:
+        for it in d["items"]:
+            if it[0] != "l":
+                continue
+            a, b = it[1], it[2]
+            if abs(b.y - a.y) <= 1e-4:
+                continue
+            if abs(a.x - b.x) < 0.3 * sf and abs(a.y - b.y) >= 0.5 * rahmen.height:
+                continue                                   # Gitterlinie
+            if max(a.y, b.y) <= rahmen.y0 + 0.1 * sf or min(a.y, b.y) >= rahmen.y1 - 0.1 * sf:
+                continue                                   # Tick ueber/unter dem Rahmen
+            xm = (a.x + b.x) / 2.0
+            i = next((i for i, ax in enumerate(felder) if ax.feld[0] <= xm <= ax.feld[1]), None)
+            if i is not None and i in kanaele:
+                segmente[i].append(((a.x, a.y), (b.x, b.y)))
+    kurven: dict[str, dict[float, float]] = defaultdict(dict)
+    for i, segs in segmente.items():
+        if len(segs) < 2:
+            continue
+        ax, kn = felder[i], kanaele[i]
+        ys = [p[1] for seg in segs for p in seg]
+        t_lo = max(0.0, round(min(y_ax.a_y * y + y_ax.b_y for y in ys) * 5.0) / 5.0)
+        t_hi = round(max(y_ax.a_y * y + y_ax.b_y for y in ys) * 5.0) / 5.0
+        for k in range(int(round((t_hi - t_lo) / 0.2)) + 1):
+            t = round(t_lo + k * 0.2, 2)
+            y = (t - y_ax.b_y) / y_ax.a_y
+            treffer = [x1 + min(1.0, max(0.0, (y - y1) / (y2 - y1))) * (x2 - x1)
+                       for (x1, y1), (x2, y2) in segs if min(y1, y2) - 0.3 * sf <= y <= max(y1, y2) + 0.3 * sf]
+            if treffer:
+                kurven[kn][t] = round(ax.a_x * float(np.median(treffer)) + ax.b_x, 3)
+    tiefen = sorted({t for k in kurven.values() for t in k})
+    werte = [[t, kurven.get("q_c", {}).get(t), kurven.get("f_s", {}).get(t), kurven.get("R_f", {}).get(t)]
+             for t in tiefen]
+    grenzen = {kanaele[i]: (ax.skala, ax.val_min, ax.val_max) for i, ax in enumerate(felder) if i in kanaele}
+    if werte:
+        hinweise.append(f"{len(felder)} Felder in einer Tickzeile, je Feld eine Achse und eine Kurve")
+    return werte, hinweise, grenzen
 
 
 def _zensierte_randwerte_anwenden(
@@ -2551,6 +2730,13 @@ def _extrahiere_diagramme(
     for rahmen, r_typ in kand_rahmen:
         # Bei achse_arithmetisch_und_rahmen=False laesst _kandidaten_rahmen auch ungerahmte Kurven zu
         x_achsen = _kalibriere_x_achsen(sd, rahmen)
+        if not x_achsen and REGELN["innenrahmen"]:
+            # Titelzone im Rahmen (Kanalnamen, Wertachse darunter): das Gitter darunter ist der Diagrammrahmen
+            innen = _innenrahmen(sd, rahmen)
+            if innen is not None:
+                x_innen = _kalibriere_x_achsen(sd, innen)
+                if x_innen:
+                    rahmen, x_achsen = innen, x_innen
         if not x_achsen:
             continue
 
@@ -2595,6 +2781,8 @@ def _extrahiere_diagramme(
             or r_typ == "l_achse"
             or _ist_laengsschnitt_seite(sd, koepfe)
         )
+        if REGELN["mehrere_achsen_je_zeile"] and y_ax.quelle == "lokal" and any(ax.feld for ax in x_achsen):
+            ist_laengsschnitt = False      # Felder mit eigener Tiefenachse: ein Diagramm, auch neben Bohrprofilen
         form = "laengsschnitt" if ist_laengsschnitt else "diagramm"
 
         # Gescanntes Diagramm (auf Rasterseiten gibt es keine Vektor-Sondierungskurven)

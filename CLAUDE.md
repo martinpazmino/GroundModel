@@ -62,7 +62,8 @@ license **AGPL-3.0-or-later** (D79).
   date per level, `wasserstaende` (Bemessungswasserstand, HGW …) from the report text; `baugrundmodell/wasser.py`;
   water level tables of the report `services/extractor/wassertabelle.py` (footnote/column/sentence, `einarbeiten`).
 - Sondierungen (#27 part 1, docs/05 §5): stage `services/extractor/sondierungen.py` (DPH tables, diagrams, Längsschnitte,
-  CPT; scans withheld when unsure), measured with `benchmark/sondierungen_eval.py` against
+  CPT, also several panels in one frame with a title zone (τm, qc, Rf; rules `innenrahmen`, `mehrere_achsen_je_zeile`,
+  `cpt_kurve_je_feld`); scans withheld when unsure), measured with `benchmark/sondierungen_eval.py` against
   `benchmark/groundtruth_sondierungen/` (training, agent-transcribed, checked samples) and `baseline_sondierungen.json`
   (bound to the hash of the stage); tests `tests/test_sondierungen_extraktion.py`. Part 2 (docs/05 §6): in the project
   (`ui/sondierung.py`, field `sondierung`, op `sondierung`, ids `<doc>:S<n>`; GOK from the PDF or entered, Lage entered

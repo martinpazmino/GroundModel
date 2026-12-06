@@ -154,10 +154,19 @@ Each rule switched off on the three vector PDFs, the stress and the synthetic ca
 | `tabelle_folgeblatt` (round 8) | the next sheet without a head continues the table when its first depth follows the last one (± 0.15 m). s16: Endtiefe 4.80 instead of 5.00 without |
 | `hoehe_im_kopf` (round 8) | `Höhe: 152,5 m NHN` anywhere in the head of a one-sounding sheet (upper third, exactly one). s16: Ansatzhöhe open without |
 | `fliesstext_kein_kopf` (round 8) | on a scanned report page (12 or more lines with 8 or more words, or 150 or more words at 3.4 or more per line with 5 long lines) a code in a sentence or a table row is no diagram: Borchertring 5 false CPT, Gropiusring 1 → 0; the sheets of Berlin (3.1 words per line) stay sheets |
+| `innenrahmen` | a frame whose top holds a title zone (channel names, then the value ticks) inside the frame: the grid below it is the diagram (its verticals start together below the titles, at least three, within the upper quarter); the depth labels then stand left of it as usual. s17 → 0/1 without |
+| `mehrere_achsen_je_zeile` | one tick row carries several panels (`τm 0,5…0,0`, `qc 0…25`, `Rf 10…0` side by side): the row is split into runs of equal step in value and x, at least three ticks each, at least 70 % snapped to grid lines; a tick on a panel border may belong to both runs; the border between two runs is the grid line nearest their middle. Each run is an axis with its own panel; the panel's channel is the first channel word in its title (`Reibungsverh. Rf=τm/qc·100` is R_f, not q_c); τm counts as f_s; a unit without brackets right after the channel (`τm MN/m2`) is read only in the panel's own title, never `%`. A frame with a head and at least two panels named as Sondier channels is no trap even with `Sondierbohrung` in the legend beside it (sheets with Bohrprofile and Drucksondierungen). s17 → 0/1 without |
+| `cpt_kurve_je_feld` | the curves of the panels are drawn alike (same colour, width, layer): each curve piece belongs to the panel its middle lies in and is read on that panel's axis; long vertical strokes are grid. A panel without a recognised channel is not read (hint). s17 → q_c, f_s, R_f mixed (8 values, no f_s) without |
+| `nn_vor_wert` (extended) | also `NHN-0,37m` (value after NHN). s17 → Ansatzhöhe open without |
+| heads `DS 48A/19` | an upper-case suffix letter is part of the code (the frame was otherwise given to the next head: a false Sondierung under a wrong code). Always on |
 
 The tests hold the strongest ones: rule off → case fails (`tests/test_sondierungen_extraktion.py`).
 
 ### 5.5 Limits
+
+- **Values beyond the panel**: a q_c curve that leaves its panel (drawings cut it at the border and print the peak,
+  `40,92`) gives no values there; they are counted as implausible and named in the hints, never invented. The printed
+  peaks are not read yet.
 
 - **CPT in scans** (Berlin): codes, pages and depth axis are found, values are withheld (several axes, hatching,
   uncertain OCR of the axes); the end depth is right for 2 of 6. A Berlin CPT needs the vector original or a person.
