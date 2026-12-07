@@ -18,9 +18,11 @@ from __future__ import annotations
 import copy
 import hashlib
 import json
+import secrets
 import shutil
 import sys
 import threading
+import time
 import traceback
 import uuid
 from collections import Counter, OrderedDict
@@ -38,6 +40,7 @@ _GEODATEN = str(Path(__file__).resolve().parents[1] / "services" / "geodaten")
 if _GEODATEN not in sys.path:
     sys.path.insert(0, _GEODATEN)
 from geodaten import agsi, ags4, bohrdaten, boreholeml, dgm_dienst, gelaende, geoldg, quasigeoid, tiles3d, utm  # noqa: E402
+from geodaten import groundpackage  # noqa: E402
 from geodaten import gebaeude as lod2  # noqa: E402
 
 _ANALYSE = str(Path(__file__).resolve().parents[1] / "services" / "analyse")
@@ -175,6 +178,8 @@ class Arbeitsplatz:
         self._analysen: OrderedDict[str, dict] = OrderedDict()   # Ground Analysis je Modell (docs/27 G2)
         self._dgm: OrderedDict[tuple, gelaende.Raster] = OrderedDict()
         self._dgm_sperre = threading.Lock()              # Cache wird von mehreren Projekten (Threads) benutzt
+        # Uebergaben an GroundTunnel: Token -> (Ablauf, Dateien des Pakets); nur im Speicher, wenige, kurz gueltig
+        self._uebergaben: OrderedDict[str, tuple[float, dict[str, bytes]]] = OrderedDict()
 
     # ------------------------------------------------------------ Projekte
     def ordner(self, sig: str) -> Path:
@@ -751,6 +756,10 @@ class Arbeitsplatz:
             return self._export_geoldg(sig, organisation)
         if art == "agsi":
             return self._export_agsi(sig, organisation)
+        if art == "groundpackage":                    # Paket der Ground Family fuer GroundTunnel
+            dateien, _ = self.ground_paket(sig)
+            stamm = geoldg.dateiname(self.laden(sig)[1].name or "baugrundmodell")
+            return groundpackage.zip_bytes(dateien, ordner=stamm), f"{stamm}_ground-package.zip", "application/zip"
         with self.sperre(sig):
             docs, p = self.laden(sig)
             stamm = p.name or "baugrundmodell"
@@ -877,6 +886,64 @@ class Arbeitsplatz:
             dateien["bewertungsdaten_GeolDG_10/modelldokumentation.txt"] = doku.encode("utf-8")
         fehlt.append("das Gutachten selbst (PDF; Bewertungsdaten nach § 10 Abs. 2 Satz 1 Nr. 1) – liegt Ihnen vor")
         return geoldg.paket(u, name, dateien, fehlt), f"{p.name or 'baugrundmodell'}_geoldg.zip", "application/zip"
+
+    # ------------------------------------------------------------ Ground Family: Paket fuer GroundTunnel
+    def ground_paket(self, sig: str, ruecklink: str = "") -> tuple[dict[str, bytes], dict]:
+        """Paket ground-package/0.1 (geodaten.groundpackage): IFC, Pruefbericht und die Themen bohrungen, bohrprofile,
+        sondierungen in den Groessen des Data Dictionary. Rechnet das Modell, wenn es noch nicht da ist."""
+        from server.api import VERSION                     # spaet: api importiert dieses Modul
+        ifc = self.export(sig, "ifc")[0]                   # ValueError ohne Modell
+        with self.sperre(sig):
+            docs, p = self.laden(sig)
+            vorb, _, schluessel = self.vorbereitung(docs, p)
+            m, bericht = self._modelle[schluessel]
+            geprueft = {b["code"]: bool(b.get("layers")) and all(ly.get("geprueft") for ly in b["layers"])
+                        for d in vorb.docs for b in d["boreholes"]}
+            # Station des Laengsschnitts nur, wo sie im Schnitt gesetzt oder von einer dort gesetzten Bohrung aus
+            # gemessen ist; Anfang und Standardabstand sind keine Stationen der Trasse
+            station_absolut: set[str] = set()
+            if p.lage_modus == pj.LAGE_REIHE:
+                codes = {bid: b["code"] for bid, _, b in pj.bohrungen(docs)}
+                verankert = False
+                for bid, (_, quelle) in pj.stationen(docs, p).items():
+                    verankert = verankert or quelle == "Schnitt"
+                    if verankert and quelle in ("Schnitt", "manuell"):
+                        station_absolut.add(codes[bid])
+            sond = []
+            for z in sd.zeilen(docs, p):
+                if z["entfernt"] or not z["werte_n"]:
+                    continue
+                _, s = sd.finden(docs, z["id"])
+                sond.append({**z, "werte": s.get("werte") or [], "einheiten": s.get("einheiten") or {}})
+            return groundpackage.bauen(m, projekt=p.name or "Baugrundmodell", geprueft=geprueft,
+                                       station_absolut=station_absolut, sondierungen=sond, ifc=ifc, bericht=bericht,
+                                       version=VERSION, signatur=sig, ruecklink=ruecklink)
+
+    UEBERGABE_S = 3600                                     # so lange kann GroundTunnel das Paket abholen
+    UEBERGABEN_MAX = 8
+
+    def uebergabe(self, sig: str, ruecklink: str = "") -> dict:
+        """Paket bereitstellen und ein Token dafuer ausgeben: GroundTunnel holt es im Browser ab (der Server von
+        GroundTunnel bleibt ohne Netz). Das Token ist zufaellig, gilt eine Stunde und nur fuer dieses Paket."""
+        dateien, uebersicht = self.ground_paket(sig, ruecklink)
+        token = secrets.token_urlsafe(24)
+        with self._sperre:
+            jetzt = time.time()
+            for alt in [k for k, (ablauf, _) in self._uebergaben.items() if ablauf < jetzt]:
+                del self._uebergaben[alt]
+            self._uebergaben[token] = (jetzt + self.UEBERGABE_S, dateien)
+            while len(self._uebergaben) > self.UEBERGABEN_MAX:
+                self._uebergaben.popitem(last=False)
+        return {"token": token, "uebersicht": uebersicht, "dateien": sorted(dateien)}
+
+    def uebergabe_datei(self, token: str, pfad: str) -> bytes:
+        with self._sperre:
+            eintrag = self._uebergaben.get(token)
+        if eintrag is None or eintrag[0] < time.time():
+            raise KeyError("Übergabe unbekannt oder abgelaufen")
+        if pfad not in eintrag[1]:
+            raise KeyError(pfad)
+        return eintrag[1][pfad]
 
     def _export_agsi(self, sig: str, organisation: str = "") -> tuple[bytes, str, str]:
         """Informationspaket v0 (Issue #33, docs/29): AGSi 1.0.1 + Manifest + Bericht, dazu IFC, BoreholeML und AGS4.

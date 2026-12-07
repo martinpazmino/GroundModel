@@ -12,7 +12,7 @@ license **AGPL-3.0-or-later** (D79).
   second sources S, swissgeol R, model M, environment X). Respect them.
 - `docs/17_extraction_algorithm.md`: specification of the algorithm (stages, parameters, confidence).
 - `docs/15_results_real_pdfs.md`: blind and training results.
-- `docs/11_decisions.md`: decisions D1–D113 (D100–D109 accepted 2026-11-22, D110–D113 2026-11-28).
+- `docs/11_decisions.md`: decisions D1–D114 (D100–D109 accepted 2026-11-22, D110–D113 2026-11-28, D114 2026-12-07).
 - `docs/18_layer_modeler.md`: layer model (N3) and That Open viewer.
 - `docs/19_app_v2.md`: Streamlit app v2 (history; superseded by 21).
 - `docs/20_lage_pruefung_viewer.md`: viewer with TwinBimM controls, models > 5 km, Lage on the plan, Prüfstand.
@@ -185,10 +185,14 @@ license **AGPL-3.0-or-later** (D79).
 - Online (docs/22, D80): `Dockerfile` (python:3.13-slim, OCR off with `--build-arg OCR=0`, data in `/data`, user
   1000) and the `render.yaml` blueprint. Variables: `PORT`, `GEO_AGENT_HOST`, `GEO_AGENT_PASSWORT` (HTTP Basic except
   `/gesund`), `GEO_AGENT_BENUTZER`, `GEO_AGENT_MAX_MB`, `GEO_AGENT_ARBEIT`, `GEO_AGENT_QUELLCODE`,
-  `GEO_AGENT_DIENSTE`, `GEO_AGENT_DIENSTE_BEARBEITEN`. The *Quellcode* link
+  `GEO_AGENT_DIENSTE`, `GEO_AGENT_DIENSTE_BEARBEITEN`, `GEO_AGENT_GROUNDTUNNEL`. The *Quellcode* link
   (AGPL § 13) stays. Dependencies: `requirements-server.txt` + exact versions in `constraints.txt` (D81; renewed with
   `pip freeze`); CI `.github/workflows/pruefungen.yml`. Third parties: `THIRD_PARTY_LICENSES.md`; rules:
   `CONTRIBUTING.md`.
+- Ground Family (D114, docs/21 §5.4): header switch GroundModel / GroundTunnel; *Modell* → *Weiter in GroundTunnel*
+  builds `ground-package/0.1` (`geodaten/groundpackage.py`, schema copy beside it), served one hour under
+  `/paket/<token>/…` (no password, CORS) and opened as `<GroundTunnel>/?pkg=`; only supported positions, heights and
+  units go. Tests `tests/test_groundpackage.py`.
 - **Agententeam (docs/24, D100–D103)**: `python -m agenten pruefen` (all checks, one verdict: read it instead of
   logs), `doku`, `stand` (start a session with it), `review`, `diagnose --befehl "…"` (Gemini proposes, the patch waits
   in a worktree), `tests --modul … --ziel tests/…` (kept only if it kills mutants), `uebernehmen <id>` /

@@ -90,6 +90,18 @@ h3 { font-size: 0.95rem; margin-bottom: 0.5rem; display: flex; align-items: cent
 .schritt-knopf.aktiv { background: var(--blau-dunkel); border-color: var(--blau); }
 .schritt-knopf.aktiv .nr { background: var(--gruen); color: #10210a; border-color: var(--gruen); }
 .projekt { display: flex; align-items: center; gap: 0.4rem; min-width: 0; }
+/* Ground Family: dieselbe Kopfzeile in GroundModel und GroundTunnel, die aktive App hervorgehoben */
+.familie { display: flex; gap: 2px; padding: 2px; border: 1px solid var(--linie); border-radius: 999px; background: #0b0d10; }
+.familie-app {
+  display: inline-flex; align-items: center; gap: 0.3rem; padding: 0.18rem 0.65rem; border-radius: 999px; font-size: 0.8rem;
+  color: var(--leise); text-decoration: none; white-space: nowrap;
+}
+a.familie-app:hover { color: var(--text); background: var(--flaeche-2); }
+.familie-app.aktiv { background: var(--flaeche-2); color: var(--gruen); font-weight: 600; }
+@media (max-width: 1100px) { .familie-name { display: none; } }
+.familie-weiter { border-left: 3px solid var(--gruen); padding-left: 0.7rem; }
+.familie-zeichen { color: var(--gruen); }
+.hinweisliste { margin: 0.2rem 0 0; padding-left: 1.1rem; }
 .projektname { max-width: 16rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--leise); font-size: 0.85rem; }
 /* Reifegrad (docs/23 §2.3): Vorerkundung und gemischt sichtbar, nie versteckt */
 .abzeichen { display: inline-block; padding: 0.05rem 0.45rem; border-radius: 3px; font-size: 0.72rem; font-weight: 600; margin-right: 0.4rem; }

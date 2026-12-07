@@ -1,7 +1,7 @@
 // Schritt 5 · Modell: das Baugrundmodell im Viewer (Vollbild), rechts Pruefstand, Einchecken, Export und Hinweise.
 import { analyseViewerTeil } from "./analyse";
 import { html, nothing } from "lit";
-import { api, type GeoldgFrist } from "./api";
+import { api, type GeoldgFrist, type Uebergabe } from "./api";
 import { hilfe } from "./hilfe";
 import { S, aendern, gehe, modellRechnen, versuchen, zustandUebernehmen, neu, melden } from "./store";
 
@@ -15,6 +15,48 @@ async function einchecken() {
     melden(`Eingecheckt: v${r.eintrag.nr} · ${r.eintrag.stand.bohrungen[0]}/${r.eintrag.stand.bohrungen[1]} Bohrungen geprüft`, "ok");
     neu();
   }
+}
+
+// Ground Family: das Modell als Paket an GroundTunnel (ground-package/0.1). Das Fenster oeffnet sich sofort (sonst
+// haelt der Browser es nach der Anfrage als Popup an) und bekommt die Adresse, sobald das Paket bereitliegt.
+let uebergabe: Uebergabe | null = null;
+
+async function zuGroundTunnel() {
+  const fenster = window.open("", "_blank");
+  const r = await versuchen(() => api.uebergabe(S.sig), "Paket für GroundTunnel wird gepackt …");
+  if (!r) {
+    fenster?.close();
+    return;
+  }
+  uebergabe = r;
+  if (fenster) fenster.location.href = r.ziel;
+  else window.location.href = r.ziel;
+  melden(`An GroundTunnel übergeben: ${r.uebersicht.bohrungen} Bohrungen, ${r.uebersicht.schichten} Schichten, `
+    + `${r.uebersicht.sondierungen} Sondierungen`, "ok");
+  neu();
+}
+
+function groundTunnelTeil() {
+  const st = S.z!.pruefstand;
+  const u = uebergabe?.uebersicht;
+  const ungeprueft = st.bohrungen[1] - st.bohrungen[0];
+  return html`
+    <section class="abschnitt-flach familie-weiter">
+      <h3><span class="familie-zeichen">⛏</span> Weiter in GroundTunnel ${hilfe("groundtunnel")}</h3>
+      <p class="klein leise">Bohrungen, Schichten mit ihrer Einheit, Sondierungen und das IFC gehen als Paket der Ground
+        Family an den Vortrieb: GroundTunnel übernimmt sie als Eingaben (Bohrungen, Bohrprofile, Sondierungen).</p>
+      ${ungeprueft > 0 ? html`<p class="klein warn">${ungeprueft} von ${st.bohrungen[1]} Bohrungen ungeprüft: sie gehen mit
+        und bleiben in GroundTunnel markiert.</p>` : nothing}
+      <div class="zeile">
+        <button class="primaer" ?disabled=${S.rechnet || !!S.modell?.fehler} @click=${zuGroundTunnel}>In GroundTunnel öffnen →</button>
+        <a class="knopf" href=${api.exportUrl(S.sig, "groundpackage")} download>Paket (ZIP)</a>
+      </div>
+      ${u ? html`<p class="klein ok">Übergeben: ${u.bohrungen} Bohrungen (${u.lage.koordinaten} mit Koordinaten${
+        u.lage.station ? `, ${u.lage.station} mit Station` : ""}${u.lage.keine ? `, ${u.lage.keine} ohne Lage` : ""}),
+        ${u.schichten} Schichten, ${u.sondierungen} Sondierungen${u.crs ? ` · ${u.crs}` : ""}</p>
+        ${u.hinweise.length ? html`<ul class="klein leise hinweisliste">${u.hinweise.map((h) => html`<li>${h}</li>`)}</ul>` : nothing}`
+        : nothing}
+    </section>`;
 }
 
 // BoreholeML (docs/23 §2.1): nur vollstaendig gepruefte Bohrungen mit ETRS89/UTM und GOK; Organisation des Absenders
@@ -214,6 +256,8 @@ export function schrittModell() {
                 ${e.kommentar ? html`<div class="leise klein">${e.kommentar}</div>` : nothing}</li>`)}</ul>
           </details>` : nothing}
       </section>
+
+      ${groundTunnelTeil()}
 
       <section class="abschnitt-flach">
         <h3>Export ${hilfe("export")}</h3>
