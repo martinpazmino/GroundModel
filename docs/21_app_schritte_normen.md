@@ -926,6 +926,50 @@ What cannot go into the package is listed in `LIESMICH.txt` with its reason (no 
 carries its § and the link to gesetze-im-internet.de in
 [`geoldg.json`](../services/geodaten/geodaten/geoldg.json), read from the law on 2026-11-04.
 
+### 5.4 Ground Family: on to GroundTunnel
+
+GroundModel and [GroundTunnel](https://github.com/martinpazmino/GroundTunnel) belong to the Ground
+Family and share its Data Dictionary (`ground-dict`) and its handoff package (`ground-package/0.1`,
+GroundTunnel docs/04). The header of both apps carries the same family switch (*GroundModel* /
+*GroundTunnel*); the *Modell* step carries **Weiter in GroundTunnel**, outside *Erweitert* because it is
+the next step of the use case for a tunnel (D114).
+
+The button builds the package ([`groundpackage.py`](../services/geodaten/geodaten/groundpackage.py)),
+keeps it for one hour under a random token and opens GroundTunnel with `?pkg=<URL of the manifest>`.
+The page of GroundTunnel fetches the files in the browser (CORS) and hands them to its own server, so
+GroundTunnel's server stays without network (its GT10). `/paket/<token>/…` answers without the password:
+the token of a logged-in handoff is the access, like a share link; it expires after an hour and only
+the eight newest are kept. The address of GroundTunnel comes from `GEO_AGENT_GROUNDTUNNEL` (default
+`http://localhost:8600`). The same package downloads as a ZIP (*Paket (ZIP)*), which GroundTunnel also
+takes on upload.
+
+| File | Content |
+|---|---|
+| `ground-package.json` | the manifest: `from` ground-model, `next` ground-tunnel, `dictionary` ground-dict@0.3, `crs` (or `null` without coordinates), `chainage_axis` laengsschnitt when Stations go, sha256 and rows per file; valid against the schema of the family (copy in `geodaten/ground-package-0.1.schema.json`) |
+| `themen/bohrungen.csv` | per Bohrung and Sondierung: `bohrung_id`, `station`, `rechtswert`, `hochwert`, `gok_hoehe`, `endteufe`, `aufschlussart` |
+| `themen/bohrprofile.csv` | per Schicht: depths, the description (`schicht_bezeichnung`), the **Einheit of the model** (`homogenbereich`, which GroundTunnel compares with its Längsschnitt) and the Bodenart (`bodenklasse`, mapped by GroundTunnel's dictionary or marked) |
+| `themen/sondierungen.csv` | per value: depth, q_c and f_s in MPa, R_f in %, N10 |
+| `modell/baugrundmodell.ifc`, `modell/pruefbericht.json` | the model and its report |
+| `herkunft.json` | per Bohrung the Prüfstand, the origin of Lage and height and what went as a value; the link back to the project |
+
+Only what is supported goes as a value (a false position is worse than a missing one):
+
+- **Lage**: Rechts-/Hochwert only with an EPSG; a **Station** only in a Längsschnitt project (*Lage:
+  Reihe*) where it was set in the section or measured from a Bohrung set there. A schematic Reihe
+  (standard spacing), local coordinates without EPSG and a relative start stay empty; GroundTunnel then
+  takes Station and Versatz from its Lageplan or Längsschnitt under the same Kennung.
+- **Height**: only m NHN (from the PDF, the DGM or typed); a relative GOK goes without height.
+- **Einheit per Schicht** by height, like the Bodenschichten of the IFC: a Schicht that lies in two
+  Einheiten at a Bohrung is cut at the surface; a part below the base of the model keeps no Einheit.
+- **Sondierungen** with values only, converted when the unit was read (MN/m² = MPa, kPa ÷ 1000, R_f
+  in %); a curve without a read unit is left out and named in the hints; `>50` goes as 50 and is
+  counted as censored.
+- **Prüfstand**: unreviewed Bohrungen go along; `herkunft.json` names them and GroundTunnel marks
+  them. Bohrungen left out of the model are not in the package.
+
+Tests: [`tests/test_groundpackage.py`](../tests/test_groundpackage.py) (handoff with token and CORS,
+schema, sha256, rows, Einheiten, cut Schichten, positions, heights and units).
+
 ## 6. IFC: the description on every Schicht
 
 | Pset | Where | Content |

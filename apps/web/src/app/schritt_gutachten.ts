@@ -235,7 +235,7 @@ export function schrittGutachten() {
       </div>
       ${zuletzt()}
       ${beispiele()}
-      ${S.info ? html`<p class="leise klein impressum">GroundTwin ${S.info.version} ·
+      ${S.info ? html`<p class="leise klein impressum">GroundModel ${S.info.version} · Ground Family ·
         <a href="dienste.html" target="_blank" rel="noopener">Dienste der Länder</a> ·
         <a href="viewer.html" target="_blank" rel="noopener">Viewer allein</a> · freie Software unter
         <a href=${`${S.info.quellcode}/blob/main/LICENSE`} target="_blank" rel="noopener">${S.info.lizenz}</a> ·

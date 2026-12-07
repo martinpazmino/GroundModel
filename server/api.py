@@ -31,6 +31,8 @@ DIST = Path(__file__).resolve().parents[1] / "apps" / "web" / "dist"
 VERSION = "3.0"
 LIZENZ = "AGPL-3.0-or-later"
 QUELLCODE = "https://github.com/martinpazmino/GroundTwin"          # AGPL § 13: Quelltext fuer Nutzer im Netz
+GROUNDTUNNEL = "http://localhost:8600"            # naechste App der Ground Family (GroundTunnel, eigener Server)
+PAKET_TYP = {".json": "application/json", ".csv": "text/csv; charset=utf-8", ".ifc": "application/x-step"}
 
 
 def herunterladen(name: str) -> str:
@@ -123,11 +125,13 @@ def app_erstellen(arbeit: Path | None = None, passwort: str | None = None, max_m
     benutzer = os.environ.get("GEO_AGENT_BENUTZER", "")
     max_mb = float(os.environ.get("GEO_AGENT_MAX_MB") or 200) if max_mb is None else max_mb
     quellcode = os.environ.get("GEO_AGENT_QUELLCODE") or QUELLCODE
+    groundtunnel = (os.environ.get("GEO_AGENT_GROUNDTUNNEL") or GROUNDTUNNEL).rstrip("/")
 
     @app.middleware("http")
     async def zugang(request: Request, call_next):
-        """Im Netz: Anmeldung fuer alles ausser der Pruefung /gesund; zu grosse Anfragen gleich abweisen."""
-        if request.url.path != "/gesund":
+        """Im Netz: Anmeldung fuer alles ausser der Pruefung /gesund und den Uebergabe-Paketen (/paket/<token>/...:
+        das zufaellige Token einer angemeldeten Uebergabe ist der Zugang); zu grosse Anfragen gleich abweisen."""
+        if request.url.path != "/gesund" and not request.url.path.startswith("/paket/"):
             if passwort and not anmeldung_ok(request.headers.get("authorization"), passwort, benutzer):
                 return Response("Anmeldung erforderlich", status_code=401,
                                 headers={"WWW-Authenticate": 'Basic realm="GroundTwin", charset="UTF-8"'})
@@ -173,7 +177,7 @@ def app_erstellen(arbeit: Path | None = None, passwort: str | None = None, max_m
     @app.get("/api/info")
     def info():
         return {"version": VERSION, "ocr": pl.ocr_verfuegbar(), "implizit": pl.implizit_verfuegbar(),
-                "lizenz": LIZENZ, "quellcode": quellcode,
+                "lizenz": LIZENZ, "quellcode": quellcode, "groundtunnel": groundtunnel,
                 "beispiele": [{"name": k, "titel": t} for k, (t, _) in BEISPIELE.items()]
                 + [{"name": k, "titel": v[0], "standort": True} for k, v in STANDORT_BEISPIELE.items()]}
 
@@ -365,6 +369,30 @@ def app_erstellen(arbeit: Path | None = None, passwort: str | None = None, max_m
     def export(sig: str, art: str, organisation: str = ""):
         inhalt, name, typ = ap.export(sig, art, organisation)
         return Response(inhalt, media_type=typ, headers={"Content-Disposition": herunterladen(name)})
+
+    # ------------------------------------------------------------ Ground Family: Uebergabe an GroundTunnel
+    @app.post("/api/projekt/{sig}/uebergabe")
+    def uebergabe(sig: str, request: Request):
+        """Paket fuer GroundTunnel bereitstellen: Adresse des Manifests (mit Token) und die Adresse, die GroundTunnel
+        damit oeffnet (docs/04 §4 von GroundTunnel: ?pkg=<Manifest>)."""
+        basis = str(request.base_url)
+        if request.headers.get("x-forwarded-proto") == "https" and basis.startswith("http://"):
+            basis = "https://" + basis[len("http://"):]           # hinter dem Proxy einer Plattform (docs/22)
+        u = ap.uebergabe(sig, ruecklink=f"{basis}#/{sig}/modell")
+        pkg = f"{basis}paket/{u['token']}/ground-package.json"
+        return {**u, "pkg": pkg, "groundtunnel": groundtunnel,
+                "ziel": f"{groundtunnel}/?pkg={urllib.parse.quote(pkg, safe='')}"}
+
+    @app.get("/paket/{token}/{pfad:path}")
+    def paket_datei(token: str, pfad: str):
+        """Eine Datei des Uebergabe-Pakets, fuer die Seite von GroundTunnel (anderer Ursprung: CORS, ohne Anmeldung)."""
+        kopf = {"Access-Control-Allow-Origin": "*", "Cache-Control": "no-store"}
+        try:
+            inhalt = ap.uebergabe_datei(token, pfad)
+        except KeyError as err:
+            return JSONResponse({"detail": str(err.args[0] if err.args else err)}, status_code=404, headers=kopf)
+        return Response(inhalt, media_type=PAKET_TYP.get(Path(pfad).suffix.lower(), "application/octet-stream"),
+                        headers=kopf)
 
     # ------------------------------------------------------------ Dateien und Oberflaeche
     app.mount("/dateien", StaticFiles(directory=ap.web), name="dateien")

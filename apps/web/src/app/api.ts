@@ -272,7 +272,7 @@ async function anfrage<T>(pfad: string, init?: RequestInit): Promise<T> {
 const json = (daten: unknown): RequestInit => ({ method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(daten) });
 
 export const api = {
-  info: () => anfrage<{ version: string; ocr: boolean; implizit?: boolean; lizenz: string; quellcode: string;
+  info: () => anfrage<{ version: string; ocr: boolean; implizit?: boolean; lizenz: string; quellcode: string; groundtunnel?: string;
                         beispiele: { name: string; titel: string; standort?: boolean }[] }>("/api/info"),
   projekte: () => anfrage<ProjektKurz[]>("/api/projekte"),
   homogenbereicheDaten: () => anfrage<HbDaten>("/api/homogenbereiche"),
@@ -338,7 +338,16 @@ export const api = {
   analysePunkt: (sig: string, x: number, y: number) => anfrage<VirtuelleBohrung>(`/api/projekt/${sig}/analyse/punkt`, json({ x, y })),
   einchecken: (sig: string, kommentar: string) => anfrage<{ eintrag: Eincheckung; zustand: Zustand }>(`/api/projekt/${sig}/einchecken`, json({ kommentar })),
   exportUrl: (sig: string, art: string) => `/api/projekt/${sig}/export/${art}`,
+  uebergabe: (sig: string) => anfrage<Uebergabe>(`/api/projekt/${sig}/uebergabe`, { method: "POST" }),
 };
+
+/** Paket der Ground Family fuer GroundTunnel (ground-package/0.1): was mitgeht und wohin. */
+export interface Uebergabe {
+  token: string; pkg: string; ziel: string; groundtunnel: string; dateien: string[];
+  uebersicht: { bohrungen: number; geprueft: number; schichten: number; sondierungen: number; sondierwerte: number;
+                lage: { koordinaten: number; station: number; keine: number }; ohne_gok: number; crs: string | null;
+                station: boolean; hinweise: string[] };
+}
 
 /** Grundwasserfläche aus den Wasserständen der Bohrungen (docs/27 G5); nicht im IFC. */
 export type Grundwasser = {

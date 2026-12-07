@@ -37,7 +37,7 @@ function kopf() {
     <header class="kopf">
       <div class="marke" @click=${() => gehe("gutachten")} title="Start">
         <span class="logo">⛰</span>
-        <span><b>GroundTwin</b> · Baugrundmodell</span>
+        <span><b>GroundModel</b> · Baugrundmodell</span>
       </div>
       <nav class="schritte" aria-label="Schritte">
         ${SCHRITTE.map((s) => {
@@ -50,6 +50,11 @@ function kopf() {
               <span class="titel">${s.titel}</span>
             </button>`;
         })}
+      </nav>
+      <nav class="familie" aria-label="Ground Family">
+        <span class="familie-app aktiv" title="Baugrundmodell aus dem Gutachten (diese App)">⛰ <span class="familie-name">GroundModel</span></span>
+        <a class="familie-app" href=${S.info?.groundtunnel ?? "http://localhost:8600"} target="_blank" rel="noopener"
+          title="GroundTunnel: Vortrieb entlang der Achse (Ringtabelle, Bohrungsfenster). Das Modell übergibt der Schritt Modell.">⛏ <span class="familie-name">GroundTunnel</span> ↗</a>
       </nav>
       <div class="projekt">
         ${z && z.reifegrad.stufe !== "Gutachten" ? html`<span class=${`abzeichen ${z.reifegrad.stufe === "Vorerkundung" ? "vorerkundung" : "gemischt"}`}
