@@ -305,14 +305,13 @@ def test_einchecken_verlauf_fehler_und_neustart(client):
     assert z_reset["eincheckungen"] == [] and z_reset["eingecheckt"] is None and not z_reset["seit_einchecken_geaendert"]
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="arbeitsplatz.einchecken (Zeile 740) speichert modell=None ohne gecachtes Modell, "
-           "arbeitsplatz.zustand (Zeile 470) uebergibt aber immer schluessel -> sofort seit_einchecken_geaendert=True",
-)
 def test_einchecken_ohne_modell_markiert_nicht_sofort_als_geaendert(client):
-    """Einchecken vor Modellberechnung darf nicht unmittelbar seit_einchecken_geaendert=True liefern."""
+    """Einchecken vor Modellberechnung (oder nach einem Neustart) darf nicht sofort seit_einchecken_geaendert=True
+    liefern: der Fingerabdruck ist der Schluessel der Eingaben, nicht das gerechnete Modell."""
     sig = oeffnen(client, "demo")
     e1 = client.post(f"/api/projekt/{sig}/einchecken", json={}).json()
-    assert e1["eintrag"]["nr"] == 1 and e1["eintrag"]["modell"] is None
+    assert e1["eintrag"]["nr"] == 1 and e1["eintrag"]["modell"] == e1["zustand"]["modell"]["schluessel"][:12]
+    assert not e1["zustand"]["modell"]["aktuell"]          # das Modell war wirklich noch nicht gerechnet
     assert not e1["zustand"]["seit_einchecken_geaendert"]
+    client.post(f"/api/projekt/{sig}/modell")               # rechnen aendert den Stand nicht
+    assert not client.get(f"/api/projekt/{sig}").json()["seit_einchecken_geaendert"]
