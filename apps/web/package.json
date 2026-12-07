@@ -14,7 +14,8 @@
     "dev": "npm run vendor && vite",
     "build": "npm run vendor && tsc --noEmit && vite build",
     "preview": "vite preview",
-    "check": "node scripts/check.mjs"
+    "check": "node scripts/check.mjs",
+    "frag": "node scripts/ifc_zu_frag.mjs"
   },
   "dependencies": {
     "@thatopen/components": "3.6.0",

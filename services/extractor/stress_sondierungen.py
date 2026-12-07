@@ -1376,6 +1376,80 @@ def _fall_s15_cpt_felder(ordner: Path) -> str:
                       "abgebrochene CPT mit Tiefenachse 0/1")
 
 
+def _fall_s17_cpt_drei_felder(ordner: Path) -> str:
+    """Drucksondierung als drei Felder in einem Rahmen, wie auf Blaettern mit Bohrprofilen und Drucksondierungen:
+    Titelzone im Rahmen (Kanalnamen, darunter die Wertachse), Mantelreibung τm 0,5…0,0 und Reibungsverhaeltnis
+    Rf 10…0 von rechts nach links, Spitzenwiderstand qc 0…25 dazwischen (die "0" von qc und "0,0" von τm an derselben
+    Feldgrenze), Tiefen 0,0 … 12,0 im Rahmen links, alle drei Kurven gleich gezeichnet, Kopf "DS 7A/21" mit
+    Grossbuchstaben, Ansatzhoehe "NHN+1,25m" (Wert nach NHN) und die Legende einer Bohrung ("BS Sondierbohrung")
+    daneben."""
+    dok = pymupdf.open()
+    seite = dok.new_page(width=1191, height=842)
+    x0, y0, ppm, tiefe = 120.0, 150.0, 40.0, 12.0
+    yg = y0 + 34.0                                       # Oberkante des Gitters unter der Titelzone
+    y1 = yg + tiefe * ppm
+    xt0 = x0 + 40.0                                      # Tiefenspalte links im Rahmen
+    felder = [  # (Breite, Werte der Gitterlinien von links, beschriftet?)
+        (90.0, [0.5, 0.4, 0.3, 0.2, 0.1, 0.0], [True] * 6),
+        (180.0, [0, 5, 10, 15, 20, 25, 30], [True] * 6 + [False]),
+        (90.0, [12, 10, 8, 6, 4, 2, 0], [False] + [True] * 6),
+    ]
+    _text_zentriert_x(seite, x0 + 200.0, y0 - 40.0, "DS 7A/21", 14.0)
+    seite.insert_text((x0 + 2.0, y0 + 24.0), "NHN+1,25m", fontsize=5.5)
+    titel = (("Mantelreibung", "← τm MN/m2"), ("Spitzenwiderstand", "qc MN/m2 →"), ("Reibungsverh.", "← Rf=τm/qc·100"))
+    grenzen, x = [xt0], xt0
+    for (breite, werte, beschr), (t1, t2) in zip(felder, titel):
+        _text_zentriert_x(seite, x + breite / 2.0, y0 + 9.0, t1, 6.5)
+        _text_zentriert_x(seite, x + breite / 2.0, y0 + 18.0, t2, 6.0)
+        for k, (v, b) in enumerate(zip(werte, beschr)):
+            xk = x + k * breite / (len(werte) - 1)
+            _linie(seite, (xk, yg), (xk, y1), 0.6)
+            if b:
+                txt = _fmt(v, nachkomma=1) if isinstance(v, float) else str(v)
+                _text_zentriert_x(seite, xk, yg - 4.0, txt, 5.5)
+        x += breite
+        grenzen.append(x)
+    seite.draw_rect(pymupdf.Rect(x0, y0, x, y1), color=(0, 0, 0), width=0.8)     # Rahmen mit Titelzone
+    for gx in grenzen[:2]:
+        _linie(seite, (gx, y0), (gx, y1), 0.8)                                    # Feldgrenzen durch die Titelzone
+    for d in range(int(tiefe) + 1):
+        _text_rechts_y(seite, xt0 - 3.0, yg + d * ppm, _fmt(float(d), nachkomma=1), 5.5)
+        if 0 < d < tiefe:
+            _linie(seite, (xt0, yg + d * ppm), (x, yg + d * ppm), 0.4)
+    seite.insert_text((x0, y1 + 12.0), "Endtiefe=12,00", fontsize=5.5)
+    seite.insert_text((x + 30.0, y1 - 40.0), "BS Sondierbohrung", fontsize=6.0)   # Legende einer Bohrung daneben
+    n = int(round(tiefe / 0.2)) + 1
+    werte = []
+    for i in range(n):
+        t = round(i * 0.2, 1)
+        qc = round(1.2 + 0.6 * math.sin(t) + (9.0 + 4.0 * math.sin(1.7 * t) if t > 5.0 else 0.0), 3)
+        rf = round(4.5 - 3.2 * (t > 5.0) + 0.6 * math.cos(2.3 * t), 3)
+        fs = round(qc * rf / 100.0, 4)
+        werte.append([t, qc, fs, rf])
+    xs_feld = [(grenzen[0], felder[0]), (grenzen[1], felder[1]), (grenzen[2], felder[2])]
+
+    def x_von(feld: int, v: float) -> float:
+        gx, (breite, gw, _) = xs_feld[feld]
+        return gx + (v - gw[0]) / (gw[-1] - gw[0]) * breite
+
+    pq, pf, pr = [], [], []
+    for t, qc, fs, rf in werte:
+        yt = yg + t * ppm
+        pf.append((x_von(0, fs), yt))
+        pq.append((x_von(1, qc), yt))
+        pr.append((x_von(2, rf), yt))
+    for pts in (pf, pq, pr):
+        seite.draw_polyline(pts, color=(0, 0, 0), width=0.8, closePath=False)
+    idx = sorted({round(k * (len(werte) - 1) / 9) for k in range(10)})
+    stichprobe = [{"tiefe": werte[i][0], "wert": {"q_c": werte[i][1]}, "seite": 1,
+                   "lage": f"Diagramm qc=({pq[i][0]:.1f}, {pq[i][1]:.1f}) pt"} for i in idx]
+    sond = [{"code": "DS 7A/21", "art": "CPT", "seite": 1, "auch_auf_seiten": [], "form": "diagramm",
+             "ansatzhoehe": 1.25, "endtiefe": werte[-1][0], "werte": werte, "stichprobe": stichprobe, "unsicher": []}]
+    return _speichere(ordner, "s17_cpt_drei_felder", dok, sond,
+                      "τm | qc | Rf in einem Rahmen mit Titelzone, zwei Achsen von rechts nach links, gleiche Kurven, "
+                      "Kopf mit Grossbuchstaben, Ansatzhoehe NHN+Wert, Legende 'BS Sondierbohrung' daneben")
+
+
 def _fall_s16_tabelle_n_folgeblatt(ordner: Path) -> str:
     """Runde 8 (UBV): 'Tiefe [m] | N | Petrographie', Hoehe im Kopf, Fortsetzung auf einem Folgeblatt ohne Kopf."""
     dok = pymupdf.open()
@@ -1428,7 +1502,7 @@ def _fall_s16_tabelle_n_folgeblatt(ordner: Path) -> str:
 
 
 def build(ordner: Path | str) -> list[str]:
-    """Erzeugt alle sechzehn synthetischen Sondierungs-Stressfaelle im Zielordner."""
+    """Erzeugt alle siebzehn synthetischen Sondierungs-Stressfaelle im Zielordner."""
     ziel = Path(ordner)
     ziel.mkdir(parents=True, exist_ok=True)
     erzeugt = [
@@ -1448,6 +1522,7 @@ def build(ordner: Path | str) -> list[str]:
         _fall_s14_zwei_felder(ziel),
         _fall_s15_cpt_felder(ziel),
         _fall_s16_tabelle_n_folgeblatt(ziel),
+        _fall_s17_cpt_drei_felder(ziel),
     ]
     codes: list[str] = []
     for name in erzeugt:

@@ -54,7 +54,8 @@ def anteil(bruch: str) -> tuple[int, int]:
 FAELLE = ["s01_dph_diagramm", "s02_dph_tabelle", "s03_dph_laengsschnitt", "s04_cpt_linear_log",
           "s05_zensiert", "s06_zweiseitig", "s07_falle_bohrprofil_lineal", "s08_falle_labortabelle",
           "s09_stationscode_achse", "s10_rs_nn", "s11_kurz_langes_blatt",
-          "s12_endlabel", "s13_nachbarkopf", "s14_zwei_felder", "s15_cpt_felder", "s16_tabelle_n_folgeblatt"]
+          "s12_endlabel", "s13_nachbarkopf", "s14_zwei_felder", "s15_cpt_felder", "s16_tabelle_n_folgeblatt",
+          "s17_cpt_drei_felder"]
 
 
 @pytest.mark.parametrize("fall", FAELLE)
@@ -222,3 +223,43 @@ def test_cpt_kurven_trennen_haelt_qc_und_fs_auseinander(stress, regeln):
     assert (bewerten(stress / "s04_cpt_linear_log.pdf", wahrheit)["cpt_qc_mittel_pct"] or 0) < 1
     regeln["cpt_kurven_trennen"] = False
     assert bewerten(stress / "s04_cpt_linear_log.pdf", wahrheit)["cpt_qc_mittel_pct"] > 10
+
+
+def test_cpt_drei_felder_in_einem_rahmen(stress, regeln):
+    """τm | qc | Rf in einem Rahmen mit Titelzone (Blaetter mit Bohrprofilen und Drucksondierungen): je Feld eine
+    Achse (zwei davon von rechts nach links), die Kurve ihres Felds, Kopf "DS 7A/21", Ansatzhoehe "NHN+1,25m", die
+    Legende "BS Sondierbohrung" daneben macht den Rahmen nicht zur Falle. Jede Regel aus → der Fall faellt."""
+    pdf = stress / "s17_cpt_drei_felder.pdf"
+    wahr = json.loads(pdf.with_suffix(".json").read_text(encoding="utf-8"))["sondierungen"][0]
+
+    def lesen():
+        return sondierungen.lesen(pdf, ocr=False)
+
+    (e,) = lesen()
+    assert e["code"] == "DS 7A/21" and e["ansatzhoehe"] == 1.25 and e["endtiefe"] == 12.0
+    assert e["einheiten"] == {"q_c": "MN/m²", "f_s": "MN/m²"}                       # R_f ohne Einheit im Titel
+    gelesen = {round(z[0], 1): z for z in e["werte"]}
+    assert len(gelesen) == len(wahr["werte"])
+    for t, qc, fs, rf in wahr["werte"]:
+        g = gelesen[t]
+        assert abs(g[1] - qc) <= 0.01 and abs(g[2] - fs) <= 0.002 and abs(g[3] - rf) <= 0.02, t
+    for regel in ("innenrahmen", "mehrere_achsen_je_zeile"):
+        regeln[regel] = False
+        assert lesen() == [], regel                      # Wertachse in der Titelzone bzw. drei Achsen in einer Zeile
+        regeln[regel] = True
+    regeln["cpt_kurve_je_feld"] = False                  # gleich gezeichnete Kurven: ohne Feld vermischt
+    (e,) = lesen()
+    assert all(z[2] is None for z in e["werte"]) and len(e["werte"]) < 20
+    regeln["cpt_kurve_je_feld"] = True
+    regeln["nn_vor_wert"] = False
+    assert lesen()[0]["ansatzhoehe"] is None
+
+
+def test_kopf_mit_grossbuchstabe_und_achsenlaeufe():
+    assert sondierungen.ARCHIV_SOND_RE.match("DS 48A/19") and sondierungen.ARCHIV_SOND_RE.match("DS 7a/21")
+    linien = [100.0 + 10 * k for k in range(13)]
+    ticks = [(pymupdf.Rect(x - 2, 0, x + 2, 4), v) for x, v in
+             zip(linien, [0.5, 0.4, 0.3, 0.2, 0.1, 0.0, 5, 10, 15, 12, 10, 8, 6])]
+    laeufe = sondierungen._achsen_laeufe(ticks, linien, 1.0)
+    assert [[v for _, v in l] for l in laeufe] == [[0.5, 0.4, 0.3, 0.2, 0.1, 0.0, 5, 10, 15][:6], [0.0, 5, 10, 15],
+                                                   [12, 10, 8, 6]]

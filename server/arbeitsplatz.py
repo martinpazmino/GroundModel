@@ -737,7 +737,9 @@ class Arbeitsplatz:
         with self.sperre(sig):
             docs, p = self.laden(sig)
             _, _, schluessel = self.vorbereitung(docs, p)
-            eintrag = pj.einchecken(docs, p, schluessel if schluessel in self._modelle else None, kommentar)
+            # der Fingerabdruck ist der Schluessel der Eingaben, ob das Modell schon gerechnet ist oder nicht:
+            # sonst gaelte ein Stand ohne gerechnetes Modell sofort als geaendert (zustand vergleicht mit dem Schluessel)
+            eintrag = pj.einchecken(docs, p, schluessel, kommentar)
             self.sichern(sig)
             return eintrag
 

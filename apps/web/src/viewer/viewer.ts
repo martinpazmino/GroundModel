@@ -224,6 +224,7 @@ export async function viewerStarten(huelle: HTMLElement, opt: ViewerOptionen = {
 
   // ------------------------------------------------------------------ Zustand
   let modell: FRAGS.FragmentsModel | null = null;
+  let modellDatei = "baugrundmodell.ifc";
   let daten: Inhalt | null = null;
   let bohrungNachCode = new Map<string, number>();
   let modellUrsprung: [number, number] | null = null;
@@ -269,6 +270,7 @@ export async function viewerStarten(huelle: HTMLElement, opt: ViewerOptionen = {
       for (const id of [...fragments.list.keys()]) await fragments.core.disposeModel(id);
       clipper.deleteAll();
       modell = await ifcLoader.load(bytes, false, name);
+      modellDatei = name;
       const hatteGebaeude = (daten?.gebaeude.length ?? 0) > 0;
       daten = await inhalt(modell);
       bohrungNachCode = await bohrungsnamen(modell, daten);
@@ -709,6 +711,10 @@ export async function viewerStarten(huelle: HTMLElement, opt: ViewerOptionen = {
           ${info.map((t) => BUI.html`<p class="text leise">${t}</p>`)}
           ${mitApp() ? "" : BUI.html`
             <label class="datei"><input type="file" accept=".ifc" @change=${dateiGewaehlt}><span>IFC-Datei öffnen …</span></label>`}
+          ${modell ? BUI.html`
+            <bim-button label="Als .frag speichern" icon="mdi:download" @click=${() => fragSpeichern()}>
+              ${tipp("Fragments (.frag)", "Das geladene Modell im Format von That Open (Fragments): lädt in jedem That-Open-Viewer schneller als das IFC, mit denselben Eigenschaften (CPset_…).")}
+            </bim-button>` : ""}
         </bim-panel-section>
         <bim-panel-section label=${`${daten?.modellname.startsWith("Homogenbereiche") ? "Homogenbereiche" : "Einheiten"} (${einheiten.length})`} icon="mdi:layers-outline">
           ${einheiten.length ? BUI.html`<ul id="einheiten" class="liste">${einheiten.map((e) => {
@@ -747,6 +753,20 @@ export async function viewerStarten(huelle: HTMLElement, opt: ViewerOptionen = {
       </bim-panel>`;
   }, {});
   $("seitenleiste").append(seitenleiste);
+
+  // Fragments (.frag) des geladenen Modells: dieselben Daten, die der Viewer aus dem IFC erzeugt hat (mit den
+  // Geotechnik-Klassen, ohne Ueberhoehung: die steckt nur in der Darstellung). Ohne Browser: scripts/ifc_zu_frag.mjs.
+  async function fragSpeichern() {
+    if (!modell) return;
+    const puffer = await modell.getBuffer(false);
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([puffer], { type: "application/octet-stream" }));
+    a.download = modellDatei.replace(/\.ifc$/i, "") + ".frag";
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+    protokoll.push({ art: "frag", datei: a.download, kib: Math.round(puffer.byteLength / 1024) });
+  }
+
   function seitenleisteNeu() {
     seitenleisteAktualisieren();
   }
