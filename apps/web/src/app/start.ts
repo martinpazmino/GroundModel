@@ -55,6 +55,8 @@ function kopf() {
         <span class="familie-app aktiv" title="Baugrundmodell aus dem Gutachten (diese App)">⛰ <span class="familie-name">GroundModel</span></span>
         <a class="familie-app" href=${S.info?.groundtunnel ?? "http://localhost:8600"} target="_blank" rel="noopener"
           title="GroundTunnel: Vortrieb entlang der Achse (Ringtabelle, Bohrungsfenster). Das Modell übergibt der Schritt Modell.">⛏ <span class="familie-name">GroundTunnel</span> ↗</a>
+        <a class="familie-app" href=${S.info?.groundml ?? "http://localhost:8700"} target="_blank" rel="noopener"
+          title="GroundML: Baugrund aus Maschinendaten, geprüft an den Bohrungen (Seite im Stil von Orange). Das Paket kommt aus GroundTunnel.">◆ <span class="familie-name">GroundML</span> ↗</a>
       </nav>
       <div class="projekt">
         ${z && z.reifegrad.stufe !== "Gutachten" ? html`<span class=${`abzeichen ${z.reifegrad.stufe === "Vorerkundung" ? "vorerkundung" : "gemischt"}`}

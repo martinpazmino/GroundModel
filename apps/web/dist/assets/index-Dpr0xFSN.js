@@ -1224,6 +1224,8 @@ import"./viewer-C5b86ahh.js";import{_ as Ce}from"./preload-helper-Ct5FWWRu.js";/
         <span class="familie-app aktiv" title="Baugrundmodell aus dem Gutachten (diese App)">⛰ <span class="familie-name">GroundModel</span></span>
         <a class="familie-app" href=${s.info?.groundtunnel??"http://localhost:8600"} target="_blank" rel="noopener"
           title="GroundTunnel: Vortrieb entlang der Achse (Ringtabelle, Bohrungsfenster). Das Modell übergibt der Schritt Modell.">⛏ <span class="familie-name">GroundTunnel</span> ↗</a>
+        <a class="familie-app" href=${s.info?.groundml??"http://localhost:8700"} target="_blank" rel="noopener"
+          title="GroundML: Baugrund aus Maschinendaten, geprüft an den Bohrungen (Seite im Stil von Orange). Das Paket kommt aus GroundTunnel.">◆ <span class="familie-name">GroundML</span> ↗</a>
       </nav>
       <div class="projekt">
         ${e&&e.reifegrad.stufe!=="Gutachten"?a`<span class=${`abzeichen ${e.reifegrad.stufe==="Vorerkundung"?"vorerkundung":"gemischt"}`}

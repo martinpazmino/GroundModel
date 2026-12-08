@@ -32,6 +32,7 @@ VERSION = "3.0"
 LIZENZ = "AGPL-3.0-or-later"
 QUELLCODE = "https://github.com/martinpazmino/GroundTwin"          # AGPL § 13: Quelltext fuer Nutzer im Netz
 GROUNDTUNNEL = "http://localhost:8600"            # naechste App der Ground Family (GroundTunnel, eigener Server)
+GROUNDML = "http://localhost:8700"                # GroundML (Seite im Stil von Orange), nur der Link im Kopf
 PAKET_TYP = {".json": "application/json", ".csv": "text/csv; charset=utf-8", ".ifc": "application/x-step"}
 
 
@@ -126,6 +127,7 @@ def app_erstellen(arbeit: Path | None = None, passwort: str | None = None, max_m
     max_mb = float(os.environ.get("GEO_AGENT_MAX_MB") or 200) if max_mb is None else max_mb
     quellcode = os.environ.get("GEO_AGENT_QUELLCODE") or QUELLCODE
     groundtunnel = (os.environ.get("GEO_AGENT_GROUNDTUNNEL") or GROUNDTUNNEL).rstrip("/")
+    groundml = (os.environ.get("GEO_AGENT_GROUNDML") or GROUNDML).rstrip("/")
 
     @app.middleware("http")
     async def zugang(request: Request, call_next):
@@ -177,7 +179,7 @@ def app_erstellen(arbeit: Path | None = None, passwort: str | None = None, max_m
     @app.get("/api/info")
     def info():
         return {"version": VERSION, "ocr": pl.ocr_verfuegbar(), "implizit": pl.implizit_verfuegbar(),
-                "lizenz": LIZENZ, "quellcode": quellcode, "groundtunnel": groundtunnel,
+                "lizenz": LIZENZ, "quellcode": quellcode, "groundtunnel": groundtunnel, "groundml": groundml,
                 "beispiele": [{"name": k, "titel": t} for k, (t, _) in BEISPIELE.items()]
                 + [{"name": k, "titel": v[0], "standort": True} for k, v in STANDORT_BEISPIELE.items()]}
 
