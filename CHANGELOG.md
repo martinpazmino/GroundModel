@@ -6,6 +6,8 @@ the version is the app version shown in the footer (`server/api.py`, `VERSION`).
 ## [Unreleased]
 
 ### Added
+- Package for GroundTunnel names the Data Dictionary `ground-dict@0.4` (GroundTunnel 0.7: the result tables are a full
+  contract for GroundML; the Themen GroundModel writes are unchanged), docs/21 §5.4.
 - Three more house rules as checks (from the rule audit, docs/31 §7): page text in the extraction only through the text layer (E3; dead helpers in `kennwerte.py` and `homogenbereiche_text.py` removed), `web-ifc` pinned to 0.0.77 with WASM and workers local (X9, X10), environment variables only `GEO_AGENT_*` and `PORT` (X27).
 - Extraction after round 8 (docs/15 §8.14, docs/16 E10, G9, G10, T16–T22): profiles whose line begins with the bottom
   depth (`0,20  Holozän, …`), `Bg`/`RKB` codes and the year in the code, a thin layer that breaks the column, the grid of
