@@ -107,7 +107,8 @@ def test_uebergabe_an_groundtunnel(client):
     z = zipfile.ZipFile(io.BytesIO(client.get(f"/api/projekt/{sig}/export/groundpackage", auth=ANMELDUNG).content))
     namen = z.namelist()
     assert any(n.endswith("/" + gp.MANIFEST) for n in namen) and len(namen) == len(u["dateien"])
-    assert client.get("/api/info", auth=ANMELDUNG).json()["groundtunnel"] == "http://localhost:8600"
+    info = client.get("/api/info", auth=ANMELDUNG).json()
+    assert info["groundtunnel"] == "http://localhost:8600" and info["groundml"] == "http://localhost:8700"
 
 
 def _modell(epsg, bohrungen, flaechen, einheiten=("Sand", "Ton")):

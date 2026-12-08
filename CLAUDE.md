@@ -185,11 +185,11 @@ license **AGPL-3.0-or-later** (D79).
 - Online (docs/22, D80): `Dockerfile` (python:3.13-slim, OCR off with `--build-arg OCR=0`, data in `/data`, user
   1000) and the `render.yaml` blueprint. Variables: `PORT`, `GEO_AGENT_HOST`, `GEO_AGENT_PASSWORT` (HTTP Basic except
   `/gesund`), `GEO_AGENT_BENUTZER`, `GEO_AGENT_MAX_MB`, `GEO_AGENT_ARBEIT`, `GEO_AGENT_QUELLCODE`,
-  `GEO_AGENT_DIENSTE`, `GEO_AGENT_DIENSTE_BEARBEITEN`, `GEO_AGENT_GROUNDTUNNEL`. The *Quellcode* link
+  `GEO_AGENT_DIENSTE`, `GEO_AGENT_DIENSTE_BEARBEITEN`, `GEO_AGENT_GROUNDTUNNEL`, `GEO_AGENT_GROUNDML`. The *Quellcode* link
   (AGPL § 13) stays. Dependencies: `requirements-server.txt` + exact versions in `constraints.txt` (D81; renewed with
   `pip freeze`); CI `.github/workflows/pruefungen.yml`. Third parties: `THIRD_PARTY_LICENSES.md`; rules:
   `CONTRIBUTING.md`.
-- Ground Family (D114, docs/21 §5.4): header switch GroundModel / GroundTunnel; *Modell* → *Weiter in GroundTunnel*
+- Ground Family (D114, docs/21 §5.4): header switch GroundModel / GroundTunnel / GroundML (`GEO_AGENT_GROUNDML`, :8700); *Modell* → *Weiter in GroundTunnel*
   builds `ground-package/0.1` (`geodaten/groundpackage.py`, schema copy beside it), served one hour under
   `/paket/<token>/…` (no password, CORS) and opened as `<GroundTunnel>/?pkg=`; only supported positions, heights and
   units go. Tests `tests/test_groundpackage.py`.

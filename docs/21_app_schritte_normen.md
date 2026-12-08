@@ -931,8 +931,10 @@ carries its § and the link to gesetze-im-internet.de in
 GroundModel and [GroundTunnel](https://github.com/martinpazmino/GroundTunnel) belong to the Ground
 Family and share its Data Dictionary (`ground-dict`) and its handoff package (`ground-package/0.1`,
 GroundTunnel docs/04). The header of both apps carries the same family switch (*GroundModel* /
-*GroundTunnel*); the *Modell* step carries **Weiter in GroundTunnel**, outside *Erweitert* because it is
-the next step of the use case for a tunnel (D114).
+*GroundTunnel* / *GroundML*; GroundML's address from `GEO_AGENT_GROUNDML`, default `http://localhost:8700`,
+only a link: [GroundML](https://github.com/martinpazmino/GroundML) gets its package from GroundTunnel); the
+*Modell* step carries **Weiter in GroundTunnel**, outside *Erweitert* because it is the next step of the use
+case for a tunnel (D114).
 
 The button builds the package ([`groundpackage.py`](../services/geodaten/geodaten/groundpackage.py)),
 keeps it for one hour under a random token and opens GroundTunnel with `?pkg=<URL of the manifest>`.

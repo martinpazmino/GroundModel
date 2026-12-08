@@ -6,6 +6,8 @@ the version is the app version shown in the footer (`server/api.py`, `VERSION`).
 ## [Unreleased]
 
 ### Added
+- Family switch in the header names **GroundML** (its page in the style of Orange, `GEO_AGENT_GROUNDML`, default
+  `http://localhost:8700`), docs/21 §5.4, docs/22.
 - Package for GroundTunnel names the Data Dictionary `ground-dict@0.4` (GroundTunnel 0.7: the result tables are a full
   contract for GroundML; the Themen GroundModel writes are unchanged), docs/21 §5.4.
 - Three more house rules as checks (from the rule audit, docs/31 §7): page text in the extraction only through the text layer (E3; dead helpers in `kennwerte.py` and `homogenbereiche_text.py` removed), `web-ifc` pinned to 0.0.77 with WASM and workers local (X9, X10), environment variables only `GEO_AGENT_*` and `PORT` (X27).
