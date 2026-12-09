@@ -31,6 +31,12 @@ function schrittZustand(id: SchrittId): "" | "ok" | "warn" {
   return "";
 }
 
+/** Mit dem Hauptbeispiel (Beispielvortrieb) oeffnet der Familienschalter dasselbe Beispiel in der anderen App. */
+function familieZiel(basis: string): string {
+  const h = S.info?.hauptbeispiel;
+  return h?.sig && S.sig === h.sig ? `${basis}/?beispiel=${encodeURIComponent(h.name)}` : basis;
+}
+
 function kopf() {
   const z = S.z;
   return html`
@@ -53,9 +59,9 @@ function kopf() {
       </nav>
       <nav class="familie" aria-label="Ground Family">
         <span class="familie-app aktiv" title="Baugrundmodell aus dem Gutachten (diese App)">⛰ <span class="familie-name">GroundModel</span></span>
-        <a class="familie-app" href=${S.info?.groundtunnel ?? "http://localhost:8600"} target="_blank" rel="noopener"
+        <a class="familie-app" href=${familieZiel(S.info?.groundtunnel ?? "http://localhost:8600")} target="_blank" rel="noopener"
           title="GroundTunnel: Vortrieb entlang der Achse (Ringtabelle, Bohrungsfenster). Das Modell übergibt der Schritt Modell.">⛏ <span class="familie-name">GroundTunnel</span> ↗</a>
-        <a class="familie-app" href=${S.info?.groundml ?? "http://localhost:8700"} target="_blank" rel="noopener"
+        <a class="familie-app" href=${familieZiel(S.info?.groundml ?? "http://localhost:8700")} target="_blank" rel="noopener"
           title="GroundML: Baugrund aus Maschinendaten, geprüft an den Bohrungen (Seite im Stil von Orange). Das Paket kommt aus GroundTunnel.">◆ <span class="familie-name">GroundML</span> ↗</a>
       </nav>
       <div class="projekt">
@@ -164,5 +170,15 @@ window.addEventListener("hashchange", () => void ausAdresse());
 S.info = (await versuchen(() => api.info())) ?? null;
 neu();
 await projekteLaden();
+// ?beispiel=<name>: das Beispiel oeffnen (Familienschalter von GroundTunnel und GroundML, docs/21 §5.5)
+const beispielName = new URLSearchParams(location.search).get("beispiel");
+if (beispielName) {
+  history.replaceState(null, "", location.pathname + location.hash);
+  const r = await versuchen(() => api.beispiel(beispielName), "Beispiel wird geöffnet …");
+  if (r?.projekt) {
+    await projekteLaden();
+    location.hash = `#/${r.projekt}${r.schritt ? `/${r.schritt}` : ""}`;
+  }
+}
 await ausAdresse();
 (window as unknown as { app: typeof S }).app = S;              // fuer die Pruefungen (scripts/check_app.mjs)

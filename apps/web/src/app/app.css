@@ -374,6 +374,12 @@ p.sgd-warum { border-left: 2px solid var(--warn); padding-left: 0.5rem; }
 .start-titel h1 { font-size: 2.3rem; font-weight: 650; letter-spacing: -0.02em; }
 .start-titel p { font-size: 1.05rem; color: #b9bec6; max-width: 44rem; margin: 0.5rem auto 0; line-height: 1.45; }
 .wege { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.2rem; align-items: stretch; }
+.hauptbeispiel { display: flex; align-items: center; gap: 1.2rem; margin-top: 1.2rem; padding: 0.9rem 1.1rem;
+  border: 1px solid #4f6b17; border-radius: 10px; background: #18200c; }
+.hauptbeispiel h3 { font-size: 1.05rem; margin: 0 0 0.25rem; }
+.hauptbeispiel p { margin: 0; line-height: 1.4; }
+.hauptbeispiel button { flex: none; }
+@media (max-width: 700px) { .hauptbeispiel { flex-direction: column; align-items: stretch; } }
 .weg {
   display: flex; flex-direction: column; gap: 0.75rem; padding: 1.6rem 1.6rem 1.3rem; border-radius: 14px;
   background: linear-gradient(180deg, #20252d 0%, var(--flaeche) 100%); border: 1px solid var(--linie);

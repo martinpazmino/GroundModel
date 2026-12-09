@@ -24,7 +24,7 @@ from pydantic import BaseModel
 
 from ui import pipeline as pl
 
-from .arbeitsplatz import BEISPIELE, STANDORT_BEISPIELE, Arbeitsplatz, bohrdaten
+from .arbeitsplatz import BEISPIELE, HAUPTBEISPIEL, STANDORT_BEISPIELE, Arbeitsplatz, bohrdaten
 from . import dienste_werkzeug as werkzeug
 
 DIST = Path(__file__).resolve().parents[1] / "apps" / "web" / "dist"
@@ -181,7 +181,9 @@ def app_erstellen(arbeit: Path | None = None, passwort: str | None = None, max_m
         return {"version": VERSION, "ocr": pl.ocr_verfuegbar(), "implizit": pl.implizit_verfuegbar(),
                 "lizenz": LIZENZ, "quellcode": quellcode, "groundtunnel": groundtunnel, "groundml": groundml,
                 "beispiele": [{"name": k, "titel": t} for k, (t, _) in BEISPIELE.items()]
-                + [{"name": k, "titel": v[0], "standort": True} for k, v in STANDORT_BEISPIELE.items()]}
+                + [{"name": k, "titel": v[0], "standort": True} for k, v in STANDORT_BEISPIELE.items()],
+                "hauptbeispiel": {"name": HAUPTBEISPIEL, "titel": BEISPIELE[HAUPTBEISPIEL][0],
+                                  "sig": ap.beispiel_signatur(HAUPTBEISPIEL)}}
 
     @app.get("/api/projekte")
     def projekte():

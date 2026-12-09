@@ -273,7 +273,8 @@ const json = (daten: unknown): RequestInit => ({ method: "POST", headers: { "Con
 
 export const api = {
   info: () => anfrage<{ version: string; ocr: boolean; implizit?: boolean; lizenz: string; quellcode: string; groundtunnel?: string; groundml?: string;
-                        beispiele: { name: string; titel: string; standort?: boolean }[] }>("/api/info"),
+                        beispiele: { name: string; titel: string; standort?: boolean }[];
+                        hauptbeispiel?: { name: string; titel: string; sig: string | null } }>("/api/info"),
   projekte: () => anfrage<ProjektKurz[]>("/api/projekte"),
   homogenbereicheDaten: () => anfrage<HbDaten>("/api/homogenbereiche"),
   hbKennwerte: (sig: string, atv: string) =>

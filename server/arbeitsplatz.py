@@ -76,12 +76,17 @@ def bereitschaft_lesbar(plan: dict) -> dict:
 
 
 BEISPIELE = {
+    "beispielvortrieb": ("Beispielvortrieb – Ground Family, synthetisch: 16 Bohrungen entlang eines Vortriebs, weiter "
+                         "in GroundTunnel und GroundML", "beispielvortrieb.json"),
     "berlin": ("Berlin V-67b-VE – echte Daten, georeferenziert (7 Bohrungen)", "berlin_v67b.json"),
     "talheim": ("Talheim – echte Daten ohne Koordinaten (Reihe)", "talheim.json"),
     "demo": ("Demo – synthetisch, 12 Bohrungen mit Linse", "demo_synthetisch.json"),
     "trasse": ("Trasse – synthetisch, 6 km, 51 Bohrungen", "trasse_synthetisch.json"),
     "pdf": ("Synthetisches Bohrprofil-PDF (ganzer Ablauf mit Extraktion)", "synthetisch_bohrprofil.pdf"),
 }
+# Hauptbeispiel der Ground Family (docs/21 §5.5): dasselbe Projekt in GroundModel, GroundTunnel und GroundML;
+# ?beispiel=<name> oeffnet es in jeder der drei Apps, der Familienschalter traegt es weiter
+HAUPTBEISPIEL = "beispielvortrieb"
 # Standort ohne Gutachten (docs/21 §4.7): je ein Ort, an dem die Dienste der Laender zeigen, was sie liefern (gegen
 # die echten Dienste geprueft, 250 m Umkreis): NRW mit Schichtdaten, Baden-Wuerttemberg oft ohne Petrographie, Berlin
 # nur Kopfdaten (Gelaende und Gebaeude ja, ein Schichtenmodell nein)
@@ -888,9 +893,10 @@ class Arbeitsplatz:
         return geoldg.paket(u, name, dateien, fehlt), f"{p.name or 'baugrundmodell'}_geoldg.zip", "application/zip"
 
     # ------------------------------------------------------------ Ground Family: Paket fuer GroundTunnel
-    def ground_paket(self, sig: str, ruecklink: str = "") -> tuple[dict[str, bytes], dict]:
+    def ground_paket(self, sig: str, ruecklink: str = "", jetzt=None) -> tuple[dict[str, bytes], dict]:
         """Paket ground-package/0.1 (geodaten.groundpackage): IFC, Pruefbericht und die Themen bohrungen, bohrprofile,
-        sondierungen in den Groessen des Data Dictionary. Rechnet das Modell, wenn es noch nicht da ist."""
+        sondierungen in den Groessen des Data Dictionary. Rechnet das Modell, wenn es noch nicht da ist. jetzt: Zeit
+        im Manifest (fuer das abgelegte Beispiel fest, sonst die Uhr)."""
         from server.api import VERSION                     # spaet: api importiert dieses Modul
         ifc = self.export(sig, "ifc")[0]                   # ValueError ohne Modell
         with self.sperre(sig):
@@ -917,7 +923,7 @@ class Arbeitsplatz:
                 sond.append({**z, "werte": s.get("werte") or [], "einheiten": s.get("einheiten") or {}})
             return groundpackage.bauen(m, projekt=p.name or "Baugrundmodell", geprueft=geprueft,
                                        station_absolut=station_absolut, sondierungen=sond, ifc=ifc, bericht=bericht,
-                                       version=VERSION, signatur=sig, ruecklink=ruecklink)
+                                       version=VERSION, signatur=sig, ruecklink=ruecklink, jetzt=jetzt)
 
     UEBERGABE_S = 3600                                     # so lange kann GroundTunnel das Paket abholen
     UEBERGABEN_MAX = 8
@@ -1329,4 +1335,28 @@ class Arbeitsplatz:
         pfad = pl.BEISPIELE / datei
         if pfad.suffix == ".pdf":
             return {"auftrag": self.extrahieren([(pfad.name, pfad.read_bytes())], ocr).id}
-        return {"projekt": self.anlegen([json.loads(pfad.read_text(encoding="utf-8"))])}
+        docs = [json.loads(pfad.read_text(encoding="utf-8"))]
+        neu = not (self.ordner(signatur(docs)) / "projekt.json").exists()
+        sig = self.anlegen(docs)
+        if neu:
+            self.beispiel_geprueft(sig)
+        return {"projekt": sig, **({"schritt": "modell"} if schluessel == HAUPTBEISPIEL and neu else {})}
+
+    def beispiel_geprueft(self, sig: str) -> list[str]:
+        """Ein Beispiel nennt seine geprueften Bohrungen (document.geprueft): sie werden beim Anlegen geprueft, wie
+        von Hand (Schritt Bohrungen); die anderen bleiben ungeprueft und gehen so markiert weiter (Ground Family)."""
+        with self.sperre(sig):
+            docs, _ = self.laden(sig)
+            codes = set(docs[0]["document"].get("geprueft") or [])
+            ops = [{"op": "bohrung_pruefen", "id": bid, "wert": True} for bid, _, b in pj.bohrungen(docs)
+                   if b["code"] in codes]
+        return self.aendern(sig, ops) if ops else []
+
+    @staticmethod
+    def beispiel_signatur(schluessel: str) -> str | None:
+        """Signatur des Projekts, das ein JSON-Beispiel anlegt (die Seite erkennt daran das Hauptbeispiel)."""
+        datei = BEISPIELE.get(schluessel, ("", ""))[1]
+        pfad = pl.BEISPIELE / datei
+        if not datei.endswith(".json") or not pfad.is_file():
+            return None
+        return signatur([json.loads(pfad.read_text(encoding="utf-8"))])
