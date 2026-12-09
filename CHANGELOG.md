@@ -10,6 +10,20 @@ the version is the app version shown in the footer (`server/api.py`, `VERSION`).
   `http://localhost:8700`), docs/21 §5.4, docs/22.
 - Package for GroundTunnel names the Data Dictionary `ground-dict@0.4` (GroundTunnel 0.7: the result tables are a full
   contract for GroundML; the Themen GroundModel writes are unchanged), docs/21 §5.4.
+- Ground Family handoff to GroundTunnel (D114, docs/21 §5.4, docs/22): family switch in the header and *Weiter in
+  GroundTunnel* in step *Modell* build `ground-package/0.1` (`services/geodaten/geodaten/groundpackage.py`,
+  `ground-package-0.1.schema.json`), serve it for one hour without password under `/paket/<token>/…`
+  (`POST /api/projekt/{sig}/uebergabe`, CORS, `GEO_AGENT_GROUNDTUNNEL`, default `http://localhost:8600`), or download
+  *Paket (ZIP)*; only verified/supported coordinates, heights, and read CPT units go as values;
+  `tests/test_groundpackage.py`.
+- Multi-panel CPT diagrams (docs/05 §5.4–5.5): `services/extractor/sondierungen.py` reads CPT diagrams with an inner
+  title frame (`innenrahmen`), splits one tick row across several panels (`mehrere_achsen_je_zeile`, τm/q_c/R_f),
+  assigns curves per panel (`cpt_kurve_je_feld`), handles `NHN-0,37m` (`nn_vor_wert`) and `DS 48A/19` heads, and flags
+  peaks beyond the panel instead of inventing values; stress case `s17` (`tests/test_sondierungen_extraktion.py`).
+- Export set and Fragments (`.frag`, docs/18 §8): `scripts/export_satz.py` writes IFC 4.3, `.frag`
+  (`apps/web/scripts/ifc_zu_frag.mjs`, `npm run frag`), reports and `vergleich.json` across `idw`, `tps`, and `implizit`
+  plus `LIESMICH.md`; viewer button *Als .frag speichern* exports `.frag` directly in the browser
+  (`apps/web/src/viewer/viewer.ts`); `tests/test_export_satz.py`.
 - Three more house rules as checks (from the rule audit, docs/31 §7): page text in the extraction only through the text layer (E3; dead helpers in `kennwerte.py` and `homogenbereiche_text.py` removed), `web-ifc` pinned to 0.0.77 with WASM and workers local (X9, X10), environment variables only `GEO_AGENT_*` and `PORT` (X27).
 - Extraction after round 8 (docs/15 §8.14, docs/16 E10, G9, G10, T16–T22): profiles whose line begins with the bottom
   depth (`0,20  Holozän, …`), `Bg`/`RKB` codes and the year in the code, a thin layer that breaks the column, the grid of
@@ -141,6 +155,9 @@ the version is the app version shown in the footer (`server/api.py`, `VERSION`).
   never *bindig*.
 
 ### Fixed
+- Einchecken (`POST /api/projekt/{sig}/einchecken`): checking in before a model is computed (or after a server restart)
+  keeps the input key so `seit_einchecken_geaendert` is not immediately `True` (`server/arbeitsplatz.py`,
+  `tests/test_server.py`).
 - Bodenkennwerte assignment (`op: "bodenkennwerte"`): a non-dict `zuordnung` payload now raises `ValueError` and
   returns HTTP 400 instead of 500 (`services/modeler/baugrundmodell/bodenkennwerte.py`,
   `tests/test_bodenkennwerte_app.py`).
