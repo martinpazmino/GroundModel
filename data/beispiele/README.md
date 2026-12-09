@@ -13,6 +13,7 @@ by us: third-party PDFs are **not** in the repo (source and `sha256` below).
 
 | File | What it is | What it shows |
 |---|---|---|
+| [`beispielvortrieb.json`](beispielvortrieb.json) | **Main example of the Ground Family**: 16 invented Bohrungen along a drive, written by GroundTunnel's `werkzeuge/beispiel_kette.py` (docs/21 §5.5) | The same drive in GroundModel, GroundTunnel and GroundML; `?beispiel=beispielvortrieb`; BK 7 stays unreviewed |
 | [`berlin_v67b.json`](berlin_v67b.json) | Extraction v4 (canonical JSON) of the geotechnischer Bericht B-Plan V-67b-VE, Berlin: Anlage 3 as raster, read with OCR | A **georeferenced** model (EPSG:25833) with 5 Bohrungen; 2 archive Bohrungen without coordinates stay out and are marked |
 | [`talheim.json`](talheim.json) | Extraction v4 of the report on the Sickerwasserleitung Talheim (vector logs) | A PDF **without coordinates**: Bohrungen in a row (own distances or dragged in the Längsschnitt), marked in the IFC and in the viewer |
 | [`demo_synthetisch.json`](demo_synthetisch.json) | Synthetic case `demo` from [`baugrundmodell.synthetisch`](../../services/modeler/baugrundmodell/synthetisch.py) | 12 Bohrungen, a Kies lens, Torf that pinches out, short Bohrungen |

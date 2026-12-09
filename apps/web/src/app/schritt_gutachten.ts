@@ -197,6 +197,22 @@ function zuletzt() {
     </section>`;
 }
 
+/** Das Hauptbeispiel der Ground Family: derselbe Vortrieb in GroundModel, GroundTunnel und GroundML (docs/21 §5.5). */
+function hauptbeispiel() {
+  const h = S.info?.hauptbeispiel;
+  if (!h) return nothing;
+  return html`
+    <section class="hauptbeispiel">
+      <div>
+        <h3>Beispielvortrieb der Ground Family</h3>
+        <p class="leise">16 Bohrungen entlang eines erfundenen Vortriebs: hier das Baugrundmodell, in GroundTunnel die
+          Ringe und die Daten der Maschine, in GroundML das daraus Gelernte – dasselbe Beispiel in allen drei Apps; der
+          Schalter oben wechselt mit ihm.</p>
+      </div>
+      <button class="primaer" ?disabled=${!!S.auftrag} @click=${() => beispiel(h.name)}>Beispiel öffnen</button>
+    </section>`;
+}
+
 function beispiele() {
   const a = S.auftrag;
   const liste = S.info?.beispiele ?? [];
@@ -233,6 +249,7 @@ export function schrittGutachten() {
         ${wegGutachten()}
         ${standortKarte()}
       </div>
+      ${hauptbeispiel()}
       ${zuletzt()}
       ${beispiele()}
       ${S.info ? html`<p class="leise klein impressum">GroundModel ${S.info.version} · Ground Family ·

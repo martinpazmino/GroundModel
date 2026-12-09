@@ -6,6 +6,7 @@ the version is the app version shown in the footer (`server/api.py`, `VERSION`).
 ## [Unreleased]
 
 ### Added
+- **Beispielvortrieb, the main example of the Ground Family** (D115, docs/21 §5.5): 16 invented Bohrungen along a drive, the same in GroundTunnel and GroundML; card *Beispiel öffnen* on the start page, `?beispiel=beispielvortrieb`, the family switch opens the same example in the other apps; `document.geprueft` marks the reviewed Bohrungen once; `scripts/beispiel_paket.py` writes its package for GroundTunnel.
 - Family switch in the header names **GroundML** (its page in the style of Orange, `GEO_AGENT_GROUNDML`, default
   `http://localhost:8700`), docs/21 §5.4, docs/22.
 - Package for GroundTunnel names the Data Dictionary `ground-dict@0.4` (GroundTunnel 0.7: the result tables are a full

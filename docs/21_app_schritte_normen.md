@@ -972,6 +972,23 @@ Only what is supported goes as a value (a false position is worse than a missing
 Tests: [`tests/test_groundpackage.py`](../tests/test_groundpackage.py) (handoff with token and CORS,
 schema, sha256, rows, Einheiten, cut Schichten, positions, heights and units).
 
+### 5.5 The Beispielvortrieb: one example for the whole family
+
+The **Beispielvortrieb** is the main example of the Ground Family (D115): 16 Bohrungen along an invented drive,
+the same in GroundModel, [GroundTunnel](https://github.com/martinpazmino/GroundTunnel) (its docs/08, which owns the
+invented truth) and [GroundML](https://github.com/martinpazmino/GroundML). Nothing comes from a project; only the
+kind of data is modelled on a real drive (Kernbohrungen at irregular spacing, two far off the axis, one not
+reviewed, Geschiebemergel, Schmelzwassersand and Beckenton with a Sandlinse that only shows up in the drive).
+
+- Here it is the first of the examples, `data/beispiele/beispielvortrieb.json` (written by GroundTunnel's
+  `werkzeuge/beispiel_kette.py`), with a card **Beispiel öffnen** on the start page. The JSON names the Bohrungen that
+  are reviewed (`document.geprueft`); opening it the first time marks them as if by hand (Schritt Bohrungen) and goes
+  to the *Modell* step.
+- `?beispiel=beispielvortrieb` opens it (that is what the family switch of GroundTunnel and GroundML sends while
+  their example is open); while it is the open project, the family switch here opens the same example there.
+- `python scripts/beispiel_paket.py --ziel <dir>` writes the package *Weiter in GroundTunnel* would hand over, with a
+  fixed time in the manifest; GroundTunnel keeps it as the input of its example.
+
 ## 6. IFC: the description on every Schicht
 
 | Pset | Where | Content |
