@@ -3,3 +3,5 @@
 *.wasm binary
 apps/web/dist/** linguist-generated=true -diff
 *.sh text eol=lf
+# Das Hauptbeispiel der Ground Family (D115) bleibt byte-gleich mit dem, was GroundTunnel schreibt
+data/beispiele/beispielvortrieb.json -text
