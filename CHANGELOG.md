@@ -6,6 +6,7 @@ the version is the app version shown in the footer (`server/api.py`, `VERSION`).
 ## [Unreleased]
 
 ### Added
+- Package for GroundTunnel names the Data Dictionary `ground-dict@0.6` (GroundTunnel: Thema `ereignisse` and new machine Größen, GT34/GT35; the Themen GroundModel writes are unchanged), docs/21 §5.4.
 - Package for GroundTunnel names the Data Dictionary `ground-dict@0.5` (GroundTunnel 0.9: the state signals `vortrieb_aktiv` / `ringbau_aktiv` in `tbm_sensoren`, GT28; the Themen GroundModel writes are unchanged), docs/21 §5.4.
 - **Beispielvortrieb, the main example of the Ground Family** (D115, docs/21 §5.5): 16 invented Bohrungen along a drive, the same in GroundTunnel and GroundML; card *Beispiel öffnen* on the start page, `?beispiel=beispielvortrieb`, the family switch opens the same example in the other apps; `document.geprueft` marks the reviewed Bohrungen once; `scripts/beispiel_paket.py` writes its package for GroundTunnel.
 - Family switch in the header names **GroundML** (its page in the style of Orange, `GEO_AGENT_GROUNDML`, default
