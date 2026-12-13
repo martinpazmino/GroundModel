@@ -27,7 +27,7 @@ import zipfile
 from datetime import datetime, timezone
 
 PAKET = "ground-package/0.1"
-WOERTERBUCH = "ground-dict@0.5"            # Groessen der Themen bohrungen, bohrprofile, sondierungen (GroundTunnel)
+WOERTERBUCH = "ground-dict@0.6"            # Groessen der Themen bohrungen, bohrprofile, sondierungen (GroundTunnel)
 VON, NACH = "ground-model", "ground-tunnel"
 MANIFEST = "ground-package.json"
 

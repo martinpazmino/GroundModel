@@ -947,7 +947,7 @@ takes on upload.
 
 | File | Content |
 |---|---|
-| `ground-package.json` | the manifest: `from` ground-model, `next` ground-tunnel, `dictionary` ground-dict@0.5 (the version GroundTunnel reads; below 1.0 major and minor must match), `crs` (or `null` without coordinates), `chainage_axis` laengsschnitt when Stations go, sha256 and rows per file; valid against the schema of the family (copy in `geodaten/ground-package-0.1.schema.json`) |
+| `ground-package.json` | the manifest: `from` ground-model, `next` ground-tunnel, `dictionary` ground-dict@0.6 (the version GroundTunnel reads; below 1.0 major and minor must match), `crs` (or `null` without coordinates), `chainage_axis` laengsschnitt when Stations go, sha256 and rows per file; valid against the schema of the family (copy in `geodaten/ground-package-0.1.schema.json`) |
 | `themen/bohrungen.csv` | per Bohrung and Sondierung: `bohrung_id`, `station`, `rechtswert`, `hochwert`, `gok_hoehe`, `endteufe`, `aufschlussart` |
 | `themen/bohrprofile.csv` | per Schicht: depths, the description (`schicht_bezeichnung`), the **Einheit of the model** (`homogenbereich`, which GroundTunnel compares with its Längsschnitt) and the Bodenart (`bodenklasse`, mapped by GroundTunnel's dictionary or marked) |
 | `themen/sondierungen.csv` | per value: depth, q_c and f_s in MPa, R_f in %, N10 |
