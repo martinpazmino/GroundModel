@@ -974,7 +974,7 @@ schema, sha256, rows, Einheiten, cut Schichten, positions, heights and units).
 
 ### 5.5 The Beispielvortrieb: one example for the whole family
 
-The **Beispielvortrieb** is the main example of the Ground Family (D115): 16 Bohrungen along an invented drive,
+The **Beispielvortrieb** is the main example of the Ground Family (D115): 17 Bohrungen along an invented drive (BK 17 added later in the Beckenton, so every soil class has three; GroundTunnel GT45),
 the same in GroundModel, [GroundTunnel](https://github.com/martinpazmino/GroundTunnel) (its docs/08, which owns the
 invented truth) and [GroundML](https://github.com/martinpazmino/GroundML). Nothing comes from a project; only the
 kind of data is modelled on a real drive (Kernbohrungen at irregular spacing, two far off the axis, one not

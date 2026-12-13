@@ -38,8 +38,8 @@ def client(tmp_path_factory):
 def test_hauptbeispiel_ist_das_erste_und_synthetisch():
     assert HAUPTBEISPIEL == "beispielvortrieb" and next(iter(BEISPIELE)) == HAUPTBEISPIEL
     d = json.loads(DATEI.read_text(encoding="utf-8"))
-    assert d["document"]["parser_version"] == "synthetisch" and len(d["boreholes"]) == 16
-    assert "BK 7" not in d["document"]["geprueft"] and len(d["document"]["geprueft"]) == 15
+    assert d["document"]["parser_version"] == "synthetisch" and len(d["boreholes"]) == 17
+    assert "BK 7" not in d["document"]["geprueft"] and len(d["document"]["geprueft"]) == 16
     assert all(b["crs_epsg"] == 25832 and b["coord_source"] == "synthetisch" for b in d["boreholes"])
 
 
@@ -50,7 +50,7 @@ def test_oeffnen_prueft_einmal_und_die_seite_kennt_es(client):
     r = client.post("/api/beispiel", json={"name": HAUPTBEISPIEL}).json()
     assert r == {"projekt": h["sig"], "schritt": "modell"}
     z = client.get(f"/api/projekt/{h['sig']}").json()
-    assert z["name"] == "Beispielvortrieb" and z["pruefstand"]["bohrungen"] == [15, 16]
+    assert z["name"] == "Beispielvortrieb" and z["pruefstand"]["bohrungen"] == [16, 17]
     # ein zweites Mal: dasselbe Projekt, nichts neu geprueft, der Schritt bleibt
     assert client.post("/api/beispiel", json={"name": HAUPTBEISPIEL}).json() == {"projekt": h["sig"]}
 
@@ -63,6 +63,6 @@ def test_paket_fuer_groundtunnel(tmp_path):
     with (tmp_path / "themen" / "bohrprofile.csv").open(encoding="utf-8") as f:
         einheiten = {z["homogenbereich"] for z in csv.DictReader(f)}
     assert (m["project"], m["created"]) == ("beispielvortrieb", "2026-12-09T12:00:00+00:00") and m["crs"] == "EPSG:25832"
-    assert u["bohrungen"] == 16 and u["geprueft"] == 15 and u["hinweise"] == []
+    assert u["bohrungen"] == 17 and u["geprueft"] == 16 and u["hinweise"] == []
     assert [k for k, v in herkunft["bohrungen"].items() if not v["geprueft"]] == ["BK 7"]
     assert {"Geschiebemergel", "Sand", "Baenderton"} <= einheiten
