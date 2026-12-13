@@ -6,6 +6,7 @@ the version is the app version shown in the footer (`server/api.py`, `VERSION`).
 ## [Unreleased]
 
 ### Added
+- Package for GroundTunnel names the Data Dictionary `ground-dict@0.8` (GroundTunnel: support pressure at the crown in the ring table, GT41; the Themen GroundModel writes are unchanged), docs/21 §5.4.
 - Package for GroundTunnel names the Data Dictionary `ground-dict@0.7` (GroundTunnel: downtime per ring in the ring table, GT40; the Themen GroundModel writes are unchanged), docs/21 §5.4.
 - Package for GroundTunnel names the Data Dictionary `ground-dict@0.6` (GroundTunnel: Thema `ereignisse` and new machine Größen, GT34/GT35; the Themen GroundModel writes are unchanged), docs/21 §5.4.
 - Package for GroundTunnel names the Data Dictionary `ground-dict@0.5` (GroundTunnel 0.9: the state signals `vortrieb_aktiv` / `ringbau_aktiv` in `tbm_sensoren`, GT28; the Themen GroundModel writes are unchanged), docs/21 §5.4.
