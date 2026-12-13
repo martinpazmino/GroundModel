@@ -72,7 +72,7 @@ def test_uebergabe_an_groundtunnel(client):
     manifest = json.loads(dateien[gp.MANIFEST])
     _schema_pruefen(manifest)
     assert manifest["from"] == "ground-model" and manifest["next"] == "ground-tunnel"
-    assert manifest["dictionary"] == "ground-dict@0.4" and manifest["crs"] == "EPSG:25832"
+    assert manifest["dictionary"] == "ground-dict@0.5" and manifest["crs"] == "EPSG:25832"
     for f in manifest["files"]:
         assert hashlib.sha256(dateien[f["path"]]).hexdigest() == f["sha256"], f["path"]
         if f["type"] == "Thema":
