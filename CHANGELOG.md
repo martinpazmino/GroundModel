@@ -6,6 +6,7 @@ the version is the app version shown in the footer (`server/api.py`, `VERSION`).
 ## [Unreleased]
 
 ### Added
+- Package for GroundTunnel names the Data Dictionary `ground-dict@0.10` (GroundTunnel: event coverage per ring in the ring table and the report period of the events, GT46; the Themen GroundModel writes are unchanged), docs/21 §5.4.
 - Beispielvortrieb with 17 Bohrungen (BK 17 in the Beckenton, BK 3 moved out of a layer boundary): every analysis of GroundML is possible with it (GroundTunnel GT45), docs/21 §5.5.
 - Package for GroundTunnel names the Data Dictionary `ground-dict@0.9` (GroundTunnel: downtime from the machine Advance Reports in the ring table, GT42; the Themen GroundModel writes are unchanged), docs/21 §5.4.
 - Package for GroundTunnel names the Data Dictionary `ground-dict@0.8` (GroundTunnel: support pressure at the crown in the ring table, GT41; the Themen GroundModel writes are unchanged), docs/21 §5.4.
