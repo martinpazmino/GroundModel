@@ -20,7 +20,8 @@
    "BK 13",
    "BK 14",
    "BK 15",
-   "BK 16"
+   "BK 16",
+   "BK 17"
   ]
  },
  "boreholes": [
@@ -187,10 +188,10 @@
   {
    "code": "BK 3",
    "kind": "Bohrung",
-   "gok_nhn": 23.94,
+   "gok_nhn": 23.4,
    "end_depth": 32.0,
-   "x": 548469.18,
-   "y": 5871493.72,
+   "x": 548520.86,
+   "y": 5871512.53,
    "crs_epsg": 25832,
    "coord_source": "synthetisch",
    "layers": [
@@ -213,7 +214,7 @@
     },
     {
      "top_depth": 2.0,
-     "bottom_depth": 23.28,
+     "bottom_depth": 14.9,
      "description_raw": "Geschiebemergel: Schluff, sandig, schwach kiesig, steif bis halbfest",
      "soil_class": "Geschiebemergel",
      "hatch_class": null,
@@ -229,7 +230,7 @@
      ]
     },
     {
-     "top_depth": 23.28,
+     "top_depth": 14.9,
      "bottom_depth": 32.0,
      "description_raw": "Schmelzwassersand: Fein- bis Mittelsand, schwach schluffig, mitteldicht",
      "soil_class": "Sand",
@@ -1358,6 +1359,103 @@
      "bottom_depth": 32.0,
      "description_raw": "Schmelzwassersand: Fein- bis Mittelsand, schwach schluffig, mitteldicht",
      "soil_class": "Sand",
+     "hatch_class": null,
+     "confidence": 1.0,
+     "label_confirmed": true,
+     "issues": [],
+     "provenance": [
+      {
+       "page": 0,
+       "method": "synthetisch",
+       "bbox": null
+      }
+     ]
+    }
+   ],
+   "groundwater": [],
+   "groundwater_status": null,
+   "checks": {
+    "label_support": 1.0,
+    "scale": null,
+    "mode": "synthetisch",
+    "schichtenverzeichnis": null,
+    "duplicates": []
+   },
+   "issues": [],
+   "provenance": [
+    {
+     "page": 0,
+     "method": "synthetisch",
+     "bbox": null
+    }
+   ]
+  },
+  {
+   "code": "BK 17",
+   "kind": "Bohrung",
+   "gok_nhn": 23.64,
+   "end_depth": 32.0,
+   "x": 548803.59,
+   "y": 5871628.31,
+   "crs_epsg": 25832,
+   "coord_source": "synthetisch",
+   "layers": [
+    {
+     "top_depth": 0.0,
+     "bottom_depth": 2.0,
+     "description_raw": "Auffüllung: Sand, schluffig, mit Ziegelresten, locker",
+     "soil_class": "Auffuellung",
+     "hatch_class": null,
+     "confidence": 1.0,
+     "label_confirmed": true,
+     "issues": [],
+     "provenance": [
+      {
+       "page": 0,
+       "method": "synthetisch",
+       "bbox": null
+      }
+     ]
+    },
+    {
+     "top_depth": 2.0,
+     "bottom_depth": 15.25,
+     "description_raw": "Geschiebemergel: Schluff, sandig, schwach kiesig, steif bis halbfest",
+     "soil_class": "Geschiebemergel",
+     "hatch_class": null,
+     "confidence": 1.0,
+     "label_confirmed": true,
+     "issues": [],
+     "provenance": [
+      {
+       "page": 0,
+       "method": "synthetisch",
+       "bbox": null
+      }
+     ]
+    },
+    {
+     "top_depth": 15.25,
+     "bottom_depth": 23.44,
+     "description_raw": "Schmelzwassersand: Fein- bis Mittelsand, schwach schluffig, mitteldicht",
+     "soil_class": "Sand",
+     "hatch_class": null,
+     "confidence": 1.0,
+     "label_confirmed": true,
+     "issues": [],
+     "provenance": [
+      {
+       "page": 0,
+       "method": "synthetisch",
+       "bbox": null
+      }
+     ]
+    },
+    {
+     "top_depth": 23.44,
+     "bottom_depth": 32.0,
+     "description_raw": "Beckenton (Bänderton): Ton und Schluff in Wechsellagerung, steif",
+     "soil_class": "Baenderton",
      "hatch_class": null,
      "confidence": 1.0,
      "label_confirmed": true,
