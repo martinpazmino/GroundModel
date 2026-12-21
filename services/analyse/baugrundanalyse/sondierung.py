@@ -344,7 +344,7 @@ def kreuzprobe_sondierungen(m, sondierungen: list[dict], methoden: tuple[str, ..
     N-1 Bohrungen zugeordnet. Bei bekannter synthetischer Wahrheit wird zusaetzlich gezaehlt, wie viele
     uebernommene Stuetzpunkte an der falschen Einheit landen (`falsche_grenzen`).
     """
-    basis_kp = kreuzprobe(m, methoden=methoden)
+    basis_kp = kreuzprobe(m, methoden=methoden, vergleich=())
     nb = len(m.bohrungen)
     xy = m.punkte[:nb]
 

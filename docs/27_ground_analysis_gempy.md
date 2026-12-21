@@ -569,6 +569,40 @@ Sondierungen with reviewed curves, a clear contrast in penetration resistance on
 and the leave-one-out Kreuzprobe confirms a reduction in error. Tests: `services/analyse/tests/test_sondierung.py`,
 `services/modeler/tests/test_modell.py::test_sondierungen_stuetzpunkte_standard_aus_und_exakte_bohrkontakte`.
 
+### 6.9 Comparison with the planner's interpolation, errors by distance (D116, 2026-12-21)
+
+**Question** (thesis midterm, 2026-12-16): a static calculation or a drawn section usually joins the layer boundaries
+of two Bohrungen with a straight line. How well does that usual assumption predict a Bohrung it has not seen, next to
+IDW, spline and GemPy? And does the error grow with the distance between Bohrungen, differently per Einheit?
+
+**Built:** the Kreuzprobe runs the same leave-one-out with two comparison interpolators
+([`linear`](../services/analyse/baugrundanalyse/linear.py)), reported under `vergleich` and never counted for the best
+method (the modeller does not offer them):
+
+| Key | Rule |
+|---|---|
+| `linear` | Bohrungen on a line (a drive): linear along the main direction, horizontal beyond the outermost Bohrung; otherwise piecewise linear on the Delaunay triangulation, the nearest Bohrung outside the hull |
+| `naechste` | the boundary of the nearest Bohrung (Voronoi) |
+
+Every method, the comparison included, gets `nach_abstand`: the error of the exact boundaries per band of the distance
+to the nearest other Bohrung with that boundary (0–10, 10–25, 25–50, 50–100, 100–200, > 200 m), overall and per
+Einheit. The distance between Bohrungen is the uncertainty the planners live with; the bands show whether some
+Einheiten are more homogeneous than others.
+
+**Measured on the synthetic cases** (mean absolute error of the boundaries, m):
+
+| Case | IDW | spline | linear | nearest |
+|---|---|---|---|---|
+| geneigt (tilted planes) | 0.66 | 0.00 | 0.33 | 0.67 |
+| auskeilen | 0.69 | 0.22 | 0.48 | 0.72 |
+| linse | 0.42 | 0.15 | 0.30 | 0.48 |
+| demo | 0.51 | 0.24 | 0.39 | 0.55 |
+| trasse (51 Bohrungen) | 0.38 | 0.08 | 0.34 | 0.45 |
+
+On tilted planes linear is exact inside the hull; only the corner Bohrungen, extrapolated horizontally, miss. Linear
+sits between IDW and the spline everywhere. Synthetic only; on a project the static calculation itself is the
+reference to compare (documents from W&F to come).
+
 ## 7. Risks
 
 | Risk | Answer |
