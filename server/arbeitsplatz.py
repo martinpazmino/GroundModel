@@ -1206,6 +1206,8 @@ class Arbeitsplatz:
 
     def sgd_uebernehmen(self, sig: str, auswahl: list[dict], holer=None) -> str:
         """Gewaehlte Bohrungen (BoreholeML mit Schichtdaten) als weiteres Dokument ins Projekt; Herkunft markiert."""
+        with self.sperre(sig):
+            self.laden(sig)                              # unbekanntes Projekt: KeyError (404), bevor ein Dienst gefragt wird
         je_dienst: dict[str, list[str]] = {}
         for a in auswahl:
             je_dienst.setdefault(str(a.get("dienst")), []).append(str(a.get("id")))

@@ -169,6 +169,8 @@ the version is the app version shown in the footer (`server/api.py`, `VERSION`).
   never *bindig*.
 
 ### Fixed
+- Bohrungen der Länder (`POST /api/projekt/{sig}/sgd/uebernehmen`): an unknown project returns HTTP 404 before any
+  service is asked, instead of 502 when the service is down (`server/arbeitsplatz.py`, `tests/test_bohrdaten_app.py`).
 - Einchecken (`POST /api/projekt/{sig}/einchecken`): checking in before a model is computed (or after a server restart)
   keeps the input key so `seit_einchecken_geaendert` is not immediately `True` (`server/arbeitsplatz.py`,
   `tests/test_server.py`).
