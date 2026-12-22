@@ -6,6 +6,12 @@ the version is the app version shown in the footer (`server/api.py`, `VERSION`).
 ## [Unreleased]
 
 ### Added
+- Kreuzprobe compares with the planner's interpolation (D116, docs/27 §6.9): `vergleich` with `linear` (straight lines
+  between Bohrungen, horizontal beyond the outermost) and `naechste` (nearest Bohrung), not counted for the best method;
+  every method reports the error by distance band to the nearest Bohrung, overall and per Einheit (`nach_abstand`).
+- Package for GroundTunnel names the Data Dictionary `ground-dict@0.11` (GroundTunnel GT47: offset study column,
+  interpolation without the Bohrung and support pressure holding in the result tables; the Themen GroundModel writes
+  are unchanged), docs/21 §5.4.
 - Package for GroundTunnel names the Data Dictionary `ground-dict@0.10` (GroundTunnel: event coverage per ring in the ring table and the report period of the events, GT46; the Themen GroundModel writes are unchanged), docs/21 §5.4.
 - Beispielvortrieb with 17 Bohrungen (BK 17 in the Beckenton, BK 3 moved out of a layer boundary): every analysis of GroundML is possible with it (GroundTunnel GT45), docs/21 §5.5.
 - Package for GroundTunnel names the Data Dictionary `ground-dict@0.9` (GroundTunnel: downtime from the machine Advance Reports in the ring table, GT42; the Themen GroundModel writes are unchanged), docs/21 §5.4.
