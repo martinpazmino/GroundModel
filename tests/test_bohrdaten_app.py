@@ -105,3 +105,55 @@ def test_gegenprobe_und_uebernahme_mit_zonenkennung(client):
     assert z["viewer"]["ursprung"][0] == 32_368_100.0                                   # kein Sprung um 32 000 km
     m = client.post(f"/api/projekt/{sig}/modell").json()
     assert not m["fehler"] and "NW-2" in {x["code"] for x in m["bericht"]["bohrungen"]}
+
+
+def test_sgd_fehlerfaelle_und_abfrage_verwerfen(client, monkeypatch):
+    """lage-laender: Fehlerfaelle (404, 400, 422, 502, Dienstfehler in Abfrage) und DELETE /sgd nach Uebernahme."""
+    assert client.post("/api/projekt/000000000000/sgd/abfrage", json={}).status_code == 404
+    assert client.delete("/api/projekt/000000000000/sgd").status_code == 404
+
+    sig = client.app.state.arbeitsplatz.anlegen([MARL])
+    assert client.post(f"/api/projekt/{sig}/sgd/uebernehmen", json={}).status_code == 422
+    assert client.post(f"/api/projekt/{sig}/sgd/uebernehmen", json={"auswahl": []}).status_code == 400
+    leer = client.post(f"/api/projekt/{sig}/sgd/uebernehmen", json={"auswahl": [{"dienst": "NW", "id": ""}]})
+    assert leer.status_code == 400 and "keine Bohrung gewählt" in leer.json()["detail"]
+    unbekannt = client.post(f"/api/projekt/{sig}/sgd/uebernehmen",
+                            json={"auswahl": [{"dienst": "GIBTSNICHT", "id": "1"}]})
+    assert unbekannt.status_code == 400 and "unbekannter Dienst" in unbekannt.json()["detail"]
+
+    def kaputt(url, zeit):
+        raise bd.DienstFehler("Zeitüberschreitung (Attrappe)")
+
+    monkeypatch.setattr(bd, "_holen", kaputt)
+    s_err = client.post(f"/api/projekt/{sig}/sgd/abfrage", json={"radius": 250}).json()["sgd"]
+    assert s_err["treffer"] == [] and s_err["fehler"][0]["dienst"] == "NW"
+    assert "Zeitüberschreitung" in s_err["fehler"][0]["fehler"]
+    u_err = client.post(f"/api/projekt/{sig}/sgd/uebernehmen", json={"auswahl": [{"dienst": "NW", "id": "DABO_1"}]})
+    assert u_err.status_code == 502 and "Dienst des Landes" in u_err.json()["detail"]
+
+    # Nach Uebernahme verwirft DELETE /sgd nur die Abfrageliste; uebernommene Bohrung bleibt dauerhaft erhalten
+    monkeypatch.setattr(bd, "_holen", attrappe())
+    assert client.post(f"/api/projekt/{sig}/sgd/abfrage", json={"radius": 5}).json()["sgd"]["radius"] == 10.0
+    client.post(f"/api/projekt/{sig}/sgd/abfrage", json={"radius": 250})
+    client.post(f"/api/projekt/{sig}/sgd/uebernehmen", json={"auswahl": [{"dienst": "NW", "id": "DABO_1"}]})
+    z = client.delete(f"/api/projekt/{sig}/sgd").json()
+    assert z["sgd"] is None and "NW-1" in {b["code"] for b in z["bohrungen"]}
+    client.app.state.arbeitsplatz._projekte.clear()
+    z_neu = client.get(f"/api/projekt/{sig}").json()
+    assert z_neu["sgd"] is None and "NW-1" in {b["code"] for b in z_neu["bohrungen"]}
+
+
+@pytest.mark.xfail(
+    strict=True,
+    reason="server/arbeitsplatz.py:1206 ruft bohrdaten.holen vor self.laden(sig): unbekanntes Projekt fragt erst den Dienst und liefert bei DienstFehler 502 statt 404",
+)
+def test_sgd_uebernehmen_unbekanntes_projekt_vor_dienstanfrage(client, monkeypatch):
+    aufrufe: list[str] = []
+
+    def kaputt(url, zeit):
+        aufrufe.append(url)
+        raise bd.DienstFehler("nicht erreichbar (Attrappe)")
+
+    monkeypatch.setattr(bd, "_holen", kaputt)
+    r = client.post("/api/projekt/000000000000/sgd/uebernehmen", json={"auswahl": [{"dienst": "NW", "id": "DABO_1"}]})
+    assert r.status_code == 404 and aufrufe == []
