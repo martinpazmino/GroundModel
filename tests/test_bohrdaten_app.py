@@ -143,11 +143,8 @@ def test_sgd_fehlerfaelle_und_abfrage_verwerfen(client, monkeypatch):
     assert z_neu["sgd"] is None and "NW-1" in {b["code"] for b in z_neu["bohrungen"]}
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="server/arbeitsplatz.py:1206 ruft bohrdaten.holen vor self.laden(sig): unbekanntes Projekt fragt erst den Dienst und liefert bei DienstFehler 502 statt 404",
-)
 def test_sgd_uebernehmen_unbekanntes_projekt_vor_dienstanfrage(client, monkeypatch):
+    """Ein unbekanntes Projekt ist 404, ohne dass der Dienst des Landes gefragt wird (auch wenn er ausfaellt)."""
     aufrufe: list[str] = []
 
     def kaputt(url, zeit):
