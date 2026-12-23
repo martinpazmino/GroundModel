@@ -32,7 +32,7 @@ PDF ──► extraction ──► tables (Bohrungen · Schichten · Lage & Unte
                           └── every change ◄────┘   Prüfstand ──► Einchecken ──► IFC with Pruefstand
 ```
 
-![Synthetic 6 km Trasse in the viewer: Einheit selected in W&F green, properties, real coordinates](img/20_visor_trasse_6km.jpg)
+![Synthetic 6 km Trasse in the viewer: Einheit selected in the house green, properties, real coordinates](img/20_visor_trasse_6km.jpg)
 
 ## 1. Viewer controls (like TwinBimM)
 
@@ -42,7 +42,7 @@ Baugrundmodell was replicated, with the same library (`@thatopen/ui` 3.4, `@that
 
 | TwinBimM | Here | Note |
 |---|---|---|
-| Dark BUI theme with W&F colours (`--wf-blue`, `--wf-green`) | same | `html.bim-ui-dark`, background `#1a1d23` |
+| Dark BUI theme with house colours (`--haus-blue`, `--haus-green`) | same | `html.bim-ui-dark`, background `#1a1d23` |
 | `PostproductionRenderer` (COLOR_SHADOWS, AO, edges `#494b50`) | same | **no shadows while moving**, full image when it stops (§2) |
 | `bim-view-cube` at the top right | same, faces OBEN/UNTEN/SÜD/NORD/OST/WEST | frames **the whole scene**, not the origin |
 | Bottom bar *Sichtbarkeit*: Alle anzeigen, Transparenz | same (transparency keeps the colours of the Einheiten) | |

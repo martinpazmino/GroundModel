@@ -601,7 +601,7 @@ Einheiten are more homogeneous than others.
 
 On tilted planes linear is exact inside the hull; only the corner Bohrungen, extrapolated horizontally, miss. Linear
 sits between IDW and the spline everywhere. Synthetic only; on a project the static calculation itself is the
-reference to compare (documents from W&F to come).
+reference to compare (reference documents to come).
 
 ## 7. Risks
 

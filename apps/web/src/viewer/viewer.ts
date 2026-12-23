@@ -1,4 +1,4 @@
-// Baugrundmodell-Viewer auf That Open Engine 3.6. Bedienung wie im TwinBimM-Viewer (BUI im W&F-Design,
+// Baugrundmodell-Viewer auf That Open Engine 3.6. Bedienung wie im TwinBimM-Viewer (BUI im dunklen Hausdesign,
 // ViewCube, Postproduktion, Highlighter/Hider, kompakte Werkzeugleiste unten, Zahnrad, Koordinatenanzeige),
 // Kamera fuer Trassen ueber 5 km (kamera.ts) und Lage-Editor mit PDF-Unterlage (lage.ts).
 // Ein Viewer je Seite: viewerStarten() baut ihn in ein Element; die Schritt-App (src/app) steuert ihn ueber die
@@ -23,7 +23,7 @@ import { ereignis, empfaengerSetzen, mitApp, projektSetzen, protokoll, type Args
 // Geotechnik-Klassen und Gelaende: der IfcImporter verwirft sie sonst (Architektur 8.2)
 const GEOTECHNIK = [WEBIFC.IFCBOREHOLE, WEBIFC.IFCGEOMODEL, WEBIFC.IFCGEOSLICE, WEBIFC.IFCGEOTECHNICALSTRATUM,
                     WEBIFC.IFCGEOGRAPHICELEMENT];
-const GRUEN = "#a2c513";                              // W&F-Gruen (Auswahl), wie TwinBimM
+const GRUEN = "#a2c513";                              // Hausgruen (Auswahl), wie TwinBimM
 const FAKTOREN = [1, 2, 5, 10, 20];
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 

@@ -1,9 +1,9 @@
-/* Baugrundmodell-Viewer: dunkles BUI-Design mit W&F-Farben wie im TwinBimM-Viewer. */
+/* Baugrundmodell-Viewer: dunkles BUI-Design mit Hausfarben wie im TwinBimM-Viewer. */
 :root {
-  --wf-blue: #003f77;
-  --wf-green: #a2c513;
-  --wf-warmgray: #b1aa9f;
-  --wf-lightblue: #d7dfe4;
+  --haus-blue: #003f77;
+  --haus-green: #a2c513;
+  --haus-warmgray: #b1aa9f;
+  --haus-lightblue: #d7dfe4;
   --warn: #f0a33a;
   --raus: #8a8f98;
 
@@ -25,10 +25,10 @@ html.bim-ui-dark {
   --bim-ui_bg-contrast-60: var(--bim-ui_gray-6);
   --bim-ui_bg-contrast-80: var(--bim-ui_gray-8);
   --bim-ui_bg-contrast-100: var(--bim-ui_gray-10);
-  --bim-ui_main-base: var(--wf-blue);
-  --bim-ui_accent-base: var(--wf-green);
+  --bim-ui_main-base: var(--haus-blue);
+  --bim-ui_accent-base: var(--haus-green);
   --bim-ui_main-contrast: #ffffff;
-  --bim-ui_accent-contrast: var(--wf-blue);
+  --bim-ui_accent-contrast: var(--haus-blue);
 }
 
 * { margin: 0; box-sizing: border-box; }
@@ -105,7 +105,7 @@ bim-toolbar.kompakt bim-button { min-width: 1.85rem; min-height: 1.85rem; }
 bim-toolbar.kompakt .faktor { position: relative; }
 .faktor-text {
   position: absolute; right: 0.05rem; bottom: -0.05rem; font-size: 0.55rem; font-weight: 700;
-  color: var(--wf-green); pointer-events: none;
+  color: var(--haus-green); pointer-events: none;
 }
 .einfaerben { display: flex; gap: 0.5rem; align-items: center; width: 11rem; padding: 0.25rem; }
 .einfaerben input[type="color"] { width: 2.5rem; height: 2rem; border: none; background: none; }
@@ -130,7 +130,7 @@ bim-toolbar.kompakt .faktor { position: relative; }
 }
 .kreisel {
   width: 2.2rem; height: 2.2rem; border-radius: 50%;
-  border: 3px solid var(--bim-ui_bg-contrast-40); border-top-color: var(--wf-green);
+  border: 3px solid var(--bim-ui_bg-contrast-40); border-top-color: var(--haus-green);
   animation: drehen 0.9s linear infinite;
 }
 @keyframes drehen { to { transform: rotate(360deg); } }
@@ -160,14 +160,14 @@ bim-toolbar.kompakt .faktor { position: relative; }
   display: flex; align-items: center; gap: 0.5rem; padding: 0.55rem 0.75rem;
   border-bottom: 1px solid var(--bim-ui_bg-contrast-40);
 }
-#eigenschaften h2 { flex: 1; font-size: 0.95rem; color: var(--wf-green); }
+#eigenschaften h2 { flex: 1; font-size: 0.95rem; color: var(--haus-green); }
 #eigenschaften header button {
   background: none; border: none; color: var(--bim-ui_bg-contrast-100); font-size: 1.3rem; cursor: pointer;
 }
 #auswahl-knoepfe { display: flex; gap: 0.4rem; padding: 0.4rem 0.75rem 0; flex-wrap: wrap; }
 #auswahl-knoepfe:empty { display: none; }
 #auswahl-inhalt { overflow: auto; padding: 0.5rem 0.75rem 0.75rem; font-size: 0.8rem; }
-#auswahl-inhalt h3 { font-size: 0.8rem; margin: 0.8rem 0 0.25rem; color: var(--wf-green); }
+#auswahl-inhalt h3 { font-size: 0.8rem; margin: 0.8rem 0 0.25rem; color: var(--haus-green); }
 #auswahl-inhalt table { width: 100%; border-collapse: collapse; }
 #auswahl-inhalt td { padding: 0.2rem 0.3rem; border-bottom: 1px solid var(--bim-ui_bg-contrast-20); vertical-align: top; }
 #auswahl-inhalt td:first-child { color: var(--bim-ui_bg-contrast-80); width: 42%; }
@@ -182,15 +182,15 @@ bim-toolbar.kompakt .faktor { position: relative; }
   padding: 0.28rem 0.4rem; border-radius: 3px; cursor: pointer;
 }
 .liste li:hover { background: var(--bim-ui_bg-contrast-20); }
-.liste li.aktiv { background: var(--wf-blue); }
+.liste li.aktiv { background: var(--haus-blue); }
 .liste li.aus { opacity: 0.45; }
 .liste .farbe { width: 0.9rem; height: 0.9rem; border-radius: 2px; border: 1px solid rgba(255, 255, 255, 0.2); }
 .liste .wert { color: var(--bim-ui_bg-contrast-80); font-variant-numeric: tabular-nums; }
 .liste .nur { background: none; border: none; color: var(--bim-ui_bg-contrast-80); cursor: pointer; font-size: 0.95rem; }
-.liste .nur[aria-pressed="true"] { color: var(--wf-green); }
+.liste .nur[aria-pressed="true"] { color: var(--haus-green); }
 .bohrliste li { grid-template-columns: 1.2rem 1fr auto; }
 .zustand { text-align: center; font-weight: 700; }
-.zustand.ok { color: var(--wf-green); }
+.zustand.ok { color: var(--haus-green); }
 .zustand.warn { color: var(--warn); }
 .zustand.raus { color: var(--raus); }
 .datei { display: block; cursor: pointer; }
@@ -199,7 +199,7 @@ bim-toolbar.kompakt .faktor { position: relative; }
   display: block; padding: 0.45rem; text-align: center; border-radius: 4px; font-size: 0.82rem;
   border: 1px dashed var(--bim-ui_bg-contrast-40);
 }
-.viewer-rahmen.ziehen #viewer { outline: 3px dashed var(--wf-green); outline-offset: -6px; }
+.viewer-rahmen.ziehen #viewer { outline: 3px dashed var(--haus-green); outline-offset: -6px; }
 
 /* ---------------------------------------------------------------- Bohrungsmarken und Lage-Editor */
 .marken { position: absolute; inset: 0; pointer-events: none; z-index: 30; overflow: hidden; }
@@ -221,14 +221,14 @@ bim-toolbar.kompakt .faktor { position: relative; }
   border: 1px solid rgba(255, 255, 255, 0.15);
 }
 .nadel.ohne-text span { display: none; }
-.nadel.geprueft i { background: var(--wf-green); }
+.nadel.geprueft i { background: var(--haus-green); }
 .nadel.offen i { background: var(--warn); }
 .nadel.raus i { background: var(--raus); border-style: dashed; }
 .nadel.fremd i { border-radius: 2px; transform: rotate(45deg); }   /* Bohrung eines Landes: Raute statt Kreis */
 .nadel.fremd span { font-style: italic; }
 .nadel.raus span { color: #c5c8ce; font-style: italic; }
-.nadel.gewaehlt i { box-shadow: 0 0 0 3px var(--wf-green); }
-.nadel.gewaehlt span { border-color: var(--wf-green); }
+.nadel.gewaehlt i { box-shadow: 0 0 0 3px var(--haus-green); }
+.nadel.gewaehlt span { border-color: var(--haus-green); }
 body.lage-aktiv .nadel { cursor: move; margin: -0.525rem 0 0 -0.525rem; }
 body.lage-aktiv .nadel i { width: 1.05rem; height: 1.05rem; }
 body.zieht, body.zieht * { cursor: grabbing !important; }
@@ -248,14 +248,14 @@ body.waehlt .nadel, body.waehlt .punktmarke { pointer-events: none; }   /* Bildp
   padding: 0.05rem 0.35rem; border-radius: 3px; background: rgba(26, 29, 35, 0.82); color: #ffd23f;
   border: 1px dashed rgba(255, 210, 63, 0.6);
 }
-.punktmarke.gewaehlt i { box-shadow: 0 0 0 3px var(--wf-green); }
+.punktmarke.gewaehlt i { box-shadow: 0 0 0 3px var(--haus-green); }
 /* Sondierung (Issue #27): Dreieck mit Spitze nach unten, nur Anzeige */
 .sondmarke { position: absolute; left: 0; top: 0; pointer-events: none; display: flex; align-items: center; gap: 3px; }
 .sondmarke i { width: 0; height: 0; border-left: 6px solid transparent; border-right: 6px solid transparent;
   border-top: 10px solid #8a5a00; margin: -10px 0 0 -6px; }
-.sondmarke.geprueft i { border-top-color: var(--wf-green); }
+.sondmarke.geprueft i { border-top-color: var(--haus-green); }
 .sondmarke span { font-size: 11px; background: rgba(255,255,255,.85); padding: 0 3px; border-radius: 3px; color: #5a3b00; }
-.punktmarke.gewaehlt span { border: 1px solid var(--wf-green); }
+.punktmarke.gewaehlt span { border: 1px solid var(--haus-green); }
 
 .passpunkt {
   position: absolute; left: 0; top: 0; z-index: 31; pointer-events: none;
@@ -264,12 +264,12 @@ body.waehlt .nadel, body.waehlt .punktmarke { pointer-events: none; }   /* Bildp
   background: rgba(255, 255, 255, 0.9);
 }
 .passpunkt.hoehe { border-color: #3db8ff; color: #1b6fa1; }
-.passpunkt.bezug { border-color: var(--wf-green); color: #4d6400; border-radius: 2px; }
+.passpunkt.bezug { border-color: var(--haus-green); color: #4d6400; border-radius: 2px; }
 
 /* Mehrzeilige Texte als <p>: bim-label kuerzt auf eine Zeile */
 .text { font-size: 0.8rem; line-height: 1.35; color: var(--bim-ui_bg-contrast-100); }
 .text.leise { color: var(--bim-ui_bg-contrast-80); }
-.text.ok { color: var(--wf-green); }
+.text.ok { color: var(--haus-green); }
 .text.warn { color: var(--warn); }
 
 @media (max-width: 760px) {
