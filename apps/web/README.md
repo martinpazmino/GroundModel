@@ -19,7 +19,7 @@ Vite + TypeScript + lit + `@thatopen/components` / `components-front` 3.6 + `@th
 
 The viewer has:
 
-- The **TwinBimM controls** (dark W&F theme, ViewCube, gear with an explanation of every setting,
+- The **TwinBimM controls** (dark house theme, ViewCube, gear with an explanation of every setting,
   coordinates, postproduction).
 - A **compact toolbar** with icons only.
 - A camera for **models of more than 5 km**.
