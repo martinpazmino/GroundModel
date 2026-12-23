@@ -45,6 +45,14 @@ class Abschnitt:
     schichten: list[int]
 
 
+HOEHE_RELATIV = "relativ (GOK unbekannt, 0 m gesetzt)"      # Bohrung.hoehe ohne GOK im Gutachten
+
+
+def ist_relativ(hoehe: str | None) -> bool:
+    """Ist die Ansatzhoehe nur gesetzt (0 m) statt bekannt? Die eine Stelle, die den Text der Herkunft liest."""
+    return str(hoehe or "").startswith("relativ")
+
+
 @dataclass
 class Bohrung:
     code: str
@@ -60,6 +68,10 @@ class Bohrung:
     herkunft: str = "Gutachten"        # Gutachten, SGD (Datenbank eines Landes) oder BoreholeML (Datei)
     abschnitt: int | None = None       # Trasse: Abschnitt entlang der Hauptrichtung (korrelieren_abschnittsweise)
     trasse: dict | None = None         # Achse und Grenzen der Abschnitte (fuer die Netzknoten, flaechen.schichtmodell)
+
+    @property
+    def hoehe_relativ(self) -> bool:
+        return ist_relativ(self.hoehe)
 
     @property
     def ende(self) -> float:
@@ -183,7 +195,7 @@ def _vorbereiten(b: dict, dokument: str) -> Bohrung:
             abschnitte.append(Abschnitt(klasse, gok - oben, gok - unten, list(idx)))
     lage = b.get("coord_source") or ("georeferenziert" if b.get("crs_epsg") else "lokal")
     hoehe = {"manuell": "manuell (m NHN)", "DGM": "aus dem DGM (m NHN)",
-             "relativ": "relativ (GOK unbekannt, 0 m gesetzt)"}.get(
+             "relativ": HOEHE_RELATIV}.get(
         b.get("gok_source") or "", "m NHN")
     schichten = [{"von": float(ly["top_depth"]), "bis": float(ly["bottom_depth"]), "bodenart": ly.get("soil_class"),
                   "beschreibung": ly.get("description_raw") or ""} for ly in b["layers"]]

@@ -10,6 +10,8 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
+from geodaten import utm
+
 if TYPE_CHECKING:
     from ui.projekt import Projekt
 
@@ -143,14 +145,23 @@ def viewer(docs: list[dict], p: Projekt) -> list[dict]:
             for z in zeilen(docs, p) if not z["entfernt"]]
 
 
-def fuer_ifc(docs: list[dict], p: Projekt) -> tuple[list[dict], list[dict]]:
+def fuer_ifc(docs: list[dict], p: Projekt, epsg: int | None = None) -> tuple[list[dict], list[dict]]:
     """Sondierungen fuer das IFC (baugrundmodell.modell.ifc_schreiben, Teil 3): im Projekt, mit Lage, GOK und Endtiefe.
-    Rueckgabe (drin, draussen); draussen nennt den Grund (ohne Lage / ohne GOK / ohne Endtiefe / entfernt)."""
+    Rueckgabe (drin, draussen); draussen nennt den Grund (ohne Lage / ohne GOK / ohne Endtiefe / entfernt).
+    epsg: System des Modells. Eine Sondierung derselben UTM-Zone wird darin angegeben (Zonenkennung im Rechtswert); aus
+    einer anderen Zone oder einem anderen System bleibt sie draussen, sonst stuende sie an einem falschen Ort. Ohne
+    System an der Sondierung oder am Modell gilt sie wie bisher im System des Projekts."""
     drin, draussen = [], []
     for z in zeilen(docs, p):
         d, s = finden(docs, z["id"])
         grund = ("entfernt" if z["entfernt"] else "ohne Lage" if z["x"] is None or z["y"] is None
                  else "ohne GOK" if z["gok"] is None else "ohne Endtiefe" if not z["endtiefe"] else "")
+        if not grund and epsg and z["epsg"] and int(z["epsg"]) != int(epsg):
+            v = utm.versatz(z["epsg"], epsg)
+            if v is None:
+                grund = f"EPSG:{int(z['epsg'])} statt EPSG:{int(epsg)}"
+            else:
+                z = {**z, "x": float(z["x"]) + v, "epsg": int(epsg)}
         if grund:
             draussen.append({"id": z["id"], "code": z["code"], "grund": grund})
             continue

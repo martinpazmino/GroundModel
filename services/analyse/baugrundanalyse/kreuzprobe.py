@@ -13,6 +13,7 @@ homogener als andere.
 from __future__ import annotations
 
 import numpy as np
+from baugrundmodell.einheiten import ist_relativ
 from baugrundmodell.flaechen import orientierungen_holen, orientierungen_setzen, schichtmodell
 from scipy.spatial import cKDTree
 
@@ -195,7 +196,7 @@ def _hinweise(m, k: dict) -> list[str]:
     if schema:                                              # Reihe ohne Lageplan: Abstaende sind gesetzt, nicht gemessen
         h.append(f"schematische Lage ({len(schema)} von {len(m.bohrungen)} Bohrungen): die Abstände sind nicht vermessen – "
                  "Kreuzprobe, Unsicherheit und Erkundungsvorschlag gelten nur zur Anschauung")
-    if any(b.hoehe.startswith("relativ") for b in m.bohrungen):
+    if any(ist_relativ(b.hoehe) for b in m.bohrungen):
         h.append("relative Höhen (GOK unbekannt): Fehler in m beziehen sich auf Tiefen unter dem gesetzten Gelände")
     eigene = k["methoden"].get(k["methode_modell"])
     if eigene and not eigene["gesamt"]["n"]:

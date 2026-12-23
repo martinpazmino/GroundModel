@@ -315,3 +315,36 @@ def test_einchecken_ohne_modell_markiert_nicht_sofort_als_geaendert(client):
     assert not e1["zustand"]["seit_einchecken_geaendert"]
     client.post(f"/api/projekt/{sig}/modell")               # rechnen aendert den Stand nicht
     assert not client.get(f"/api/projekt/{sig}").json()["seit_einchecken_geaendert"]
+
+
+def test_unlesbare_werte_werden_abgelehnt(client):
+    """Eine Tiefe, GOK oder Koordinate, die keine Zahl ist, wird abgelehnt statt gespeichert: vorher war das Projekt
+    danach bei jedem Lesen kaputt oder die GOK still leer."""
+    sig = oeffnen(client, "demo")
+    vorher = client.get(f"/api/projekt/{sig}").json()
+    b = vorher["bohrungen"][0]["id"]
+    for feld in ("oben", "unten"):
+        for w in ("abc", "nan", "inf", -5, 1e9):
+            r = client.post(f"/api/projekt/{sig}/aendern", json={"ops": [
+                {"op": "schicht", "id": b, "k": 0, "feld": feld, "wert": w}]})
+            assert r.status_code == 400 and "Tiefe" in r.text, (feld, w)
+    for feld, w in (("gok", "abc"), ("gok", 99999), ("x", "abc"), ("y", "inf"), ("epsg", "abc")):
+        r = client.post(f"/api/projekt/{sig}/aendern", json={"ops": [{"op": "bohrung", "id": b, "feld": feld, "wert": w}]})
+        assert r.status_code == 400, (feld, w)
+    assert client.get(f"/api/projekt/{sig}").json()["bohrungen"] == vorher["bohrungen"]
+
+
+def test_projekt_mit_leerer_tiefe_bleibt_lesbar():
+    """Ein frueher gespeicherter leerer Wert gilt als keine Korrektur."""
+    from ui import projekt as pj
+    docs = [{"document": {"file": "x.pdf"}, "boreholes": [{"code": "B 1", "end_depth": 9.0, "layers": [
+        {"top_depth": 0.0, "bottom_depth": 3.0, "soil_class": "Sand"}]}]}]
+    p = pj.neues_projekt(docs, "t")
+    p.schicht["0:0/0"] = {"unten": None}
+    b = pj.wirksame_docs(docs, p)[0]["boreholes"][0]
+    assert b["layers"][0]["bottom_depth"] == 3.0
+    assert b["end_depth"] == 9.0                          # die angegebene Endteufe bleibt, sie ist eine Angabe des Gutachtens
+    p.schicht["0:0/0"] = {"unten": 4.0}
+    assert pj.wirksame_docs(docs, p)[0]["boreholes"][0]["end_depth"] == 9.0
+    p.schicht["0:0/0"] = {"unten": 12.0}                  # tiefer korrigiert als angegeben: die Endteufe folgt
+    assert pj.wirksame_docs(docs, p)[0]["boreholes"][0]["end_depth"] == 12.0

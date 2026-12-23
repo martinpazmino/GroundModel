@@ -24,6 +24,7 @@ sys.path.insert(0, str(ROOT / "services" / "geodaten"))
 sys.path.insert(0, str(ROOT / "services" / "modeler"))
 
 from fastapi.testclient import TestClient  # noqa: E402
+from baugrundmodell.einheiten import HOEHE_RELATIV  # noqa: E402
 from geodaten import groundpackage as gp  # noqa: E402
 
 from server.api import app_erstellen  # noqa: E402
@@ -133,7 +134,7 @@ def test_lage_und_hoehe_nur_wenn_belegt():
     # Laengsschnitt (Reihe): Station nur, wo sie im Schnitt gesetzt ist; schematisch und lokal ohne Lage
     flaechen = [[50.0, 50.0], [44.0, 44.0], [30.0, 30.0]]          # Sand 50-44, Ton 44-30 an beiden Bohrungen
     m = _modell(None, [_bohrung("B 1", 1250.0, 0.0, 50.0, lage="Reihe (Station im Schnitt gesetzt)"),
-                       _bohrung("B 2", 1270.0, 0.0, 50.0, lage="schematisch", hoehe="relativ")], flaechen)
+                       _bohrung("B 2", 1270.0, 0.0, 50.0, lage="schematisch", hoehe=HOEHE_RELATIV)], flaechen)
     dateien, u, manifest = _bauen(m, station_absolut={"B 1"})
     kopf = {z["bohrung_id"]: z for z in _zeilen(dateien["themen/bohrungen.csv"])}
     assert kopf["B 1"]["station"] == "1250.0" and not kopf["B 1"]["rechtswert"]
@@ -184,3 +185,17 @@ def test_sondierwerte_in_einheiten_des_woerterbuchs():
     herkunft = json.loads(dateien["herkunft.json"])
     assert herkunft["sondierungen"]["DPH 1"]["zensiert"] == 1 and "CPT 2" not in herkunft["sondierungen"]
     assert any("CPT 2" in h and "q_c (Einheit nicht gelesen)" in h for h in u["hinweise"])
+
+
+def test_relative_gok_aus_der_echten_kette_ist_keine_hoehe():
+    """Der Text der Hoehe kommt vom Modellierer, nicht aus einer Attrappe: ohne GOK im Gutachten setzt er 0 m, und das
+    Paket darf diese 0 nicht als Ansatzhoehe weitergeben."""
+    from baugrundmodell.einheiten import _vorbereiten
+    b = {"code": "B 1", "x": 1.0, "y": 2.0, "gok_nhn": 0.0, "gok_source": "relativ", "crs_epsg": 25832,
+         "layers": [{"top_depth": 0.0, "bottom_depth": 5.0, "soil_class": "Sand"}]}
+    bohrung = _vorbereiten(b, "x.pdf")
+    assert bohrung.hoehe_relativ
+    m = _modell(25832, [bohrung], [[0.0], [-5.0], [-20.0]])
+    dateien, u, _ = _bauen(m)
+    z = _zeilen(dateien["themen/bohrungen.csv"])[0]
+    assert z["gok_hoehe"] == "" and u["ohne_gok"] == 1 and any("relativer Ansatzhöhe" in h for h in u["hinweise"])

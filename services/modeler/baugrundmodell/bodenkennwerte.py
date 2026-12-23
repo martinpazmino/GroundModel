@@ -15,6 +15,8 @@ from __future__ import annotations
 import re
 import unicodedata
 
+from .einheiten import ist_relativ
+
 PSET = "CPset_Bodenkennwerte_Gutachten"
 IFC_NAME = {"wichte": "Wichte", "wichte_auftrieb": "Wichte_Auftrieb", "reibungswinkel": "Reibungswinkel",
             "kohaesion": "Kohaesion", "kohaesion_undrainiert": "Kohaesion_undrainiert", "steifemodul": "Steifemodul"}
@@ -89,7 +91,7 @@ def einheit_hoehen(bohrungen: list[dict]) -> dict[str, list[tuple[float, float]]
     Bohrungen mit relativer Hoehe zaehlen nicht."""
     out: dict[str, list[tuple[float, float]]] = {}
     for b in bohrungen or []:
-        if b.get("hoehe") == "relativ":
+        if ist_relativ(b.get("hoehe")):
             continue
         ende = b.get("endteufe_nhn")
         for z in b.get("einheiten") or []:

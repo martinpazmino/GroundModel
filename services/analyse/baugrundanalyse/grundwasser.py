@@ -20,6 +20,7 @@ from __future__ import annotations
 
 import numpy as np
 from baugrundmodell import wasser
+from baugrundmodell.einheiten import ist_relativ
 from baugrundmodell.flaechen import interpolieren
 
 UEBER_GELAENDE = 0.05          # m: so weit darf die Flaeche ueber dem Gelaende liegen, ehe es gemeldet wird
@@ -43,7 +44,7 @@ def staende(m, docs: list[dict]) -> list[dict]:
         alle = [g for g in q.get("groundwater") or [] if g.get("depth") is not None]
         wart, gew = wasser.wahl(alle)
         tiefen = sorted(float(g["depth"]) for g in gew)
-        e = {"bohrung": bi, "code": b.code, "relativ": b.hoehe == "relativ",
+        e = {"bohrung": bi, "code": b.code, "relativ": ist_relativ(b.hoehe),
              "schichtenwasser": sorted(round(float(g["depth"]), 2) for g in alle
                                        if wasser.art(g.get("kind")) == "Schichtenwasser")}
         if tiefen:
