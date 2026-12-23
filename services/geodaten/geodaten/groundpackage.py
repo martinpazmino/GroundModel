@@ -10,7 +10,11 @@ Als Wert geht nur mit, was belegt ist (eine falsche Lage ist schlimmer als eine 
   bleiben leer: GroundTunnel holt die Lage dann aus seinem Lageplan oder Laengsschnitt (gleiche Kennung).
 - Ansatzhoehe nur in Hoehen (m NHN, DGM, eingetragen); eine relative GOK bleibt leer.
 - Einheit je Schicht aus dem Modell (Hoehe der Flaechen an der Bohrung, wie die Bodenschichten im IFC): eine Schicht,
-  die an dieser Bohrung in zwei Einheiten liegt, wird an der Flaeche geteilt.
+  die an dieser Bohrung in zwei Einheiten liegt, wird an der Flaeche geteilt. Die Tiefen sind die des Modells: wo sich
+  Schichten ueberlappen, gilt die Oberkante, die es gesetzt hat (mit Hinweis).
+- Schlagzahlen nur je 10 cm (N10); je 20 oder 30 cm gezaehlte bleiben draussen und werden genannt, nicht umgerechnet.
+  Eine zensierte Schlagzahl ('> 50') geht als Grenze mit; herkunft.json zaehlt sie, GroundTunnel nennt sie daraus.
+- Jede Kennung steht fuer eine Bohrung oder Sondierung: die App vergibt eindeutige, wenn zwei Gutachten dieselbe nutzen.
 - Ungepruefte Bohrungen und Sondierungen gehen mit; herkunft.json nennt je Kennung den Pruefstand, die Herkunft der
   Lage und der Hoehe, und GroundTunnel markiert sie.
 """
@@ -26,6 +30,7 @@ import unicodedata
 import zipfile
 from datetime import datetime, timezone
 
+from baugrundmodell import schlagzahl
 from baugrundmodell.einheiten import ist_relativ
 
 PAKET = "ground-package/0.1"
@@ -87,18 +92,9 @@ def _teile(gok: float, von: float, bis: float, einheiten: list[tuple[str, float,
     return out or [(von, bis, "")]
 
 
-def _n10(v) -> tuple[float | None, bool]:
-    """Schlagzahl aus dem Diagramm: Zahl oder '>50' (zensiert, der Wert bleibt die Grenze)."""
-    if v is None:
-        return None, False
-    if isinstance(v, (int, float)):
-        return float(v), False
-    t = str(v).strip()
-    zensiert = t.startswith(">")
-    try:
-        return float(t.lstrip(">").replace(",", ".")), zensiert
-    except ValueError:
-        return None, False
+def _aufzaehlen(teile: list[str], n: int = 8) -> str:
+    """Hoechstens n Eintraege, der Rest als Anzahl (vollstaendig stehen sie in herkunft.json bzw. im Pruefbericht)."""
+    return ", ".join(teile[:n]) + (f" und {len(teile) - n} weitere" if len(teile) > n else "")
 
 
 def _cpt_faktor(einheit: str | None, groesse: str) -> float | None:
@@ -120,16 +116,23 @@ def _sondierung_art(art: str) -> str:
 
 def bauen(m, *, projekt: str, geprueft: dict[str, bool], station_absolut: set[str], sondierungen: list[dict],
           ifc: bytes, bericht: dict, version: str, signatur: str, ruecklink: str = "",
-          jetzt: datetime | None = None) -> tuple[dict[str, bytes], dict]:
+          jetzt: datetime | None = None, nicht_im_modell: list[dict] | None = None,
+          hinweise_projekt: list[str] | None = None) -> tuple[dict[str, bytes], dict]:
     """Dateien des Pakets (Pfad -> Inhalt, mit ground-package.json) und eine Uebersicht fuer die Oberflaeche.
 
     m: Modell (baugrundmodell.modell); geprueft: Code -> alle Schichten geprueft; station_absolut: Codes, deren x im
     Modell eine Station des Laengsschnitts ist (Lage 'Reihe', im Schnitt gesetzt oder von dort gemessen);
-    sondierungen: je Sondierung code, art, werte, einheiten, x, y, epsg, gok, endtiefe, geprueft."""
+    sondierungen: je Sondierung code, art, werte, einheiten, x, y, epsg, gok, endtiefe, geprueft;
+    nicht_im_modell: was das Projekt vorher ausgelassen hat (code, grund; entfernt, doppelt); hinweise_projekt: was die
+    App zu den Kennungen sagt. Codes sind eindeutig (sonst ValueError): eine Kennung ist eine Bohrung."""
+    for art, codes in (("Bohrungen", [b.code for b in m.bohrungen]), ("Sondierungen", [str(s["code"]) for s in sondierungen])):
+        if len(set(codes)) < len(codes):
+            raise ValueError(f"{art} mit gleicher Kennung im Paket: {', '.join(sorted({c for c in codes if codes.count(c) > 1}))}")
     erstellt = (jetzt or datetime.now(timezone.utc)).astimezone(timezone.utc).replace(microsecond=0).isoformat()
     crs = int(m.epsg) if m.epsg else None
     kopf, profil, werte = [], [], []
-    herkunft_b, herkunft_s, hinweise = {}, {}, []
+    herkunft_b, herkunft_s, hinweise = {}, {}, list(hinweise_projekt or [])
+    versetzt = []
     lage_n = {"koordinaten": 0, "station": 0, "keine": 0}
     ohne_gok = 0
     for bi, b in enumerate(m.bohrungen):
@@ -165,13 +168,18 @@ def bauen(m, *, projekt: str, geprueft: dict[str, bool], station_absolut: set[st
         herkunft_b[b.code] = {"geprueft": bool(geprueft.get(b.code)), "lage": lage, "lage_uebergeben": art_lage,
                               "hoehe": hoehe, "hoehe_uebergeben": not ist_relativ(hoehe),
                               "herkunft": b.herkunft, "dokument": b.dokument, "schichten_geteilt": geteilt}
+        if any("von_gelesen" in s for s in b.schichten):
+            versetzt.append(b.code)
+            herkunft_b[b.code]["hinweise"] = list(b.hinweise)
 
     for s in sondierungen:
         code, art = str(s["code"]), _sondierung_art(s.get("art") or "")
         reihen, offen, zensiert = [], [], 0
-        if art == "Rammsondierung":
+        if art == "Rammsondierung" and not schlagzahl.ist_n10(s.get("werte") or []):
+            offen = [f"Schlagzahl je {schlagzahl.stufe_cm(s['werte'])} cm, kein N10"]
+        elif art == "Rammsondierung":
             for r in s.get("werte") or []:
-                n, zen = _n10(r[2]) if len(r) >= 3 else (None, False)
+                n, zen = schlagzahl.wert(r[2]) if len(r) >= 3 else (None, False)
                 if n is not None:
                     reihen.append({"tiefe": _r(r[1]), "schlagzahl_n10": n})
                     zensiert += zen
@@ -207,8 +215,13 @@ def bauen(m, *, projekt: str, geprueft: dict[str, bool], station_absolut: set[st
                         "ohne EPSG): GroundTunnel nimmt Station und Versatz aus Lageplan oder Längsschnitt.")
     if ohne_gok:
         hinweise.append(f"{ohne_gok} Bohrungen mit relativer Ansatzhöhe: ohne Höhe übergeben, Schichten nur als Tiefe.")
-    if m.ausgeschlossen:
-        hinweise.append(f"{len(m.ausgeschlossen)} Bohrungen nicht im Modell und nicht im Paket.")
+    if versetzt:
+        hinweise.append(f"Überlappende Schichten in {_aufzaehlen(versetzt)}: Oberkante wie im Modell auf die Unterkante "
+                        "der Schicht darüber gesetzt (Grenze in den Schichten prüfen).")
+    draussen = list(nicht_im_modell or []) + list(m.ausgeschlossen)
+    if draussen:
+        hinweise.append(f"{len(draussen)} Bohrungen nicht im Modell und nicht im Paket: "
+                        + _aufzaehlen([f"{a['code']} ({a['grund']})" for a in draussen]) + ".")
     codes_s = {s["code"] for s in sondierungen}
     doppelt = sorted(codes_s & {b.code for b in m.bohrungen})
     if doppelt:

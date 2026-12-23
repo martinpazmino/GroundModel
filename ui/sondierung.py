@@ -10,6 +10,8 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
+from baugrundmodell import schlagzahl
+from baugrundmodell.einheiten import kennungen as _eindeutig
 from geodaten import utm
 
 if TYPE_CHECKING:
@@ -46,6 +48,11 @@ def setzen(docs: list[dict], p: Projekt, sid: str, feld: str, wert) -> str:
     if feld not in FELDER:
         raise ValueError(f"Feld {feld}: erlaubt {', '.join(FELDER)}")
     o = p.sondierung.setdefault(sid, {})
+    if feld in ("x", "y") and o.get("quelle") in LAGE_VOM_PLAN:
+        if o.get("epsg") is None:                        # der Plan hat kein System: sein anderer Wert passt nicht dazu
+            for k in ("epsg", "y" if feld == "x" else "x"):
+                o.pop(k, None)
+        o.pop("plan", None)
     if feld in ("geprueft", "modell"):
         o[feld] = bool(wert)
         meldung = {("geprueft", True): "als geprüft markiert", ("geprueft", False): "Prüfung zurückgenommen",
@@ -70,14 +77,31 @@ def setzen(docs: list[dict], p: Projekt, sid: str, feld: str, wert) -> str:
 
 
 def vom_plan(docs: list[dict], p: Projekt, sid: str, x: float, y: float, kal: dict) -> bool:
-    """Lage aus dem gesperrten Lageplan; True = eine gesetzte Lage wurde ersetzt."""
+    """Lage aus dem gesperrten Lageplan, in dessen System (None: der Plan hat keines); True = eine wurde ersetzt."""
+    from ui.projekt import plan_kennung                  # spaet: projekt importiert dieses Modul
     finden(docs, sid)
     o = p.sondierung.setdefault(sid, {})
     ersetzt = o.get("x") is not None
-    o.update(x=round(float(x), 3), y=round(float(y), 3), quelle=LAGE_VOM_PLAN[0])
-    if kal.get("epsg"):
-        o["epsg"] = int(kal["epsg"])
+    o.update(x=round(float(x), 3), y=round(float(y), 3), quelle=LAGE_VOM_PLAN[0], plan=plan_kennung(p),
+             epsg=int(kal["epsg"]) if kal.get("epsg") else None)
     return ersetzt
+
+
+def kennungen(docs: list[dict], p: Projekt) -> dict[str, str]:
+    """id -> Kennung der Sondierungen im Projekt; dieselbe Bezeichnung in zwei Gutachten bekommt das Dokument dazu
+    (wie die Bohrungen, ``projekt.kennungen``). Tabelle, IFC und Exporte nennen sie gleich."""
+    return _eindeutig([(sid, int(sid.split(":")[0]) + 1, s.get("code") or "?") for sid, _, s in alle(docs)
+                       if p.sondierung.get(sid, {}).get("modell") is not False])
+
+
+def kennung_hinweise(docs: list[dict], p: Projekt) -> list[str]:
+    """Ein Satz je Bezeichnung, die mehrfach vorkommt: welche Kennung aus welchem Dokument stammt."""
+    neu, je = kennungen(docs, p), {}
+    for sid, d, s in alle(docs):
+        code = s.get("code") or "?"
+        if neu.get(sid, code) != code:
+            je.setdefault(code, []).append(f"{neu[sid]} aus {d['document']['file']}")
+    return [f"Bezeichnung {code} mehrfach: {', '.join(wer)}" for code, wer in je.items()]
 
 
 def _gok(p: Projekt, sid: str, s: dict) -> tuple[float | None, str]:
@@ -89,11 +113,15 @@ def _gok(p: Projekt, sid: str, s: dict) -> tuple[float | None, str]:
     return None, ""
 
 
-def _wert(v) -> tuple[float | None, bool]:
-    """N10 oder Messwert; zensiert ('> 50') als {'wert', 'zensiert'}."""
-    if isinstance(v, dict):
-        return (None if v.get("wert") is None else float(v["wert"])), bool(v.get("zensiert"))
-    return (None if v is None else float(v)), False
+def _schlaege(art: str) -> bool:
+    return (art or "").upper().startswith(("DP", "SRS"))
+
+
+def _einheit_schlaege(werte: list) -> tuple[str, str]:
+    """(Name, Einheit) der Schlagzahlen: N10 nur je 10 cm, sonst die gelesene Stufe (keine Umrechnung)."""
+    if schlagzahl.ist_n10(werte):
+        return "N10", "Schläge/10 cm"
+    return "Schlagzahl", f"Schläge je Stufe von {schlagzahl.stufe_cm(werte)} cm"
 
 
 def zeilen(docs: list[dict], p: Projekt) -> list[dict]:
@@ -103,7 +131,9 @@ def zeilen(docs: list[dict], p: Projekt) -> list[dict]:
         o = p.sondierung.get(sid, {})
         gok, gok_q = _gok(p, sid, s)
         werte = s.get("werte") or []
-        n10 = [w for w, _ in (_wert(r[2]) for r in werte if len(r) >= 3 and s.get("art", "").upper().startswith(("DP", "SRS")))
+        schlaege = _schlaege(s.get("art"))
+        kein_n10 = schlaege and not schlagzahl.ist_n10(werte)
+        n10 = [w for w, _ in (schlagzahl.wert(r[2]) for r in werte if len(r) >= 3 and schlaege and not kein_n10)
                if w is not None]
         out.append({
             "id": sid, "code": s.get("code") or "?", "art": s.get("art") or "", "form": s.get("form") or "",
@@ -112,14 +142,15 @@ def zeilen(docs: list[dict], p: Projekt) -> list[dict]:
             "werte_n": len(werte), "endtiefe": s.get("endtiefe"),
             "endtiefe_aus": "Werte" if werte else ("Achse (≈)" if s.get("endtiefe") is not None else ""),
             "n10_max": max(n10) if n10 else None,
-            "zensiert": sum(_wert(r[2])[1] for r in werte if len(r) >= 3),
+            "zensiert": sum(schlagzahl.wert(r[2])[1] for r in werte if len(r) >= 3),
             "gok": gok, "gok_quelle": gok_q,
             # Lage: Eingabe/Plan im Projekt, sonst die einer importierten Sondierung (BoreholeML), sonst keine
             "x": o.get("x", s.get("x")), "y": o.get("y", s.get("y")), "epsg": o.get("epsg", s.get("crs_epsg")),
             "lage_aus": o.get("quelle") or ((s.get("lage_quelle") or s.get("quelle") or "") if s.get("x") is not None else ""),
             "geprueft": bool(o.get("geprueft")), "entfernt": o.get("modell") is False,
             "konfidenz": s.get("konfidenz"),
-            "hinweise": list(s.get("hinweise") or []) + ([] if werte else ["ohne Werte (nur Code und Seite gelesen)"]),
+            "hinweise": list(s.get("hinweise") or []) + ([] if werte else ["ohne Werte (nur Code und Seite gelesen)"])
+            + ([f"Schlagzahl je {schlagzahl.stufe_cm(werte)} cm, kein N10"] if kein_n10 else []),
         })
     return out
 
@@ -129,7 +160,8 @@ def detail(docs: list[dict], p: Projekt, sid: str) -> dict:
     _, s = finden(docs, sid)
     zeile = next(z for z in zeilen(docs, p) if z["id"] == sid)
     return {"sondierung": zeile, "werte": s.get("werte") or [], "beleg": s.get("beleg") or {},
-            "einheiten": s.get("einheiten") or ({"N10": "Schläge/10 cm"} if zeile["art"].upper().startswith("DP") else {})}
+            "einheiten": s.get("einheiten") or (dict([_einheit_schlaege(s.get("werte") or [])])
+                                                if _schlaege(zeile["art"]) else {})}
 
 
 def pruefstand(docs: list[dict], p: Projekt) -> list[int]:
@@ -145,17 +177,33 @@ def viewer(docs: list[dict], p: Projekt) -> list[dict]:
             for z in zeilen(docs, p) if not z["entfernt"]]
 
 
+def fuer_modell(docs: list[dict], p: Projekt, epsg: int | None) -> tuple[list[dict], list[dict]]:
+    """Wie fuer_ifc, fuer das Modell dieses Projekts. Steht es als Reihe (x = Station), hat keine Sondierung darin eine
+    Lage: ihre Rechts-/Hochwerte stuenden Hunderte Kilometer neben den Bohrungen."""
+    from ui.projekt import LAGE_REIHE                    # spaet: projekt importiert dieses Modul
+    drin, draussen = fuer_ifc(docs, p, epsg)
+    if p.lage_modus == LAGE_REIHE:
+        draussen += [{"id": z["id"], "code": z["code"], "grund": "Lage in Koordinaten, das Modell ist eine Reihe"} for z in drin]
+        drin = []
+    return drin, draussen
+
+
 def fuer_ifc(docs: list[dict], p: Projekt, epsg: int | None = None) -> tuple[list[dict], list[dict]]:
     """Sondierungen fuer das IFC (baugrundmodell.modell.ifc_schreiben, Teil 3): im Projekt, mit Lage, GOK und Endtiefe.
     Rueckgabe (drin, draussen); draussen nennt den Grund (ohne Lage / ohne GOK / ohne Endtiefe / entfernt).
     epsg: System des Modells. Eine Sondierung derselben UTM-Zone wird darin angegeben (Zonenkennung im Rechtswert); aus
     einer anderen Zone oder einem anderen System bleibt sie draussen, sonst stuende sie an einem falschen Ort. Ohne
-    System an der Sondierung oder am Modell gilt sie wie bisher im System des Projekts."""
+    System an der Sondierung oder am Modell gilt sie wie bisher im System des Projekts; auf einem Plan ohne System
+    gesetzt hat sie keines, das zu dem des Modells passt."""
     drin, draussen = [], []
+    kennung = kennungen(docs, p)
     for z in zeilen(docs, p):
         d, s = finden(docs, z["id"])
+        z = {**z, "code": kennung.get(z["id"], z["code"])}
         grund = ("entfernt" if z["entfernt"] else "ohne Lage" if z["x"] is None or z["y"] is None
                  else "ohne GOK" if z["gok"] is None else "ohne Endtiefe" if not z["endtiefe"] else "")
+        if not grund and epsg and not z["epsg"] and z["lage_aus"] in LAGE_VOM_PLAN:
+            grund = "Plan ohne Koordinatensystem"
         if not grund and epsg and z["epsg"] and int(z["epsg"]) != int(epsg):
             v = utm.versatz(z["epsg"], epsg)
             if v is None:
@@ -165,20 +213,22 @@ def fuer_ifc(docs: list[dict], p: Projekt, epsg: int | None = None) -> tuple[lis
         if grund:
             draussen.append({"id": z["id"], "code": z["code"], "grund": grund})
             continue
-        dph = z["art"].upper().startswith(("DP", "SRS"))
+        dph = _schlaege(z["art"])
         werte = s.get("werte") or []
         kurven, zensierte = [], []
         if dph:
             tiefen, n10 = [], []
             for r in werte:
-                w, zen = _wert(r[2]) if len(r) >= 3 else (None, False)
+                w, zen = schlagzahl.wert(r[2]) if len(r) >= 3 else (None, False)
                 if w is None:
                     continue
                 tiefen.append(float(r[1]))
                 n10.append(w)
                 if zen:
                     zensierte.append((float(r[0]), float(r[1]), w))
-            kurven.append(("N10", tiefen, n10, "Schläge/10 cm", "Schlagzahl je 10 cm, Tiefe = Unterkante der Stufe"))
+            name, einheit = _einheit_schlaege(werte)
+            kurven.append((name, tiefen, n10, einheit, "Schlagzahl je 10 cm, Tiefe = Unterkante der Stufe" if name == "N10"
+                           else f"{einheit}, kein N10 (nicht umgerechnet), Tiefe = Unterkante der Stufe"))
         else:
             for i, name in ((1, "q_c"), (2, "f_s"), (3, "R_f")):
                 paare = [(float(r[0]), float(r[i])) for r in werte if len(r) > i and r[i] is not None]

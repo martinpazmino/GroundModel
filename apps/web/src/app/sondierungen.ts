@@ -68,7 +68,8 @@ function werteVon(w: SondierungWert): [number, number, number | null, boolean] {
   return [Number(w[0]), Number(w[1]), v === null || v === undefined ? null : Number(v), false];
 }
 
-/** Kurve: DPH als Treppe N10 über der Tiefe, CPT q_c (und f_s, wenn da) als Linien. */
+/** Kurve: DPH als Treppe N10 über der Tiefe (je 20 cm gezählte Schläge sind kein N10: Name und Einheit vom Server),
+ *  CPT q_c (und f_s, wenn da) als Linien. */
 function kurve(s: Sondierung, d: SondierungDetail) {
   const B = 300, H = 420, L = 34, O = 22;
   const dph = s.art.toUpperCase().startsWith("DP") || s.art.toUpperCase() === "SRS";
@@ -76,18 +77,19 @@ function kurve(s: Sondierung, d: SondierungDetail) {
   const y = (t: number) => O + (t / tmax) * (H - O - 6);
   if (dph) {
     const st = d.werte.map(werteVon);
+    const [name, einheit] = Object.entries(d.einheiten)[0] ?? ["N10", "Schläge/10 cm"];
     const nmax = Math.ceil(Math.max(10, ...st.map((x) => x[2] ?? 0)) / 10) * 10;   // runde Achse: 10, 20, 30 …
     const x = (n: number) => L + (n / nmax) * (B - L - 8);
     const pfad = st.map(([o, u, n]) => n === null ? "" : `M${x(n)},${y(o)} V${y(u)}`).join(" ");
     const verbinder = st.slice(1).map(([o, , n], i) => n === null || st[i][2] === null ? "" : `M${x(st[i][2]!)},${y(o)} H${x(n)}`).join(" ");
-    return svg`<svg class="sondierung-kurve" viewBox=${`0 0 ${B} ${H}`} role="img" aria-label=${`${s.code}: N10 über der Tiefe`}>
+    return svg`<svg class="sondierung-kurve" viewBox=${`0 0 ${B} ${H}`} role="img" aria-label=${`${s.code}: ${name} über der Tiefe`}>
       ${Array.from({ length: nmax / (nmax > 60 ? 20 : 10) + 1 }, (_, i) => i * (nmax > 60 ? 20 : 10)).map((n) => svg`
         <line x1=${x(n)} x2=${x(n)} y1=${O} y2=${H - 6} class="gitter"/>
         <text x=${x(n)} y=${O - 6} text-anchor="middle">${n}</text>`)}
       ${Array.from({ length: Math.floor(tmax) + 1 }, (_, m) => svg`<text x=${L - 4} y=${y(m) + 3} text-anchor="end">${m}</text>`)}
       <path d=${`${pfad} ${verbinder}`} class="treppe"/>
       ${st.filter((x_) => x_[3]).map(([o, u, n]) => svg`<text x=${x(n ?? 0) + 3} y=${(y(o) + y(u)) / 2 + 3} class="zensiert">&gt;</text>`)}
-      <text x=${L} y=${H - 2} class="achse">N10 [Schläge/10 cm] · Tiefe [m]</text>
+      <text x=${L} y=${H - 2} class="achse">${name} [${einheit}] · Tiefe [m]</text>
     </svg>`;
   }
   const pkt = d.werte.map((w) => [Number(w[0]), w[1] === null ? null : Number(w[1]), w[2] === null || w[2] === undefined ? null : Number(w[2])] as const);

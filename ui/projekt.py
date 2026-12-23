@@ -27,6 +27,7 @@ from baugrundmodell.ifc4x3 import FARBEN  # noqa: E402,F401  (Farben nach DIN 40
 from baugrundmodell import homogenbereiche as hb  # noqa: E402
 from baugrundmodell import bodenkennwerte as bk  # noqa: E402
 from baugrundmodell import wasser  # noqa: E402
+from baugrundmodell import einheiten as ei  # noqa: E402
 from baugrundmodell.modell import standard_durchmesser  # noqa: E402
 from baugrundmodell.normen import (UNKLASSIFIZIERT, bekannt, deuten, farbinfo, klassen_liste,  # noqa: E402
                                    vorschlag)
@@ -54,6 +55,7 @@ class Vorbereitung:
     hinweise: list[str] = field(default_factory=list)
     nicht_im_modell: list[dict] = field(default_factory=list)
     lage: dict[str, tuple] = field(default_factory=dict)   # id -> (x, y, Quelle) der Bohrungen mit Lage
+    mehrfach: list[str] = field(default_factory=list)      # Bezeichnungen, die zwei Bohrungen tragen, mit Kennungen
 
 from ui import sondierung as sd  # noqa: E402
 
@@ -65,7 +67,8 @@ class Projekt:
     lage_modus: str = LAGE_KOORDINATEN
     bohrung: dict[str, dict] = field(default_factory=dict)   # id -> {modell, geprueft, gok, x, y, epsg, quelle, durchmesser}
     schicht: dict[str, dict] = field(default_factory=dict)   # "id/k" -> {oben, unten, bodenart, geprueft}
-    reihe: dict = field(default_factory=lambda: {"standard": 20.0, "reihenfolge": [], "abstand": {}, "station": {}})
+    reihe: dict = field(default_factory=lambda: {"standard": 20.0, "reihenfolge": [], "abstand": {}, "abstand_von": {},
+                                                 "station": {}})   # abstand_von: Bohrung, von der gemessen ist
     unterlage: dict | None = None
     dgm: dict | None = None                # Gelaendemodell aus Dateien (Kopf; Raster liegt im Projektordner)
     gebaeude: dict | None = None           # LoD2-Gebaeude der Laender (Kopf; Daten in gebaeude.json)
@@ -152,6 +155,14 @@ def doppelte(docs: list[dict]) -> dict[str, str]:
         else:
             gesehen[b["code"]] = d["document"]["file"]
     return out
+
+
+def kennungen(docs: list[dict], p: Projekt) -> dict[str, str]:
+    """id -> Kennung der Bohrungen im Modell: die Bezeichnung des Gutachtens; tragen sie mehrere, mit dem Dokument
+    ('B 1 (Dok. 2)'). Modell, IFC, Viewer und Paket fuehren die Bohrungen darunter."""
+    doppelt = doppelte(docs)
+    return ei.kennungen([(bid, int(bid.split(":")[0]) + 1, b["code"]) for bid, _, b in bohrungen(docs)
+                         if wert(p, bid, b, "modell", doppelt)])
 
 
 def bodenarten(docs: list[dict]) -> list[str]:
@@ -298,11 +309,14 @@ def _wasserstand_text(g: dict) -> str:
 def bohrungen_liste(docs: list[dict], p: Projekt) -> list[dict]:
     """Eine Zeile je Bohrung (wirksame Werte, Pruef- und Warnzaehler)."""
     doppelt = doppelte(docs)
+    kennung = kennungen(docs, p)
     out = []
     for bid, d, b in bohrungen(docs):
         schichten = b.get("layers") or []
         konf = [ly.get("confidence") or 0.0 for ly in schichten]
         hinweise = list(b.get("issues") or [])
+        if kennung.get(bid, b["code"]) != b["code"]:
+            hinweise.insert(0, f"im Modell als {kennung[bid]}")
         if bid in doppelt:
             hinweise.insert(0, f"doppelt (auch in {doppelt[bid]})")
         modell = bool(wert(p, bid, b, "modell", doppelt))
@@ -384,10 +398,11 @@ def _bohrung_setzen(docs: list[dict], p: Projekt, bid: str, feld: str, w) -> boo
         neu[feld] = None if w is None else _eingabe(w, "EPSG" if feld == "epsg" else feld, *(
             (1024, 999999) if feld == "epsg" else (-1e8, 1e8)))
         if all(_gleich(neu[s], b.get({"x": "x", "y": "y", "epsg": "crs_epsg"}[s])) for s in neu):
-            for s in ("x", "y", "epsg", "quelle"):
+            for s in LAGE_FELDER:
                 o.pop(s, None)
         else:
             o.update(neu, quelle="manuell (Tabelle)")
+            o.pop("plan", None)
     elif feld == "durchmesser":
         d = zahl(w)
         if d is None or d <= 0:
@@ -538,6 +553,19 @@ def gok_aus_dgm(docs: list[dict], p: Projekt, werte: dict | None) -> str:
 
 # ---------------------------------------------------------------- Punkte auf dem Plan (setzen, zuordnen, loeschen)
 LAGE_VOM_PLAN = ("Plan (kalibriert)", "manuell (Viewer)")
+LAGE_FELDER = ("x", "y", "epsg", "quelle", "plan")       # plan: Unterlage, auf der die Lage gesetzt ist (plan_kennung)
+
+
+def plan_kennung(p: Projekt) -> str:
+    """Welche Unterlage gerade als Plan dient: Datei und Seite ('' ohne Plan)."""
+    u = p.unterlage or {}
+    return f"{str(u.get('sha') or u.get('datei') or '')[:16]}/{u.get('seite') or 0}" if u.get("art", "plan") == "plan" and u else ""
+
+
+def _plan_kalibrierung(p: Projekt) -> dict:
+    """Kalibrierung des Lageplans; {} ohne Plan, ohne Kalibrierung oder bei einem Laengsschnitt."""
+    u = p.unterlage or {}
+    return (u.get("kalibrierung") or {}) if u.get("art", "plan") == "plan" else {}
 
 
 def _plan_gesperrt(p: Projekt) -> dict:
@@ -557,13 +585,44 @@ def _punkt(p: Projekt, pid) -> dict:
 
 
 def _lage_vom_plan(p: Projekt, bid: str, x: float, y: float, kal: dict) -> bool:
-    """Lage einer Bohrung aus dem Plan; True = eine gesetzte Lage wurde ersetzt."""
+    """Lage einer Bohrung aus dem Plan; True = eine gesetzte Lage wurde ersetzt. Das System ist das des Plans, auch
+    wenn er keines hat (None): die Koordinate im PDF galt fuer die alte Lage, nicht fuer diese."""
     o = p.bohrung.setdefault(bid, {})
     ersetzt = o.get("quelle") in LAGE_VOM_PLAN
-    o.update(x=round(float(x), 3), y=round(float(y), 3), quelle="Plan (kalibriert)")
-    if kal.get("epsg"):
-        o["epsg"] = int(kal["epsg"])
+    o.update(x=round(float(x), 3), y=round(float(y), 3), quelle="Plan (kalibriert)", plan=plan_kennung(p),
+             epsg=int(kal["epsg"]) if kal.get("epsg") else None)
     return ersetzt
+
+
+def _lage_gezogen(p: Projekt, bid: str, x: float, y: float) -> None:
+    """Im Viewer gezogen: auf einem kalibrierten Plan dessen System, sonst bleibt das der Bohrung (PDF, Tabelle)."""
+    kal = _plan_kalibrierung(p)
+    if kal:
+        _lage_vom_plan(p, bid, x, y, kal)
+    else:
+        o = p.bohrung.setdefault(bid, {})
+        o.update(x=float(x), y=float(y), quelle="manuell (Viewer)")
+        o.pop("plan", None)
+
+
+def _system_nachtragen(p: Projekt, vorher: dict, neu: dict | None) -> int:
+    """Bekommt dieselbe Kalibrierung (Massstab, Bezug, Drehung) nur ihr Koordinatensystem dazu, gilt es auch fuer die
+    Lagen, die auf diesem Plan schon gesetzt sind. Rueckgabe: Anzahl."""
+    gleich = bool(vorher and neu) and all(vorher.get(k) == neu.get(k) for k in ("massstab", "bezug", "drehung"))
+    if not gleich or vorher.get("epsg") or not neu.get("epsg"):
+        return 0
+    n = 0
+    for o in [*p.bohrung.values(), *p.sondierung.values()]:
+        if o.get("quelle") == "Plan (kalibriert)" and o.get("epsg") is None and o.get("plan") == plan_kennung(p):
+            o["epsg"] = int(neu["epsg"])
+            n += 1
+    return n
+
+
+def _kalibrierung_setzen(p: Projekt, wert_: dict | None) -> int:
+    vorher = _plan_kalibrierung(p)
+    p.unterlage["kalibrierung"] = kalibrierung_pruefen(wert_, p.unterlage.get("art", "plan"))
+    return _system_nachtragen(p, vorher, _plan_kalibrierung(p))
 
 
 def _lage_weg(p: Projekt, bid: str) -> tuple[float, float]:
@@ -572,7 +631,7 @@ def _lage_weg(p: Projekt, bid: str) -> tuple[float, float]:
     if o.get("x") is None or o.get("y") is None:
         raise ValueError("keine gesetzte Lage")
     xy = (float(o["x"]), float(o["y"]))
-    for s in ("x", "y", "epsg", "quelle"):
+    for s in LAGE_FELDER:
         o.pop(s, None)
     if not o:
         p.bohrung.pop(bid, None)
@@ -628,11 +687,7 @@ def aendern(docs: list[dict], p: Projekt, op: dict) -> str:
         reihe_aendern(docs, p, op)
         meldung = "Reihe übernommen"
     elif art == "lage":                                  # im Viewer auf den Plan gezogen (nur x/y)
-        kal = (p.unterlage or {}).get("kalibrierung") or {}
-        o = p.bohrung.setdefault(bid, {})
-        o.update(x=float(op["x"]), y=float(op["y"]), quelle="Plan (kalibriert)" if kal else "manuell (Viewer)")
-        if kal.get("epsg"):                               # sonst bleibt das System der Bohrung (PDF/Tabelle)
-            o["epsg"] = int(kal["epsg"])
+        _lage_gezogen(p, bid, op["x"], op["y"])
         meldung = f"{code}: Lage R {de(op['x'])} · H {de(op['y'])}"
     elif art == "punkt":                                 # Klick in den gesperrten Plan: Bohrung setzen oder freier Punkt
         kal = _plan_gesperrt(p)
@@ -698,7 +753,7 @@ def aendern(docs: list[dict], p: Projekt, op: dict) -> str:
         meldung = f"Lage von {code} → {codes[ziel]}{' (ersetzt)' if ersetzt else ''}"
     elif art == "station":
         p.reihe["station"][bid] = float(op["station"])
-        p.reihe["abstand"].pop(bid, None)
+        _abstand_weg(p, bid)
         meldung = f"{code}: Station {de(op['station'])} m"
     elif art == "gok":                                   # Ansatzhoehe im Schnitt gezogen: nur ohne GOK aus dem PDF
         if _gok_aus_pdf(docs, bid):
@@ -715,8 +770,10 @@ def aendern(docs: list[dict], p: Projekt, op: dict) -> str:
     elif art == "kalibrierung":
         if p.unterlage is None:
             raise ValueError("keine Unterlage")
-        p.unterlage["kalibrierung"] = kalibrierung_pruefen(op.get("wert"), p.unterlage.get("art", "plan"))
+        n = _kalibrierung_setzen(p, op.get("wert"))
         meldung = "Kalibrierung übernommen" if op.get("wert") else "Kalibrierung zurückgesetzt"
+        if n:
+            meldung += f" – {n} Lagen von diesem Plan jetzt in EPSG:{p.unterlage['kalibrierung']['epsg']}"
     elif art == "einstellungen":
         felder = Einstellungen.__dataclass_fields__
         neu = {k: v for k, v in op.items() if k in felder}
@@ -806,23 +863,73 @@ def _reihenfolge(docs: list[dict], p: Projekt) -> list[str]:
     return bekannt_ + [bid for bid in alle if bid not in bekannt_]
 
 
-def stationen(docs: list[dict], p: Projekt, ids: list[str] | None = None) -> dict[str, tuple[float, str]]:
-    """Station je Bohrung entlang der Reihe: im Schnitt gesetzt (absolut) > Abstand zum Vorgaenger > Standardabstand."""
-    reihe = [bid for bid in _reihenfolge(docs, p) if ids is None or bid in ids]
-    out: dict[str, tuple[float, str]] = {}
-    vorher = None
-    for bid in reihe:
-        if bid in p.reihe["station"]:
-            s, q = float(p.reihe["station"][bid]), "Schnitt"
-        elif vorher is None:
-            s, q = 0.0, "Start"
-        elif bid in p.reihe["abstand"]:
-            s, q = vorher + float(p.reihe["abstand"][bid]), "manuell"
+def _vorgaenger(docs: list[dict], p: Projekt) -> dict[str, tuple[str | None, bool]]:
+    """id -> (Bohrung, die in der Liste der Reihe davor steht, steht dazwischen eine entfernte?). Die Liste zeigt die
+    Bohrungen im Modell, auch die ohne GOK."""
+    doppelt = doppelte(docs)
+    im_modell = {bid for bid, _, b in bohrungen(docs) if wert(p, bid, b, "modell", doppelt)}
+    out, vorher, luecke = {}, None, False
+    for bid in _reihenfolge(docs, p):
+        out[bid] = (vorher, luecke)
+        if bid in im_modell:
+            vorher, luecke = bid, False
         else:
-            s, q = vorher + float(p.reihe["standard"]), "Standard"
-        out[bid] = (s, q)
-        vorher = s
+            luecke = True
     return out
+
+
+def _reihe_rechnen(docs: list[dict], p: Projekt) -> dict[str, tuple[float, str, bool]]:
+    """id -> (Station, Quelle, belegt) fuer die ganze Reihe, auch fuer Bohrungen, die nicht ins Modell gehen: sie sind
+    der Bezug gemessener Abstaende.
+
+    Im Schnitt gesetzt (absolut) > Abstand zu der Bohrung, von der er gemessen ist (``abstand_von``) > Standardabstand
+    zum Vorgaenger der Liste. Belegt ist eine Station, die im Schnitt gesetzt oder von einer belegten aus gemessen ist;
+    Anfang und Standardabstand sind angenommen, und alles, was daran haengt, auch. Ein Abstand aus einem aelteren
+    Projekt nennt seinen Bezug nicht: er gilt zum Vorgaenger, belegt nur ohne entfernte Bohrung dazwischen."""
+    station, abstand, von = p.reihe["station"], p.reihe["abstand"], p.reihe.get("abstand_von") or {}
+    vor = _vorgaenger(docs, p)
+    out: dict[str, tuple[float, str, bool]] = {}
+
+    def rechne(bid: str, offen: frozenset) -> tuple[float, str, bool]:
+        if bid in out:
+            return out[bid]
+        vorher, luecke = vor[bid]
+        offen = offen | {bid}
+        if bid in station:
+            erg = (float(station[bid]), "Schnitt", True)
+        elif bid in abstand and von.get(bid) in vor and von[bid] not in offen:
+            s, _, belegt = rechne(von[bid], offen)
+            erg = (s + float(abstand[bid]), "manuell", belegt)
+        elif vorher is None or vorher in offen:
+            erg = (0.0, "Start", False)
+        elif bid in abstand:
+            s, _, belegt = rechne(vorher, offen)
+            erg = (s + float(abstand[bid]), "manuell", belegt and not luecke and bid not in von)
+        else:
+            erg = (rechne(vorher, offen)[0] + float(p.reihe["standard"]), "Standard", False)
+        out[bid] = erg
+        return erg
+
+    for bid in vor:
+        rechne(bid, frozenset())
+    return out
+
+
+def stationen(docs: list[dict], p: Projekt, ids: list[str] | None = None) -> dict[str, tuple[float, str]]:
+    """(Station, Quelle) je Bohrung in der Folge der Reihe. ids waehlt nur aus: eine Bohrung, die fehlt (ohne GOK,
+    entfernt), verschiebt die anderen nicht."""
+    alle = _reihe_rechnen(docs, p)
+    return {bid: alle[bid][:2] for bid in _reihenfolge(docs, p) if ids is None or bid in ids}
+
+
+def stationen_belegt(docs: list[dict], p: Projekt) -> set[str]:
+    """Bohrungen, deren Station im Schnitt gesetzt oder lueckenlos von einer dort gesetzten aus gemessen ist."""
+    return {bid for bid, (_, _, belegt) in _reihe_rechnen(docs, p).items() if belegt}
+
+
+def _abstand_weg(p: Projekt, bid: str) -> None:
+    p.reihe["abstand"].pop(bid, None)
+    (p.reihe.get("abstand_von") or {}).pop(bid, None)
 
 
 def reihe_liste(docs: list[dict], p: Projekt, ids: list[str] | None = None) -> list[dict]:
@@ -830,7 +937,7 @@ def reihe_liste(docs: list[dict], p: Projekt, ids: list[str] | None = None) -> l
         doppelt = doppelte(docs)
         ids = [bid for bid, _, b in bohrungen(docs) if wert(p, bid, b, "modell", doppelt)]
     st = stationen(docs, p, ids)
-    codes = {bid: b["code"] for bid, _, b in bohrungen(docs)}
+    codes = {bid: b["code"] for bid, _, b in bohrungen(docs)} | kennungen(docs, p)
     out, vorher = [], None
     for nr, (bid, (s, q)) in enumerate(st.items(), start=1):
         out.append({"id": bid, "nr": nr, "code": codes[bid], "abstand": None if vorher is None else round(s - vorher, 3),
@@ -849,21 +956,39 @@ def reihe_aendern(docs: list[dict], p: Projekt, op: dict) -> None:
             raise ValueError("Standardabstand muss positiv sein")
         p.reihe["standard"] = s
     if op.get("reihenfolge"):
-        alle = [bid for bid, _, _ in bohrungen(docs)]
-        neu = [bid for bid in op["reihenfolge"] if bid in alle]
-        p.reihe["reihenfolge"] = neu + [bid for bid in _reihenfolge(docs, p) if bid not in neu]
+        alt, vorher = _reihenfolge(docs, p), _vorgaenger(docs, p)
+        neu = [bid for bid in dict.fromkeys(op["reihenfolge"]) if bid in alt]
+        for k, bid in enumerate(alt):                    # nicht genannt (entfernt): bleibt hinter seinem Vorgaenger
+            if bid not in neu:
+                neu.insert(neu.index(alt[k - 1]) + 1 if k else 0, bid)
+        p.reihe["reihenfolge"] = neu
+        nachher = _vorgaenger(docs, p)
+        for bid in p.reihe["abstand"]:                   # wer jetzt hinter einer anderen steht, misst von ihr aus
+            if vorher.get(bid, (None,))[0] != nachher.get(bid, (None,))[0]:
+                _bezug_setzen(p, bid, nachher.get(bid, (None,))[0])
+    vor = _vorgaenger(docs, p) if op.get("abstand") else {}
     for bid, a in (op.get("abstand") or {}).items():
         p.reihe["station"].pop(bid, None)
         if zahl(a) is None:
-            p.reihe["abstand"].pop(bid, None)
+            _abstand_weg(p, bid)
         else:
             p.reihe["abstand"][bid] = zahl(a)
+            _bezug_setzen(p, bid, vor.get(bid, (None,))[0])
     for bid, s in (op.get("station") or {}).items():
         if zahl(s) is None:
             p.reihe["station"].pop(bid, None)
         else:
             p.reihe["station"][bid] = zahl(s)
-            p.reihe["abstand"].pop(bid, None)
+            _abstand_weg(p, bid)
+
+
+def _bezug_setzen(p: Projekt, bid: str, vorher: str | None) -> None:
+    """Der Abstand von bid ist zu der Bohrung gemessen, die in der Liste davor steht (None: bid steht am Anfang)."""
+    von = p.reihe.setdefault("abstand_von", {})
+    if vorher is None:
+        von.pop(bid, None)
+    else:
+        von[bid] = vorher
 
 
 # ---------------------------------------------------------------- Kalibrierung der Unterlage
@@ -993,6 +1118,8 @@ def modell_eingabe(docs: list[dict], p: Projekt, e: Einstellungen | None = None)
             gewaehlt.append((bid, b))
     for d in neu:
         d["boreholes"] = [b for b in d["boreholes"] if not b.pop("_raus", False)]
+    mehrfach = ei.eindeutige_codes(neu)                  # gleiche Bezeichnung in zwei Gutachten: wie kennungen()
+    hinweise += mehrfach
 
     ohne_gok = [b for _, b in gewaehlt if b.get("gok_nhn") is None]
     if ohne_gok and e.gok_relativ and len(ohne_gok) == len(gewaehlt):
@@ -1025,11 +1152,16 @@ def modell_eingabe(docs: list[dict], p: Projekt, e: Einstellungen | None = None)
         for bid, b in gewaehlt:
             if b.get("x") is not None and b.get("y") is not None:
                 lage[bid] = (float(b["x"]), float(b["y"]), b.get("coord_source") or "PDF")
+        lokal = sum(1 for bid, b in gewaehlt if bid in lage and b.get("coord_source") == "Plan (kalibriert)"
+                    and not b.get("crs_epsg"))
+        if lokal:
+            hinweise.append(f"{lokal} Bohrungen auf einem Plan ohne Koordinatensystem gesetzt: Lage nur lokal (EPSG in "
+                            "der Kalibrierung des Plans eintragen).")
         ohne = sum(1 for bid, b in gewaehlt if bid not in lage)
         if ohne:
             hinweise.append(f"{ohne} Bohrungen ohne Koordinaten bleiben draussen (eintragen, im Viewer auf den Plan "
                             "setzen oder Lage 'Reihe' waehlen).")
-    return Vorbereitung(neu, hinweise, raus, lage)
+    return Vorbereitung(neu, hinweise, raus, lage, mehrfach)
 
 
 def ursprung(p: Projekt, vorb: Vorbereitung, standort: dict | None = None) -> tuple[float, float]:
@@ -1065,7 +1197,8 @@ def durchmesser_auto(vorb: Vorbereitung) -> float:
 
 
 def durchmesser_je_code(docs: list[dict], p: Projekt) -> dict[str, float]:
-    return {b["code"]: float(p.bohrung[bid]["durchmesser"]) for bid, _, b in bohrungen(docs)
+    kennung = kennungen(docs, p)
+    return {kennung.get(bid, b["code"]): float(p.bohrung[bid]["durchmesser"]) for bid, _, b in bohrungen(docs)
             if p.bohrung.get(bid, {}).get("durchmesser")}
 
 
@@ -1078,6 +1211,7 @@ def viewer_bohrungen(docs: list[dict], p: Projekt, vorb: Vorbereitung, bericht: 
     ohne_gok_raus = any("ohne GOK bleiben draussen" in h for h in vorb.hinweise)
     wirksam = {bid: b for bid, _, b in bohrungen(wirksame_docs(docs, p))}
     auto = p.durchmesser or durchmesser_auto(vorb)
+    kennung = kennungen(docs, p)
     out = []
     for bid, _, b0 in bohrungen(docs):
         if not wert(p, bid, b0, "modell", doppelt):
@@ -1091,9 +1225,9 @@ def viewer_bohrungen(docs: list[dict], p: Projekt, vorb: Vorbereitung, bericht: 
             drin = bid in vorb.lage and (gok is not None or not ohne_gok_raus)
             grund = "" if drin else ("ohne Lage" if bid not in vorb.lage else "ohne GOK")
         else:
-            drin, grund = b["code"] in im_modell, raus.get(b["code"], "")
+            drin, grund = kennung[bid] in im_modell, raus.get(kennung[bid], "")
         offen = sum(not ly.get("soil_class") and not ly.get("geprueft") for ly in schichten)
-        out.append({"id": bid, "code": b["code"], "x": x, "y": y, "quelle": quelle,
+        out.append({"id": bid, "code": kennung[bid], "x": x, "y": y, "quelle": quelle,
                     "gok": 0.0 if gok is None else float(gok), "gok_bekannt": gok is not None,
                     "gok_pdf": b0.get("gok_nhn") is not None, "gok_quelle": gok_quelle(p, bid, b0),
                     "herkunft": b0.get("herkunft") or "",
@@ -1125,6 +1259,14 @@ def laden(d: dict) -> Projekt:
     if u.get("kalibrierung") and "punkte" in u["kalibrierung"]:           # Projekt aus App v2 (zwei Passpunkte)
         u["kalibrierung"] = kalibrierung_aus_punkten(u["kalibrierung"]["punkte"], u.get("art", "plan"),
                                                      u["kalibrierung"].get("epsg"))
+    # Frueher bekam eine Lage von einem Plan ohne Koordinatensystem kein eigenes und erbte so das der Bohrung: sie ist
+    # lokal. Hat der geladene Plan immer noch keines, stammt sie von ihm und bekommt es, sobald es nachgetragen wird
+    kal = _plan_kalibrierung(p)
+    for o in [*p.bohrung.values(), *p.sondierung.values()]:
+        if o.get("quelle") == "Plan (kalibriert)" and "epsg" not in o:
+            o["epsg"] = None
+            if kal and not kal.get("epsg"):
+                o["plan"] = plan_kennung(p)
     return p
 
 
@@ -1140,15 +1282,10 @@ def ereignis_anwenden(p: Projekt, ereignis: dict | None, docs: list[dict] | None
     if typ == "gok" and _gok_aus_pdf(docs, ereignis["id"]):
         return False
     if typ == "lage":
-        kal = (p.unterlage or {}).get("kalibrierung") or {}
-        o = p.bohrung.setdefault(ereignis["id"], {})
-        o.update(x=float(ereignis["x"]), y=float(ereignis["y"]),
-                 quelle="Plan (kalibriert)" if kal else "manuell (Viewer)")
-        if kal.get("epsg"):
-            o["epsg"] = int(kal["epsg"])
+        _lage_gezogen(p, ereignis["id"], ereignis["x"], ereignis["y"])
     elif typ == "station":
         p.reihe["station"][ereignis["id"]] = float(ereignis["station"])
-        p.reihe["abstand"].pop(ereignis["id"], None)
+        _abstand_weg(p, ereignis["id"])
     elif typ == "gok":
         o = p.bohrung.setdefault(ereignis["id"], {})
         o["gok"] = float(ereignis["gok"])
@@ -1157,7 +1294,7 @@ def ereignis_anwenden(p: Projekt, ereignis: dict | None, docs: list[dict] | None
         wert_ = ereignis.get("wert")
         if wert_ is None and "punkte" in ereignis:
             wert_ = {"punkte": ereignis["punkte"], "epsg": ereignis.get("epsg")}
-        p.unterlage["kalibrierung"] = kalibrierung_pruefen(wert_, p.unterlage.get("art", "plan"))
+        _kalibrierung_setzen(p, wert_)
     elif typ == "geprueft":
         p.bohrung.setdefault(ereignis["id"], {})["geprueft"] = bool(ereignis["wert"])
     else:

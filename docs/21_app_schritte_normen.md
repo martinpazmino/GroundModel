@@ -957,20 +957,34 @@ takes on upload.
 Only what is supported goes as a value (a false position is worse than a missing one):
 
 - **Lage**: Rechts-/Hochwert only with an EPSG; a **Station** only in a Längsschnitt project (*Lage:
-  Reihe*) where it was set in the section or measured from a Bohrung set there. A schematic Reihe
-  (standard spacing), local coordinates without EPSG and a relative start stay empty; GroundTunnel then
-  takes Station and Versatz from its Lageplan or Längsschnitt under the same Kennung.
+  Reihe*) where it was set in the section or measured, without a gap, from a Bohrung set there. A schematic
+  Reihe (standard spacing), everything measured from such a Bohrung, local coordinates without EPSG and a relative
+  start stay empty; GroundTunnel then takes Station and Versatz from its Lageplan or Längsschnitt under the same
+  Kennung. A distance belongs to the Bohrung it was measured from (the one above it in the table when it was typed):
+  removing that Bohrung, or leaving it out for a missing GOK, moves nothing. A project saved before this has no such
+  reference; with a removed Bohrung in between the Station stays empty until the distance is typed again.
+- **Lage from a Lageplan** has the system of the plan, also when it has none: then it is local and not in the package.
+  Entering the EPSG in the same calibration gives it to the Bohrungen and Sondierungen already set on that plan.
+- **Kennung**: one Kennung is one Bohrung (or one Sondierung). When two Gutachten both have a *B 1* and both are in
+  the model, they become *B 1 (Dok. 1)* and *B 1 (Dok. 2)* in the model, the viewer, the IFC (`Code_Gutachten` keeps
+  the name of the report) and the package; the hints name the documents. By default the second one is left out as
+  *doppelt*, and the package says so, as for every Bohrung the project leaves out.
 - **Height**: only m NHN (from the PDF, the DGM or typed); a relative GOK goes without height.
 - **Einheit per Schicht** by height, like the Bodenschichten of the IFC: a Schicht that lies in two
-  Einheiten at a Bohrung is cut at the surface; a part below the base of the model keeps no Einheit.
+  Einheiten at a Bohrung is cut at the surface; a part below the base of the model keeps no Einheit. The depths are
+  those of the model: where Schichten overlap (one side of a boundary corrected, the other not), the upper edge moves to
+  the lower edge above, in the package and in the column of the IFC, with a hint.
 - **Sondierungen** with values only, converted when the unit was read (MN/m² = MPa, kPa ÷ 1000, R_f
   in %); a curve without a read unit is left out and named in the hints; `>50` goes as 50 and is
-  counted as censored.
+  counted as censored. `schlagzahl_n10` is blows per 10 cm only: a Sondierung counted per 20 or 30 cm (DPSH, SRS) is
+  left out and named, not converted.
 - **Prüfstand**: unreviewed Bohrungen go along; `herkunft.json` names them and GroundTunnel marks
   them. Bohrungen left out of the model are not in the package.
 
 Tests: [`tests/test_groundpackage.py`](../tests/test_groundpackage.py) (handoff with token and CORS,
-schema, sha256, rows, Einheiten, cut Schichten, positions, heights and units).
+schema, sha256, rows, Einheiten, cut Schichten, positions, heights and units) and
+[`tests/test_paket_nur_belegtes.py`](../tests/test_paket_nur_belegtes.py) (the eight cases in which the package
+carried something nobody had measured); the command line in `services/modeler/tests/test_kennungen.py`.
 
 ### 5.5 The Beispielvortrieb: one example for the whole family
 

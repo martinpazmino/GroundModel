@@ -12,7 +12,7 @@ import argparse
 import json
 from pathlib import Path
 
-from .einheiten import einheiten_aus_vorgabe
+from .einheiten import eindeutige_codes, einheiten_aus_vorgabe
 from .modell import bauen, bericht, ifc_schreiben
 
 
@@ -30,6 +30,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--ohne-bohrsaeulen", action="store_true")
     a = ap.parse_args(argv)
     docs = [json.loads(p.read_text()) for p in a.jsons]
+    doppelt = eindeutige_codes(docs)
     vorgabe = einheiten_aus_vorgabe(json.loads(a.einheiten.read_text())) if a.einheiten else None
     try:
         m = bauen(docs, vorgabe, a.methode, a.raster, a.puffer, a.basis)
@@ -49,7 +50,7 @@ def main(argv: list[str] | None = None) -> int:
               f"unbekannt {len(e['bohrungen']['unbekannt'])}")
     for x in m.ausgeschlossen:
         print(f"  nicht im Modell: {x['code']} ({x['grund']})")
-    for h in m.hinweise:
+    for h in doppelt + m.hinweise:
         print(f"  Hinweis: {h}")
     return 0
 

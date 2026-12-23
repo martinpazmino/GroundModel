@@ -141,7 +141,8 @@ class IfcAusgabe:
             "IfcPropertyTableValue", Name=name, Specification=beschreibung,
             DefiningValues=[f.create_entity("IfcLengthMeasure", float(t)) for t in tiefen],
             DefinedValues=[f.create_entity("IfcReal", float(w)) for w in werte],
-            Expression=f"Tiefe [m] -> {name} [{einheit}]", CurveInterpolation="LINEAR" if name != "N10" else "NOTDEFINED")
+            Expression=f"Tiefe [m] -> {name} [{einheit}]",
+            CurveInterpolation="NOTDEFINED" if name in ("N10", "Schlagzahl") else "LINEAR")
 
     def sondierung(self, s: dict, xy: tuple[float, float], durchmesser: float = 0.4):
         """Sondierung (Issue #27, docs/05 §7) als IfcBorehole mit ObjectType 'Sondierung <Art>' (IFC 4.3 kennt keine
@@ -177,8 +178,11 @@ class IfcAusgabe:
 
     def bohrung(self, dokument: dict, b: dict, xy: tuple[float, float], lage: str, hoehe: str | None = None,
                 psets_je_schicht: list[dict] | None = None,
-                durchmesser: float = 1.0, durchmesser_quelle: str = "Standard (Darstellung)"):
-        """IfcBorehole mit Schichten als Prismen (N1); xy lokal. Durchmesser der Saeule in m (Darstellung)."""
+                durchmesser: float = 1.0, durchmesser_quelle: str = "Standard (Darstellung)",
+                schichten: list[dict] | None = None):
+        """IfcBorehole mit Schichten als Prismen (N1); xy lokal. Durchmesser der Saeule in m (Darstellung).
+        schichten: die Schichten des Modells (Bohrung.schichten); wo es eine ueberlappende Oberkante versetzt hat
+        (``von_gelesen``), gilt seine Tiefe, damit Saeule, Koerper und Paket dieselbe Grenze zeigen."""
         f = self.f
         ent = api.root.create_entity(f, ifc_class="IfcBorehole", name=b["code"])
         api.spatial.assign_container(f, products=[ent], relating_structure=self.site)
@@ -199,6 +203,7 @@ class IfcAusgabe:
                 "Art_offen": any(wasser.art(g.get("kind")) == "unbestimmt" for g in gw)})
         prov = (b.get("provenance") or [{}])[0]
         self._pset(ent, "CPset_Herkunft", {
+            "Code_Gutachten": b.get("code_pdf"),            # nur wenn der Name eine Kennung ist (Bezeichnung mehrfach)
             "Dokument": dokument["file"], "SHA256": dokument.get("sha256"), "Parser": dokument.get("parser_version"),
             "Seite": int(prov["page"]) + 1 if prov.get("page") is not None else None, "Methode": prov.get("method"),
             "Lage": lage, "Hoehe": hoehe or ("m NHN" if b.get("gok_nhn") is not None else "relativ (GOK unbekannt)"),
@@ -215,13 +220,24 @@ class IfcAusgabe:
         z0 = b["gok_nhn"] if b.get("gok_nhn") is not None else 0.0
         strata = []
         for k, ly in enumerate(b["layers"]):
+            ms = schichten[k] if k < len(schichten or []) else {}
+            if "von_gelesen" in ms:
+                gelesen, sichtbar = float(ly["top_depth"]), ms["bis"] - ms["von"] > 1e-6
+                ly = {**ly, "issues": [*(ly.get("issues") or []),
+                                       f"Ueberlappung: Oberkante von {gelesen:.2f} auf {ms['von']:.2f} m gesetzt" if sichtbar
+                                       else "Ueberlappung: ganz in der Schicht darueber, ohne Koerper"]}
+                if sichtbar:                               # sonst bleiben die gelesenen Tiefen stehen, nur der Koerper fehlt
+                    ly["top_depth"] = ms["von"]
+            else:
+                sichtbar = True
             s = api.root.create_entity(
                 f, ifc_class="IfcGeotechnicalStratum", predefined_type="SOLID",
                 name=f"{b['code']} {ly['top_depth']:.2f}-{ly['bottom_depth']:.2f} {ly['soil_class'] or '?'}")
             s.Description = "Bohrsaeule"
-            kn, fl = prisma(xy[0], xy[1], z0 - ly["top_depth"], z0 - ly["bottom_depth"], r=float(durchmesser) / 2)
-            self._geometrie(s, kn, fl, farbe(ly["soil_class"]), farbschluessel(ly["soil_class"]) or "unbekannt",
-                            geschlossen=True)
+            if sichtbar:
+                kn, fl = prisma(xy[0], xy[1], z0 - ly["top_depth"], z0 - ly["bottom_depth"], r=float(durchmesser) / 2)
+                self._geometrie(s, kn, fl, farbe(ly["soil_class"]), farbschluessel(ly["soil_class"]) or "unbekannt",
+                                geschlossen=True)
             self._pset(s, "Pset_GeotechnicalStratumCommon", {"Status": "EXISTING"})
             pv = (ly.get("provenance") or [{}])[0]
             self._pset(s, "CPset_Schichtenverzeichnis", {

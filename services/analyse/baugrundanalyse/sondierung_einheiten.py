@@ -5,14 +5,9 @@ auf Lagerungsdichte oder Konsistenz (die legt der Gutachter fest, docs/05, docs/
 from __future__ import annotations
 
 import numpy as np
+from baugrundmodell import schlagzahl
 
 from .virtuell import _dreieck
-
-
-def _wert(v) -> tuple[float | None, bool]:
-    if isinstance(v, dict):
-        return (None if v.get("wert") is None else float(v["wert"])), bool(v.get("zensiert"))
-    return (None if v is None else float(v)), False
 
 
 def werte_je_einheit(m, sondierungen: list[dict]) -> tuple[dict[str, dict], list[str]]:
@@ -35,12 +30,15 @@ def werte_je_einheit(m, sondierungen: list[dict]) -> tuple[dict[str, dict], list
         if abs(gok - z[0]) > 1.0:
             hinweise.append(f"{s['code']}: GOK {gok:.2f} weicht {gok - z[0]:+.2f} m vom Modell ab – Zuordnung prüfen")
         dph = str(s.get("art", "")).upper().startswith(("DP", "SRS"))
+        if dph and not schlagzahl.ist_n10(s.get("werte") or []):
+            hinweise.append(f"{s['code']}: Schlagzahl je {schlagzahl.stufe_cm(s['werte'])} cm, kein N10 – nicht zugeordnet")
+            continue
         draussen = 0
         for r in s.get("werte") or []:
             if dph:
                 if len(r) < 3:
                     continue
-                wert, zen = _wert(r[2])
+                wert, zen = schlagzahl.wert(r[2])
                 tiefe = (float(r[0]) + float(r[1])) / 2
                 groesse = "N10"
             else:
