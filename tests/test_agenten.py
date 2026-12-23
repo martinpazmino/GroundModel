@@ -281,3 +281,51 @@ def test_ueberlast_weicht_auf_ein_freies_modell_aus(repo):
     assert b["urteil"] == "ok" and b["modelle"] == ["gemini-3.5-flash-lite"]
     assert [x["modell"] for x in anb.anfragen] == ["gemini-3.8-flash", "gemini-3.5-flash-lite"]
     assert protokoll.summe(repo / ".agenten")["fehler"] == 1                    # der Fehlversuch steht im Protokoll
+
+
+def test_pfade_des_modells_bleiben_im_arbeitsbaum(tmp_path):
+    def grund(datei):
+        return ablauf._ablehnen([{"datei": datei, "alt": "", "neu": "x"}], tmp_path)
+    for datei in ("../../x.py", "/etc/x.py", "a/../../x.py", ".git/config", ""):
+        assert "außerhalb" in grund(datei)[0], datei
+    for datei in ("./CLAUDE.md", "ui/../CLAUDE.md", "./benchmark/x.json"):
+        assert "geschützt" in grund(datei)[0], datei
+    x = {"datei": "./ui/neu.py", "alt": "", "neu": "x"}
+    assert ablauf._ablehnen([x], tmp_path) == [] and x["datei"] == "ui/neu.py"
+
+
+def test_diff_und_protokoll_gehen_gefiltert_hinaus(tmp_path):
+    teil = "diff --git a/{0} b/{0}\n--- a/{0}\n+++ b/{0}\n@@ -1 +1 @@\n+{1}\n"
+    diff = teil.format("ui/a.py", "ok") + teil.format("benchmark/groundtruth_sondierungen/x.json", "Wahrheit") \
+        + teil.format("ui/b.py", "gh" + "p_" + "a" * 36)
+    rein, weg = kontext.diff_filtern(diff)
+    assert rein == teil.format("ui/a.py", "ok") and weg == ["benchmark/groundtruth_sondierungen/x.json", "ui/b.py"]
+    text = kontext.log_saeubern(f"{tmp_path.resolve()}/ui/a.py: Fehler\nkey gh" + "p_" + "a" * 36, tmp_path)
+    assert text == "./ui/a.py: Fehler\n[Zeile mit Geheimnis ausgelassen]"
+
+
+def test_baseline_wird_nicht_still_kleiner(tmp_path, monkeypatch):
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("regression", Path(__file__).resolve().parents[1] / "benchmark/regression.py")
+    reg = importlib.util.module_from_spec(spec)
+    monkeypatch.setattr(sys, "path", list(sys.path))
+    spec.loader.exec_module(reg)
+    modul, basis = tmp_path / "m.py", tmp_path / "b.json"
+    modul.write_text("RULES = {}\n", encoding="utf-8")
+    gut = reg.GOOD[0] if isinstance(reg.GOOD, (list, tuple)) else sorted(reg.GOOD)[0]
+    alt = {"synth/a": {gut: "3/3"}, "synth/b": {gut: "2/2"}}
+    basis.write_text(json.dumps(alt), encoding="utf-8")
+    monkeypatch.setattr(reg, "cases", lambda args: [("synth/a", None, None)])
+    monkeypatch.setattr(reg, "found_dict", lambda mod, pdf: None)
+    stand = {"wert": "3/3"}
+    monkeypatch.setattr(reg, "score", lambda gt, f: {gut: stand["wert"]})
+
+    def lauf(*mehr):
+        monkeypatch.setattr(sys, "argv", ["regression", "--module", str(modul), "--baseline", str(basis), "--write", *mehr])
+        return reg.main()
+    assert lauf() == 1 and json.loads(basis.read_text(encoding="utf-8")) == alt          # b lief nicht
+    monkeypatch.setattr(reg, "cases", lambda args: [("synth/a", None, None), ("synth/b", None, None)])
+    stand["wert"] = "1/3"
+    assert lauf() == 1 and json.loads(basis.read_text(encoding="utf-8")) == alt          # schlechter
+    lauf("--trotzdem", "Beispiel")
+    assert json.loads((tmp_path / "b.modul.json").read_text(encoding="utf-8"))["trotzdem"] == "Beispiel"

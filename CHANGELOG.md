@@ -169,6 +169,9 @@ the version is the app version shown in the footer (`server/api.py`, `VERSION`).
   never *bindig*.
 
 ### Fixed
+- Agents and baseline: paths from a model's answer stay inside the worktree and are checked against the protected list
+  after normalising; diff and test log go out without blocked files, secrets and local folders; `regression.py --write`
+  refuses missing or worse cases (`--trotzdem GRUND` overrides and records why); CI runs `agenten doku`.
 - Server (D117): an uploaded extraction with an incomplete Bohrung gives a message instead of an endless wait; with many
   projects at once an export no longer ends in "nicht gefunden"; reading stages that failed are named in the step
   *Bohrungen* instead of looking like "none in the report"; an unreadable `projekt.json` is kept as `projekt.json.defekt`

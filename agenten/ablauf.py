@@ -95,6 +95,9 @@ def review(repo: Path, e: Einstellungen, anbieter, basis: str = "HEAD", stark: b
     diff = _diff(repo, basis)
     if not diff.strip():
         return a.bericht({"status": "nichts_zu_pruefen", "urteil": "ok", "befunde": []})
+    diff, ausgelassen = kontext.diff_filtern(diff)
+    if not diff.strip():
+        return a.bericht({"status": "nichts_mitgeschickt", "urteil": "nachbessern", "befunde": [], "ausgelassen": ausgelassen})
     dateien = kontext.dateien_aus_diff(diff)
     # Gruppen nach Bereich, parallel geprueft, wenn der Diff gross ist
     gruppen: dict[str, list[str]] = {}
@@ -104,10 +107,11 @@ def review(repo: Path, e: Einstellungen, anbieter, basis: str = "HEAD", stark: b
         gruppen = {"alle": dateien}
 
     def pruefen_gruppe(liste: list[str]) -> dict:
-        teil = _git(repo, "diff", basis, "--", *liste) if len(gruppen) > 1 else diff
+        teil = kontext.diff_filtern(_git(repo, "diff", basis, "--", *liste))[0] if len(gruppen) > 1 else diff
         paket, info = kontext.packen(repo, liste, BUDGET["pruefer"] - kontext.tokens(teil), nummern=True)
         modell = modelle.waehlen("pruefer", e, liste, stark)
-        d = a.rufen("pruefer", modell, f"DIFF:\n{teil}\n\nDATEIEN:\n{paket}\n\nNicht mitgeschickt: {json.dumps(info)}")
+        d = a.rufen("pruefer", modell, f"DIFF:\n{teil}\n\nDATEIEN:\n{paket}\n\nNicht mitgeschickt: {json.dumps(info)}"
+                  + (f"\nAus dem Diff ausgelassen: {ausgelassen}" if ausgelassen else ""))
         a.nachricht("pruefer", "claude", "urteil", d.get("zusammenfassung", ""), [f"{b.get('datei')}:{b.get('zeile')}"
                     for b in d.get("befunde", [])])
         return d
@@ -116,15 +120,31 @@ def review(repo: Path, e: Einstellungen, anbieter, basis: str = "HEAD", stark: b
         teile = list(pool.map(pruefen_gruppe, gruppen.values()))
     befunde = sorted((b for t in teile for b in t.get("befunde", [])), key=lambda b: -SCHWERE.get(b.get("schwere"), 0))
     urteil = max((t.get("urteil", "ok") for t in teile), key=lambda u: {"ok": 0, "nachbessern": 1, "ablehnen": 2}.get(u, 1))
-    return a.bericht({"status": "fertig", "basis": basis, "dateien": dateien, "urteil": urteil, "befunde": befunde,
+    return a.bericht({"status": "fertig", "basis": basis, "dateien": dateien, "ausgelassen": ausgelassen, "urteil": urteil,
+                      "befunde": befunde,
                       "zusammenfassung": [t.get("zusammenfassung", "") for t in teile]})
 
 
 # ------------------------------------------------------------------ diagnose
-def _ablehnen(aenderungen: list[dict]) -> list[str]:
+def _pfad(baum: Path, datei: str) -> str | None:
+    """Pfad aus der Antwort des Modells relativ zum Arbeitsbaum, ohne ./ und ..; None, wenn er hinausfuehrt."""
+    wurzel = baum.resolve()
+    ziel = (wurzel / datei).resolve()
+    if ziel == wurzel or not ziel.is_relative_to(wurzel):
+        return None
+    rel = ziel.relative_to(wurzel).as_posix()
+    return None if rel == ".git" or rel.startswith(".git/") else rel
+
+
+def _ablehnen(aenderungen: list[dict], baum: Path) -> list[str]:
+    """Gruende gegen die Aenderungen; schreibt den geprueften Pfad in jede, damit _anwenden denselben nimmt."""
     gruende = []
     for x in aenderungen:
-        d = str(x.get("datei", ""))
+        d = _pfad(baum, str(x.get("datei", "")))
+        if d is None:
+            gruende.append(f"{x.get('datei')}: außerhalb des Arbeitsbaums")
+            continue
+        x["datei"] = d
         if d.startswith(GESCHUETZT) or d in GESCHUETZT:
             gruende.append(f"{d}: geschützt")
         if "/test" in "/" + d or d.startswith("tests/"):
@@ -184,7 +204,7 @@ def diagnose(repo: Path, e: Einstellungen, anbieter, befehl: str = "", log: str 
             return a.bericht({"status": "kein_fehler", "befehl": befehl})
     if not log.strip():
         raise ValueError("diagnose braucht --befehl oder --log")
-    kurz = kontext.log_kuerzen(log)
+    kurz = kontext.log_saeubern(kontext.log_kuerzen(log), repo)
     erlaubt = kontext.verfolgt(repo)
     dateien = kontext.dateien_aus_log(kurz, erlaubt)[:8]
     modell = modelle.waehlen("testanalyst", e, dateien, stark)
@@ -213,7 +233,7 @@ def diagnose(repo: Path, e: Einstellungen, anbieter, befehl: str = "", log: str 
     for runde in range(1, runden + 1):
         a.nachricht("testanalyst", "pruefer", "patch", d.get("ursache", ""), d.get("belege"), d.get("vertrauen"))
         aenderungen = d.get("aenderungen") or []
-        abgelehnt = _ablehnen(aenderungen)
+        abgelehnt = _ablehnen(aenderungen, baum)
         if abgelehnt:
             break
         fehler = _anwenden(baum, aenderungen)
@@ -226,7 +246,7 @@ def diagnose(repo: Path, e: Einstellungen, anbieter, befehl: str = "", log: str 
         diff = _git(baum, "diff")
         (a.ordner / "patch.diff").write_text(diff, encoding="utf-8")
         ergebnis = ("Befehl danach: " + ("grün" if nachher_code == 0 else f"rot (Code {nachher_code})\n"
-                                          + kontext.log_kuerzen(nachher_log, 60))) if befehl else "nicht ausgeführt"
+                                          + kontext.log_saeubern(kontext.log_kuerzen(nachher_log, 60), baum))) if befehl else "nicht ausgeführt"
         geaendert = kontext.dateien_aus_diff(diff)
         pruefer = a.rufen("pruefer", modelle.waehlen("pruefer", e, geaendert, stark),
                           f"URSACHE laut Testanalyst: {d.get('ursache')}\n\nDIFF:\n{diff}\n\nTEST: {ergebnis}")
