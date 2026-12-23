@@ -121,7 +121,7 @@ function dateienSetzen(liste: FileList | null | undefined) {
 }
 
 async function entfernen(sig: string, name: string) {
-  if (!confirm(`Projekt „${name}“ mit allen Korrekturen löschen? Das Gutachten selbst bleibt unberührt.`)) return;
+  if (!confirm(`Projekt „${name}“ mit allen Korrekturen löschen? Auch die hier abgelegte Kopie des Gutachtens und die Seitenbilder werden gelöscht, wenn kein anderes Projekt sie nutzt. Ihre eigene Datei bleibt unberührt.`)) return;
   await versuchen(() => api.loeschen(sig));
   await projekteLaden();
 }

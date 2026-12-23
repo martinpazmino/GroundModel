@@ -56,6 +56,41 @@ def anmeldung_ok(kopf: str | None, passwort: str, benutzer: str = "") -> bool:
     return secrets.compare_digest(wort.encode(), passwort.encode()) and name_ok
 
 
+class Groessengrenze:
+    """Zaehlt die Bytes beim Empfang: eine Anfrage in Stuecken (chunked) nennt ihre Groesse vorher nicht (D117)."""
+
+    def __init__(self, app, max_bytes: int):
+        self.app, self.max_bytes = app, max_bytes
+
+    async def __call__(self, scope, receive, send):
+        if scope["type"] != "http":
+            return await self.app(scope, receive, send)
+        stand = {"bytes": 0, "zu_gross": False, "begonnen": False}
+
+        async def empfangen():
+            nachricht = await receive()
+            stand["bytes"] += len(nachricht.get("body") or b"")
+            if stand["bytes"] > self.max_bytes:
+                stand["zu_gross"] = True
+                return {"type": "http.disconnect"}             # der Rest wird nicht mehr gelesen
+            return nachricht
+
+        async def senden(nachricht):
+            if stand["zu_gross"] and not stand["begonnen"]:
+                return                                         # statt der Folgefehler kommt unten die 413
+            stand["begonnen"] = True
+            await send(nachricht)
+
+        try:
+            await self.app(scope, empfangen, senden)
+        except Exception:                                      # noqa: BLE001 - Abbruch, den die Grenze ausgeloest hat
+            if not stand["zu_gross"]:
+                raise
+        if stand["zu_gross"] and not stand["begonnen"]:
+            await JSONResponse({"detail": f"Anfrage zu groß (höchstens {self.max_bytes / 1024 / 1024:g} MB)"},
+                               status_code=413)(scope, receive, send)
+
+
 class Aenderungen(BaseModel):
     ops: list[dict]
 
@@ -140,7 +175,12 @@ def app_erstellen(arbeit: Path | None = None, passwort: str | None = None, max_m
             laenge = request.headers.get("content-length", "")
             if laenge.isdigit() and int(laenge) > max_mb * 1024 * 1024:
                 return JSONResponse({"detail": f"Anfrage zu groß (höchstens {max_mb:g} MB)"}, status_code=413)
+            if request.method not in ("GET", "HEAD", "OPTIONS") \
+                    and request.headers.get("sec-fetch-site", "same-origin") not in ("same-origin", "none"):
+                return JSONResponse({"detail": "Anfrage von einer fremden Seite"}, status_code=403)   # Browser nennt sie
         return await call_next(request)
+
+    app.add_middleware(Groessengrenze, max_bytes=int(max_mb * 1024 * 1024))
 
     @app.exception_handler(KeyError)
     async def nicht_gefunden(_: Request, err: KeyError):
