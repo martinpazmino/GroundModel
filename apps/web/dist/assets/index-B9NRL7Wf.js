@@ -47,7 +47,7 @@ import"./viewer-C5b86ahh.js";import{_ as Ce}from"./preload-helper-Ct5FWWRu.js";/
         </div>
         <p class="leise klein">ETRS89/UTM, nur Deutschland. ${p("karte")}</p>
       </details>
-    </section>`}async function Qe(e){const n=await v(()=>k.beispiel(e),"Beispiel wird geöffnet …");n?.projekt?await se(n.projekt,n.schritt??"bohrungen"):n?.auftrag&&await Zn(n.auftrag)}function mn(e){H=[...e??[]].filter(n=>/\.(pdf|json|xml)$/i.test(n.name)),e?.length&&!H.length&&A("Bitte PDF-Dateien wählen (oder eine Extraktion als JSON, Bohrungen als BoreholeML).","warn"),m()}async function xt(e,n){confirm(`Projekt „${n}“ mit allen Korrekturen löschen? Das Gutachten selbst bleibt unberührt.`)&&(await v(()=>k.loeschen(e)),await an())}function Dt(){const e=s.auftrag,n=!!s.info?.ocr;return a`
+    </section>`}async function Qe(e){const n=await v(()=>k.beispiel(e),"Beispiel wird geöffnet …");n?.projekt?await se(n.projekt,n.schritt??"bohrungen"):n?.auftrag&&await Zn(n.auftrag)}function mn(e){H=[...e??[]].filter(n=>/\.(pdf|json|xml)$/i.test(n.name)),e?.length&&!H.length&&A("Bitte PDF-Dateien wählen (oder eine Extraktion als JSON, Bohrungen als BoreholeML).","warn"),m()}async function xt(e,n){confirm(`Projekt „${n}“ mit allen Korrekturen löschen? Auch die hier abgelegte Kopie des Gutachtens und die Seitenbilder werden gelöscht, wenn kein anderes Projekt sie nutzt. Ihre eigene Datei bleibt unberührt.`)&&(await v(()=>k.loeschen(e)),await an())}function Dt(){const e=s.auftrag,n=!!s.info?.ocr;return a`
     <section class="weg" aria-labelledby="weg-gutachten">
       <div class="weg-symbol" aria-hidden="true">⇪</div>
       <h2 id="weg-gutachten">Gutachten</h2>
@@ -292,6 +292,7 @@ import"./viewer-C5b86ahh.js";import{_ as Ce}from"./preload-helper-Ct5FWWRu.js";/
       <p class="leise klein tasten">↑/↓ blättern · N nächste offene · G alle Schichten geprüft und weiter</p>
     </aside>`}function vn(){const e=s.z.pruefstand,[n,t]=e.bohrungen,[i,l]=e.schichten,r=Yn().flatMap(h=>h.befunde),o=r.filter(h=>h.stufe==="warnung").length,d=r.filter(h=>h.stufe==="hinweis").length;return a`
     <div class="pruefleiste">
+      ${s.z.lesefehler.map(h=>a`<p class="warn klein lesefehler">⚠ ${h}</p>`)}
       <div class="balken"><span>Bohrungen geprüft <b>${n}/${t}</b></span><progress max=${t||1} value=${n}></progress></div>
       <div class="balken"><span>Schichten geprüft <b>${i}/${l}</b></span><progress max=${l||1} value=${i}></progress></div>
       <span class=${`plakette ${e.unklassifiziert_offen?"warn":"ok"}`}>

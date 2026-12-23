@@ -207,6 +207,7 @@ select.epsg { width: 100%; max-width: 24rem; }
   grid-column: 1 / -1; display: flex; gap: 0.8rem; align-items: center; padding: 0.5rem 0.9rem; flex-wrap: wrap;
   background: var(--flaeche); border-bottom: 1px solid var(--linie);
 }
+.pruefleiste .lesefehler { flex: 1 0 100%; margin: 0; }
 .balken { display: flex; flex-direction: column; gap: 0.15rem; min-width: 11rem; font-size: 0.78rem; color: var(--leise); }
 .balken b { color: var(--text); }
 .plakette { font-size: 0.8rem; padding: 0.2rem 0.55rem; border-radius: 999px; border: 1px solid var(--linie); }

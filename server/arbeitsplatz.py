@@ -18,6 +18,7 @@ from __future__ import annotations
 import copy
 import hashlib
 import json
+import re
 import secrets
 import shutil
 import sys
@@ -99,6 +100,7 @@ STANDORT_BEISPIELE = {
                         394800.0, 5818400.0, 25833, "Beispiel Berlin"),
 }
 MODELLE_IM_SPEICHER = 6
+SHA16 = re.compile(r'"(?:sha256|sha)": "([0-9a-f]{16})')     # Dateien der Ablage heissen nach den ersten 16 Zeichen
 DGM_IM_SPEICHER = 2
 
 
@@ -109,10 +111,28 @@ def extraktion_aus_json(daten: bytes) -> list[dict]:
     except (UnicodeDecodeError, ValueError) as err:
         raise ValueError("weder PDF noch JSON der Extraktion") from err
     docs = obj if isinstance(obj, list) else [obj]
-    if not docs or not all(isinstance(d, dict) and isinstance(d.get("boreholes"), list) and "file" in (d.get("document") or {})
+    if not docs or not all(isinstance(d, dict) and isinstance(d.get("boreholes"), list)
+                           and isinstance(d.get("document"), dict) and isinstance(d["document"].get("file"), str)
                            for d in docs):
         raise ValueError("JSON ist keine Extraktion (document, boreholes)")
+    for d in docs:
+        for nr, b in enumerate(d["boreholes"], start=1):
+            _bohrung_pruefen(nr, b)
     return docs
+
+
+def _bohrung_pruefen(nr: int, b) -> None:
+    """Was jede Bohrung haben muss, damit die App mit ihr rechnen kann; sonst ValueError mit der Stelle."""
+    if not isinstance(b, dict) or not isinstance(b.get("code"), str) or not b["code"].strip():
+        raise ValueError(f"JSON: Bohrung {nr} ohne Bezeichnung (code)")
+    schichten = b.get("layers")
+    if schichten is not None and not isinstance(schichten, list):
+        raise ValueError(f"JSON: {b['code']}: layers ist keine Liste")
+    for k, ly in enumerate(schichten or [], start=1):
+        for feld in ("top_depth", "bottom_depth"):
+            w = ly.get(feld) if isinstance(ly, dict) else None
+            if isinstance(w, bool) or not isinstance(w, (int, float)) or not np.isfinite(w):
+                raise ValueError(f"JSON: {b['code']}, Schicht {k}: {feld} ist keine Zahl")
 
 
 def _ist_xml(daten: bytes) -> bool:
@@ -179,7 +199,10 @@ class Arbeitsplatz:
         self._sperre = threading.Lock()
         self._extraktion = threading.Lock()               # der Extraktor ist nicht fuer parallele Laeufe gebaut
         self._auftraege: dict[str, Auftrag] = {}
+        # Modelle aller Projekte: nur ueber _modell_holen/_modell_merken, die Sperre je Projekt schuetzt sie nicht (D117)
         self._modelle: OrderedDict[str, tuple[object, dict]] = OrderedDict()
+        self._modelle_sperre = threading.Lock()
+        self._loeschen_offen: set[str] = set()            # sha16 geloeschter Projekte, noch nicht aufgeraeumt
         self._analysen: OrderedDict[str, dict] = OrderedDict()   # Ground Analysis je Modell (docs/27 G2)
         self._dgm: OrderedDict[tuple, gelaende.Raster] = OrderedDict()
         self._dgm_sperre = threading.Lock()              # Cache wird von mehreren Projekten (Threads) benutzt
@@ -207,10 +230,7 @@ class Arbeitsplatz:
             alt = self.arbeit / "projekte" / f"{sig}.json"           # Stand aus der Streamlit-App v2 (gleiche Signatur)
             for datei in (ordner / "projekt.json", alt):
                 if p is None and datei.exists():
-                    try:
-                        p = pj.laden(json.loads(datei.read_text(encoding="utf-8")))
-                    except (ValueError, TypeError, KeyError):
-                        p = None                          # kaputter Stand: neu beginnen
+                    p = self._stand_lesen(datei)
             if p is not None and not p.name:
                 p.name = pj.neues_projekt(docs, sig).name
             docs = self._mit_fremd(sig, docs)
@@ -224,10 +244,32 @@ class Arbeitsplatz:
             if not (ordner / "docs.json").exists():
                 raise KeyError(sig)
             docs = self._mit_fremd(sig, json.loads((ordner / "docs.json").read_text(encoding="utf-8")))
-            p = pj.laden(json.loads((ordner / "projekt.json").read_text(encoding="utf-8"))) \
-                if (ordner / "projekt.json").exists() else pj.neues_projekt(docs, sig)
-            self._projekte[sig] = (docs, p)
+            p = self._stand_lesen(ordner / "projekt.json") if (ordner / "projekt.json").exists() else None
+            self._projekte[sig] = (docs, p or pj.neues_projekt(docs, sig))
         return self._projekte[sig]
+
+    @staticmethod
+    def _stand_lesen(datei: Path) -> pj.Projekt | None:
+        """Gespeicherter Projektstand. Ist er nicht lesbar, wird neu begonnen, aber nie ueber ihn geschrieben: er liegt
+        dann als <name>.defekt daneben, und das Projekt sagt es (D117)."""
+        try:
+            return pj.laden(json.loads(datei.read_text(encoding="utf-8")))
+        except (ValueError, TypeError, KeyError, AttributeError):
+            ziel, n = datei.with_name(datei.name + ".defekt"), 1
+            while ziel.exists():                          # ein frueherer defekter Stand bleibt auch
+                n += 1
+                ziel = datei.with_name(f"{datei.name}.defekt{n}")
+            datei.replace(ziel)
+            return None
+
+    def _lesefehler(self, sig: str, docs: list[dict]) -> list[str]:
+        """Was beim Lesen nicht gelang und ohne Meldung wie "nicht vorhanden" aussaehe."""
+        out = [f"{d['document']['file']}: {f['stufe']} nicht gelesen ({f['fehler']}) – fehlende Angaben heißen hier nicht, "
+               "dass das Gutachten keine hat" for d in docs for f in d.get("stufen_fehler") or []]
+        if any(self.ordner(sig).glob("projekt.json.defekt*")):
+            out.append("Der gespeicherte Stand dieses Projekts war nicht lesbar; die Korrekturen beginnen neu. "
+                       "Die alte Datei liegt im Projektordner als projekt.json.defekt")
+        return out
 
     def _mit_fremd(self, sig: str, docs: list[dict]) -> list[dict]:
         """Gutachten + uebernommene Bohrungen der Laender (immer als letztes Dokument)."""
@@ -255,8 +297,32 @@ class Arbeitsplatz:
 
     def loeschen(self, sig: str) -> None:
         with self.sperre(sig):
+            text = "".join(f.read_text(encoding="utf-8", errors="replace")
+                           for f in (self.ordner(sig) / "docs.json", self.ordner(sig) / "projekt.json") if f.exists())
             self._projekte.pop(sig, None)
             shutil.rmtree(self.ordner(sig), ignore_errors=True)
+            (self.arbeit / "projekte" / f"{sig}.json").unlink(missing_ok=True)   # alter Stand: kaeme sonst wieder
+            for f in (self.web / "modelle").glob(f"{sig}_*.ifc"):
+                f.unlink(missing_ok=True)
+        self._loeschen_offen |= set(SHA16.findall(text))
+        self._ablage_aufraeumen()
+
+    def _ablage_aufraeumen(self) -> None:
+        """Dateien geloeschter Projekte entfernen (Gutachten, Extraktion, Seitenbilder, Unterlagen), wenn kein anderes
+        Projekt sie nennt. Laeuft gerade eine Extraktion, holt sie das am Ende nach: sie koennte dasselbe PDF lesen.
+        Der OCR-Zwischenspeicher je Seitenbild gehoert keinem Projekt und bleibt."""
+        if not self._loeschen_offen or any(not a.fertig for a in self._auftraege.values()):
+            return
+        rest = "".join(f.read_text(encoding="utf-8", errors="replace")
+                       for f in (self.arbeit / "projekte").rglob("*.json*") if f.is_file())
+        for sha in list(self._loeschen_offen):
+            if sha not in rest:
+                shutil.rmtree(self.arbeit / "pdf" / sha, ignore_errors=True)
+                for ordner, muster in ((self.arbeit / "json", f"{sha}*.json"), (self.arbeit / "unterlagen", f"{sha}.pdf"),
+                                       (self.web / "seiten", f"{sha}_*.png"), (self.web / "unterlagen", f"{sha}_*.png")):
+                    for f in ordner.glob(muster):
+                        f.unlink(missing_ok=True)
+            self._loeschen_offen.discard(sha)
 
     # ------------------------------------------------------------ Standort (ohne Gutachten, docs/23 §2.3, P5)
     @staticmethod
@@ -451,7 +517,7 @@ class Arbeitsplatz:
         with self.sperre(sig):
             docs, p = self.laden(sig)
             vorb, ursprung, schluessel = self.vorbereitung(docs, p)
-            gecacht = self._modelle.get(schluessel)
+            gecacht = self._modell_holen(schluessel)
             bericht = gecacht[1] if gecacht else None
             epsgs = Counter(b.get("crs_epsg") for d in vorb.docs for b in d["boreholes"] if b.get("crs_epsg"))
             u = dict(p.unterlage) if p.unterlage else None
@@ -482,6 +548,7 @@ class Arbeitsplatz:
                 "sondierungen": sd.zeilen(docs, p),
                 "klassen": pj.klassen_liste(),
                 "hinweise": vorb.hinweise, "nicht_im_modell": vorb.nicht_im_modell,
+                "lesefehler": self._lesefehler(sig, docs),
                 "modell": {"schluessel": schluessel, "aktuell": gecacht is not None,
                            "ifc": f"/dateien/modelle/{self._ifc_name(schluessel, docs, p)}"
                            if gecacht and (self.web / "modelle" / self._ifc_name(schluessel, docs, p)).exists() else None},
@@ -517,8 +584,10 @@ class Arbeitsplatz:
     def _ifc_name(self, schluessel: str, docs: list[dict], p: pj.Projekt) -> str:
         """IFC fuer den Viewer: Geometrie-Schluessel + Durchmesser und Gebaeude (gehoeren zum IFC, nicht zur Geometrie)."""
         dm = json.dumps([p.durchmesser, pj.durchmesser_je_code(docs, p), (p.gebaeude or {}).get("stand"),
-                         self._hb_fuer_ifc(p), p.sondierung], sort_keys=True)          # Sondierungen gehoeren zum IFC
-        return f"{schluessel}_{hashlib.sha256(dm.encode()).hexdigest()[:6]}.ifc"
+                         self._hb_fuer_ifc(p), p.sondierung,                         # Sondierungen gehoeren zum IFC
+                         sorted(k for quelle in (p.bohrung, p.schicht) for k, o in quelle.items() if o.get("geprueft"))],
+                        sort_keys=True)                                             # die Pruefhaken auch ("Geprueft")
+        return f"{p.signatur}_{schluessel}_{hashlib.sha256(dm.encode()).hexdigest()[:6]}.ifc"
 
     def hb_vorschlag(self, sig: str, atv: str) -> dict:
         """Vorschlag der Homogenbereiche fuer eine ATV aus den Einheiten des Modells (docs/28 §5); aendert nichts."""
@@ -541,12 +610,12 @@ class Arbeitsplatz:
         Kennwerten hergeben (docs/28 §6); liest nur."""
         from baugrundmodell import homogenbereiche as hb
         with self.sperre(sig):
-            erg = self.modell(sig)
-            if erg["fehler"]:
+            erg, paar = self._modell(sig)
+            if paar is None:
                 return {"fehler": erg["fehler"]}
             docs, p = self.laden(sig)
             einheiten = erg["bericht"]["einheiten"]
-            m = self._modelle[erg["schluessel"]][0]
+            m = paar[0]
             son_je, son_hinweise = ga.sondierung_je_einheit(m, sd.fuer_ifc(docs, p, m.epsg)[0])   # Issue #29: Messwerte
             try:
                 je = (p.homogenbereiche or {}).get(atv) or {}
@@ -596,8 +665,32 @@ class Arbeitsplatz:
             out["bodenkennwerte"] = p.bodenkennwerte
         return out
 
+    def _modell_holen(self, schluessel: str) -> tuple[object, dict] | None:
+        with self._modelle_sperre:
+            if schluessel in self._modelle:
+                self._modelle.move_to_end(schluessel)
+            return self._modelle.get(schluessel)
+
+    def _modell_merken(self, schluessel: str, paar: tuple[object, dict]) -> None:
+        with self._modelle_sperre:
+            self._modelle[schluessel] = paar
+            while len(self._modelle) > MODELLE_IM_SPEICHER:
+                self._modelle.popitem(last=False)
+
     def modell(self, sig: str) -> dict:
         """Modell rechnen (oder aus dem Speicher) und das IFC fuer den Viewer ablegen."""
+        return self._modell(sig)[0]
+
+    def _modell_paar(self, sig: str) -> tuple[object, dict]:
+        """(Modell, Bericht) zum jetzigen Stand des Projekts; ValueError, wenn keines zu rechnen ist."""
+        erg, paar = self._modell(sig)
+        if paar is None:
+            raise ValueError(erg["fehler"])
+        return paar
+
+    def _modell(self, sig: str) -> tuple[dict, tuple[object, dict] | None]:
+        """Antwort fuer die Seite und dazu das Modell selbst: wer es braucht, liest es nie noch einmal aus dem Speicher
+        (ein anderes Projekt kann es dort inzwischen verdraengt haben, D117)."""
         with self.sperre(sig):
             docs, p = self.laden(sig)
             vorb, ursprung, schluessel = self.vorbereitung(docs, p)
@@ -605,7 +698,8 @@ class Arbeitsplatz:
                 p.erzeugt = True
                 self.sichern(sig)
             fehler = ""
-            if schluessel not in self._modelle:
+            paar = self._modell_holen(schluessel)
+            if paar is None:
                 if not vorb.lage and not any(True for _ in pj.bohrungen(docs)):
                     fehler = ("noch keine Bohrung – im Schritt Lage die Bohrungen der Länder abfragen und übernehmen "
                               "(Schichtdaten bisher NRW und Baden-Württemberg)" if pj.standort_von(docs)
@@ -619,16 +713,14 @@ class Arbeitsplatz:
                                             *self._dgm_fuer_modell(sig, p),
                                             orientierung=e.orientierung if e.methode == "implizit" else None,
                                             abschnitt_m=e.abschnitt_m)
-                        self._modelle[schluessel] = (m, pl.bericht(m))
-                        while len(self._modelle) > MODELLE_IM_SPEICHER:
-                            self._modelle.popitem(last=False)
+                        paar = (m, pl.bericht(m))
+                        self._modell_merken(schluessel, paar)
                     except ValueError as err:
                         fehler = str(err)
             if fehler:
                 return {"schluessel": schluessel, "fehler": fehler, "bericht": None, "ifc": None,
-                        "hinweise": vorb.hinweise, "nicht_im_modell": vorb.nicht_im_modell}
-            self._modelle.move_to_end(schluessel)
-            m, bericht = self._modelle[schluessel]
+                        "hinweise": vorb.hinweise, "nicht_im_modell": vorb.nicht_im_modell}, None
+            m, bericht = paar
             name = self._ifc_name(schluessel, docs, p)
             ziel = self.web / "modelle" / name
             if not ziel.exists():
@@ -643,28 +735,29 @@ class Arbeitsplatz:
             s_hinweis = ["Sondierungen nicht im IFC: " + ", ".join(f"{r['code']} ({r['grund']})" for r in raus)] if raus else []
             return {"schluessel": schluessel, "fehler": "", "bericht": bericht, "ifc": f"/dateien/modelle/{name}",
                     "hinweise": list(dict.fromkeys(vorb.hinweise + bericht["hinweise"] + s_hinweis)),
-                    "nicht_im_modell": vorb.nicht_im_modell + bericht["ausgeschlossen"]}
+                    "nicht_im_modell": vorb.nicht_im_modell + bericht["ausgeschlossen"]}, paar
 
     # ------------------------------------------------------------ Ground Analysis (docs/27, G2)
     def _analyse_rechnen(self, sig: str, laeufe: int | None) -> tuple[object, dict]:
         """Modell (aus dem Speicher) und seine Analyse; die Analyse liest das Modell und aendert nichts.
         laeufe None: die vorhandene Analyse des Modells, sonst 50 Laeufe."""
-        erg = self.modell(sig)
-        if erg["fehler"]:
+        erg, paar = self._modell(sig)
+        if paar is None:
             raise ValueError(erg["fehler"])
-        schluessel = erg["schluessel"]
-        m = self._modelle[schluessel][0]
-        a = self._analysen.get(schluessel)
+        schluessel, m = erg["schluessel"], paar[0]
+        with self._modelle_sperre:
+            a = self._analysen.get(schluessel)
         if laeufe is None:
             laeufe = a["laeufe"] if a else 50
         if a is None or a["laeufe"] < laeufe:
             k = ga.kreuzprobe(m)                           # ValueError unter drei Bohrungen
             u = ga.unsicherheit(m, k, laeufe=laeufe)
             a = {"laeufe": laeufe, "schluessel": schluessel, "kreuzprobe": k, "unsicherheit": u}
+        with self._modelle_sperre:
             self._analysen[schluessel] = a
+            self._analysen.move_to_end(schluessel)
             while len(self._analysen) > MODELLE_IM_SPEICHER:
                 self._analysen.popitem(last=False)
-        self._analysen.move_to_end(schluessel)
         return m, a
 
     def analyse(self, sig: str, laeufe: int = 100) -> dict:
@@ -692,12 +785,12 @@ class Arbeitsplatz:
     def grundwasser(self, sig: str) -> dict:
         """Grundwasserflaeche aus den Wasserstaenden (docs/27 G5): Staende, Pruefungen, Flaeche fuer den Viewer."""
         with self.sperre(sig):
-            erg = self.modell(sig)
-            if erg["fehler"]:
+            erg, paar = self._modell(sig)
+            if paar is None:
                 return {"fehler": erg["fehler"]}
             docs, p = self.laden(sig)
             vorb, _, _ = self.vorbereitung(docs, p)
-            m = self._modelle[erg["schluessel"]][0]
+            m = paar[0]
             g = ga.grundwasser(m, vorb.docs)
             z = g.pop("z")
             flaeche = None
@@ -789,11 +882,8 @@ class Arbeitsplatz:
                 inhalt, _ = ags4.exportieren(vorb.docs, projekt=p.name, organisation=organisation, sig=sig,
                                              sondierungen=s_drin, sondierungen_draussen=s_raus, version=VERSION_APP)
                 return inhalt, f"{stamm}.ags", "text/plain"
-        erg = self.modell(sig)
-        if erg["fehler"]:
-            raise ValueError(erg["fehler"])
         with self.sperre(sig):
-            m, bericht = self._modelle[erg["schluessel"]]
+            m, bericht = self._modell_paar(sig)
             if art == "bericht":
                 return pl.json_bytes(bericht), f"{stamm}_bericht.json", "application/json"
             if art == "einheiten":
@@ -817,7 +907,7 @@ class Arbeitsplatz:
         ifc, _, _ = self.export(sig, "ifc")
         with self.sperre(sig):
             docs, p = self.laden(sig)
-            m, bericht = self._modelle[self.vorbereitung(docs, p)[2]]
+            m, bericht = self._modell_paar(sig)
             try:
                 utm.zone(m.epsg)
             except (ValueError, TypeError):
@@ -882,7 +972,7 @@ class Arbeitsplatz:
         else:
             with self.sperre(sig):
                 docs, p = self.laden(sig)
-                _, bericht = self._modelle[self.vorbereitung(docs, p)[2]]
+                _, bericht = self._modell_paar(sig)
                 letzter = p.eincheckungen[-1] if p.eincheckungen else None
                 doku = geoldg.modelldokumentation(bericht, name, pj.stand_text(letzter) if letzter else "nicht eingecheckt",
                                                   self._quellen(docs, p))
@@ -902,7 +992,7 @@ class Arbeitsplatz:
         with self.sperre(sig):
             docs, p = self.laden(sig)
             vorb, _, schluessel = self.vorbereitung(docs, p)
-            m, bericht = self._modelle[schluessel]
+            m, bericht = self._modell_paar(sig)
             geprueft = {b["code"]: bool(b.get("layers")) and all(ly.get("geprueft") for ly in b["layers"])
                         for d in vorb.docs for b in d["boreholes"]}
             # Station des Laengsschnitts nur, wo sie im Schnitt gesetzt oder von einer dort gesetzten Bohrung aus
@@ -969,7 +1059,7 @@ class Arbeitsplatz:
         with self.sperre(sig):
             docs, p = self.laden(sig)
             vorb, _, schluessel = self.vorbereitung(docs, p)
-            m, bericht = self._modelle[schluessel]
+            m, bericht = self._modell_paar(sig)
             a = self._analysen.get(schluessel)
             meth = m.parameter.get("methode", "idw")
             analyse = None
@@ -1043,13 +1133,20 @@ class Arbeitsplatz:
             p.unterlage_zaehler += 1
             p.version += 1
             self.sichern(sig)
+        if alt.get("sha") and alt["sha"] != sha:
+            self._loeschen_offen.add(alt["sha"])
+            self._ablage_aufraeumen()
 
     def unterlage_entfernen(self, sig: str) -> None:
         with self.sperre(sig):
             _, p = self.laden(sig)
+            alt = p.unterlage or {}
             p.unterlage = None
             p.version += 1
             self.sichern(sig)
+        if alt.get("sha"):
+            self._loeschen_offen.add(alt["sha"])
+            self._ablage_aufraeumen()
 
     # ------------------------------------------------------------ Gelaende (DGM aus Dateien des Nutzers, docs/23)
     def dgm_setzen(self, sig: str, dateien: list[tuple[str, bytes]], epsg: int | None) -> None:
@@ -1291,6 +1388,17 @@ class Arbeitsplatz:
         return a
 
     def _extrahieren(self, a: Auftrag, dateien: list[tuple[str, bytes]], ocr: bool, standort: str | None = None) -> None:
+        """Der Auftrag endet immer: die Seite fragt, bis er fertig ist."""
+        try:
+            self._dateien_extrahieren(a, dateien, ocr, standort)
+        except Exception as err:                               # noqa: BLE001 - Meldung statt endlosem Warten
+            a.fehler.append(f"Projekt nicht angelegt: {type(err).__name__}: {err}")
+            traceback.print_exc()
+        finally:
+            a.fertig = True
+            self._ablage_aufraeumen()
+
+    def _dateien_extrahieren(self, a: Auftrag, dateien: list[tuple[str, bytes]], ocr: bool, standort: str | None) -> None:
         docs = []
         with self._extraktion:
             for nr, (name, daten) in enumerate(dateien, start=1):
@@ -1320,7 +1428,6 @@ class Arbeitsplatz:
         elif docs:
             a.fehler.append("In den Dokumenten wurde keine Bohrung erkannt. Ist eine Seite mit Bohrprofilen dabei? "
                             "Bei Scans OCR einschalten.")
-        a.fertig = True
 
     def auftrag(self, aid: str) -> Auftrag:
         return self._auftraege[aid]

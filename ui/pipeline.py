@@ -61,7 +61,15 @@ def _extraktor_stand() -> str:
     return h.hexdigest()[:12]
 
 
-def kennwerte_lesen(pdf: Path, ocr: bool = True) -> list[dict]:
+def _stufe_gescheitert(doc: dict | None, stufe: str, err: Exception) -> None:
+    """Eine Stufe neben den Bohrungen ist gescheitert: im Protokoll und im Dokument (stufen_fehler). Sonst saehe ihr
+    leeres Ergebnis aus wie "das Gutachten hat keine" (D117)."""
+    print(f"{stufe} nicht gelesen: {type(err).__name__}: {err}", file=sys.stderr)
+    if doc is not None:
+        doc.setdefault("stufen_fehler", []).append({"stufe": stufe, "fehler": f"{type(err).__name__}: {err}"})
+
+
+def kennwerte_lesen(pdf: Path, ocr: bool = True, doc: dict | None = None) -> list[dict]:
     """Bodenkennwerte aus dem Text des Gutachtens (services/extractor/kennwerte.py); ein Fehler dort haelt die
     Extraktion der Bohrungen nicht auf (leere Liste, im Protokoll)."""
     extraktor()                                       # legt den Ordner des Extraktors auf sys.path
@@ -69,7 +77,7 @@ def kennwerte_lesen(pdf: Path, ocr: bool = True) -> list[dict]:
         import kennwerte
         return kennwerte.lesen(pdf, ocr=ocr)
     except Exception as err:                          # noqa: BLE001 - die Bohrungen gehen vor
-        print(f"Kennwerte nicht gelesen: {type(err).__name__}: {err}", file=sys.stderr)
+        _stufe_gescheitert(doc, "Kennwerte", err)
         return []
 
 
@@ -83,7 +91,7 @@ def wassertabelle_einarbeiten(doc: dict, pdf: Path, ocr: bool = True) -> None:
         wassertabelle.einarbeiten(doc, doc["wassertabelle"])
     except Exception as err:                          # noqa: BLE001 - die Bohrungen gehen vor
         doc.setdefault("wassertabelle", [])
-        print(f"Wasserstands-Tabelle nicht gelesen: {type(err).__name__}: {err}", file=sys.stderr)
+        _stufe_gescheitert(doc, "Wasserstands-Tabelle", err)
 
 
 def koordinatentabelle_einarbeiten(doc: dict, pdf: Path, ocr: bool = True) -> None:
@@ -97,21 +105,21 @@ def koordinatentabelle_einarbeiten(doc: dict, pdf: Path, ocr: bool = True) -> No
         koordinatentabelle.einarbeiten(doc, doc["koordinatentabelle"])
     except Exception as err:                          # noqa: BLE001 - die Bohrungen gehen vor
         doc.setdefault("koordinatentabelle", [])
-        print(f"Koordinatenliste nicht gelesen: {type(err).__name__}: {err}", file=sys.stderr)
+        _stufe_gescheitert(doc, "Koordinatenliste", err)
 
 
-def labor_lesen(pdf: Path, ocr: bool = True) -> list[dict]:
+def labor_lesen(pdf: Path, ocr: bool = True, doc: dict | None = None) -> list[dict]:
     """Laborversuche aus den Anlagen (services/extractor/labor.py); ein Fehler dort haelt die Extraktion nicht auf."""
     extraktor()
     try:
         import labor
         return labor.lesen(pdf, ocr=ocr)
     except Exception as err:                          # noqa: BLE001 - die Bohrungen gehen vor
-        print(f"Laborwerte nicht gelesen: {type(err).__name__}: {err}", file=sys.stderr)
+        _stufe_gescheitert(doc, "Laborwerte", err)
         return []
 
 
-def sondierungen_lesen(pdf: Path, ocr: bool = True) -> list[dict]:
+def sondierungen_lesen(pdf: Path, ocr: bool = True, doc: dict | None = None) -> list[dict]:
     """Sondierungen DPH/CPT (services/extractor/sondierungen.py, Issue #27); ein Fehler dort haelt die Extraktion
     nicht auf."""
     extraktor()
@@ -119,11 +127,11 @@ def sondierungen_lesen(pdf: Path, ocr: bool = True) -> list[dict]:
         import sondierungen
         return sondierungen.lesen(pdf, ocr=ocr)
     except Exception as err:                          # noqa: BLE001 - die Bohrungen gehen vor
-        print(f"Sondierungen nicht gelesen: {type(err).__name__}: {err}", file=sys.stderr)
+        _stufe_gescheitert(doc, "Sondierungen", err)
         return []
 
 
-def homogenbereiche_lesen(pdf: Path, ocr: bool = True) -> list[dict]:
+def homogenbereiche_lesen(pdf: Path, ocr: bool = True, doc: dict | None = None) -> list[dict]:
     """Homogenbereiche, die der Gutachter festlegt (services/extractor/homogenbereiche_text.py); ein Fehler dort haelt
     die Extraktion nicht auf."""
     extraktor()
@@ -131,7 +139,7 @@ def homogenbereiche_lesen(pdf: Path, ocr: bool = True) -> list[dict]:
         import homogenbereiche_text
         return homogenbereiche_text.lesen(pdf, ocr=ocr)
     except Exception as err:                          # noqa: BLE001 - die Bohrungen gehen vor
-        print(f"Homogenbereiche nicht gelesen: {type(err).__name__}: {err}", file=sys.stderr)
+        _stufe_gescheitert(doc, "Homogenbereiche", err)
         return []
 
 
@@ -170,16 +178,18 @@ def pdf_extrahieren(name: str, daten: bytes, ocr: bool = True,
     try:
         bohrungen, dph = mod.extract(ziel)
         doc = mod.to_canonical(ziel, bohrungen, dph)
-        doc["kennwerte"] = kennwerte_lesen(ziel, bool(ocr))        # eigene Stufe (Issue #18), prototyp_v4 unberuehrt
-        doc["homogenbereiche_gutachten"] = homogenbereiche_lesen(ziel, bool(ocr))   # Bereiche des Gutachters (Issue #21)
-        doc["labor"] = labor_lesen(ziel, bool(ocr))                # Laborblaetter der Anlagen (Issue #18)
+        doc["kennwerte"] = kennwerte_lesen(ziel, bool(ocr), doc)        # eigene Stufe (Issue #18), prototyp_v4 unberuehrt
+        doc["homogenbereiche_gutachten"] = homogenbereiche_lesen(ziel, bool(ocr), doc)   # Bereiche des Gutachters (Issue #21)
+        doc["labor"] = labor_lesen(ziel, bool(ocr), doc)                # Laborblaetter der Anlagen (Issue #18)
         wassertabelle_einarbeiten(doc, ziel, bool(ocr))           # Wasserstands-Tabellen des Berichts (Issue #26)
-        doc["sondierungen"] = sondierungen_lesen(ziel, bool(ocr))  # DPH/CPT, eigene Stufe (Issue #27)
+        doc["sondierungen"] = sondierungen_lesen(ziel, bool(ocr), doc)  # DPH/CPT, eigene Stufe (Issue #27)
         koordinatentabelle_einarbeiten(doc, ziel, bool(ocr))      # Koordinatenlisten des Berichts (#16): Lage, GOK
     finally:
         mod.primitives = original
         mod.RULES["ocr"], mod.RULES["ocr_supplement"] = alt_ocr
     doc["document"]["file"] = Path(name).name
+    if doc.get("stufen_fehler"):                      # nicht ablegen: beim naechsten Mal wird neu gelesen
+        return doc
     ablage.parent.mkdir(parents=True, exist_ok=True)
     ablage.write_text(json.dumps(doc, ensure_ascii=False), encoding="utf-8")
     return doc

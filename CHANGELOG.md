@@ -169,6 +169,13 @@ the version is the app version shown in the footer (`server/api.py`, `VERSION`).
   never *bindig*.
 
 ### Fixed
+- Server (D117): an uploaded extraction with an incomplete Bohrung gives a message instead of an endless wait; with many
+  projects at once an export no longer ends in "nicht gefunden"; reading stages that failed are named in the step
+  *Bohrungen* instead of looking like "none in the report"; an unreadable `projekt.json` is kept as `projekt.json.defekt`
+  instead of overwritten; the size limit also holds without `Content-Length`; writing requests from foreign pages are
+  refused; the model in the viewer follows the review marks.
+- Deleting a project also deletes the stored copy of the report, its extraction, page images and Unterlagen, unless
+  another project uses them. Before, only the project folder went.
 - **An unknown GOK is no longer handed over as 0 m** (audit 2026-12-22): the package for GroundTunnel, the match of
   Kennwerte by height and the hint of the groundwater compared with a text the modeler never writes. One function
   (`einheiten.ist_relativ`) reads the origin of the height now. Packages from a Gutachten without GOK have to be built again.

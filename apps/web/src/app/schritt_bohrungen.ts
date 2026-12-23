@@ -181,6 +181,7 @@ function pruefleiste() {
   const nHinw = alleBefunde.filter((f) => f.stufe === "hinweis").length;
   return html`
     <div class="pruefleiste">
+      ${S.z!.lesefehler.map((f) => html`<p class="warn klein lesefehler">⚠ ${f}</p>`)}
       <div class="balken"><span>Bohrungen geprüft <b>${bg}/${bn}</b></span><progress max=${bn || 1} value=${bg}></progress></div>
       <div class="balken"><span>Schichten geprüft <b>${sg}/${sn}</b></span><progress max=${sn || 1} value=${sg}></progress></div>
       <span class=${`plakette ${st.unklassifiziert_offen ? "warn" : "ok"}`}>
