@@ -80,6 +80,8 @@ def main() -> int:
     ap.add_argument("--baseline"); ap.add_argument("--write", action="store_true")
     ap.add_argument("--disable", default="")
     ap.add_argument("--quiet", action="store_true")
+    ap.add_argument("--trotzdem", default="", metavar="GRUND",
+                    help="Baseline trotz Rueckgang oder fehlender Faelle schreiben; der Grund steht dann im Modul-Nachweis")
     args = ap.parse_args()
     mod = load_module(Path(args.module).resolve())
     for r in filter(None, args.disable.split(",")):
@@ -101,8 +103,13 @@ def main() -> int:
             print(f"{name:34s} {time.time() - t:5.1f}s", {k: v for k, v in res.items() if v not in ('0/0', 0, '-')})
     print("SUMME", {k: (f"{v[0]}/{v[1]}" if isinstance(v, list) else v) for k, v in total.items()})
     status = 0
-    if args.baseline and Path(args.baseline).exists() and not args.write:
+    base = {}
+    if args.baseline and Path(args.baseline).exists():
         base = json.loads(Path(args.baseline).read_text())
+        fehlen = sorted(set(base) - set(results))
+        if fehlen:                                       # still uebersprungen saehe es aus wie bestanden
+            print(f"NICHT GELAUFEN: {len(fehlen)} von {len(base)} Faellen der Baseline ({', '.join(fehlen[:5])}"
+                  f"{' ...' if len(fehlen) > 5 else ''})")
         for name, res in results.items():
             old = base.get(name)
             if not old:
@@ -116,11 +123,17 @@ def main() -> int:
             if "Fehler" in res:
                 print(f"REGRESSION {name}: {res['Fehler']}"); status = 1
         print("OK: keine Regression" if status == 0 else "FEHLGESCHLAGEN")
+        if args.write and (fehlen or status) and not args.trotzdem:
+            print("Baseline NICHT geschrieben: Faelle fehlen oder sind schlechter. Alle laufen lassen (real, stress, synth) "
+                  "oder --trotzdem GRUND angeben.")
+            return 1
     if args.write and args.baseline:
-        Path(args.baseline).write_text(json.dumps(results, indent=1, ensure_ascii=False))
+        neu = {**base, **results}                        # nicht gelaufene Faelle bleiben mit ihrem alten Stand
+        Path(args.baseline).write_text(json.dumps(neu, indent=1, ensure_ascii=False))
         huelle = hashlib.sha256(Path(args.module).read_bytes().replace(b"\r\n", b"\n")).hexdigest()
         seite = Path(args.baseline).with_suffix(".modul.json")        # tests/test_hausregeln.py prueft sie
-        seite.write_text(json.dumps({"modul": Path(args.module).name, "sha256": huelle}, indent=1) + "\n")
+        seite.write_text(json.dumps({"modul": Path(args.module).name, "sha256": huelle,
+                                     **({"trotzdem": args.trotzdem} if args.trotzdem else {})}, indent=1) + "\n")
         print("Baseline geschrieben:", args.baseline, "+", seite.name)
     return status
 

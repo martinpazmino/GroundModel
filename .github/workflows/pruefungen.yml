@@ -24,6 +24,7 @@ jobs:
           cache: pip
       - run: pip install -r requirements.txt -c constraints.txt
       - run: python -m pytest tests -q
+      - run: python -m agenten doku
       - run: python -m pytest tests -q
         working-directory: services/modeler
       - run: python -m pytest tests -q

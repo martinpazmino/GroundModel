@@ -17,7 +17,7 @@ FEHL  SN-LOD2  portal-gebaeude www.geodaten.sachsen.de      keine Antwort in 30 
 Ausführung auf dem Rechner des Nutzers im Worktree `gt-routine`:
 
 ```text
-C:\Users\HP\Geo_Agent\GroundTwin\.venv\Scripts\python.exe scripts/dienste_pruefen.py
+python scripts/dienste_pruefen.py
 Python 3.13.0 · Windows 11 · OpenSSL 3.0.15 3 Sep 2024 · certifi 2026.10.23
 ```
 

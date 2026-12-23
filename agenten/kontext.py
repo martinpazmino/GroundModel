@@ -8,7 +8,7 @@ import re
 import subprocess
 from pathlib import Path
 
-SPERRE = ["benchmark/groundtruth/*", "*.pdf", "*.png", "*.jpg", "*.jpeg", "*.gif", "*.ifc", "*.glb", "*.zip",
+SPERRE = ["benchmark/groundtruth/*", "benchmark/groundtruth_sondierungen/*", "benchmark/frozen/*", "*.pdf", "*.png", "*.jpg", "*.jpeg", "*.gif", "*.ifc", "*.glb", "*.zip",
           "*.tif", "*.tiff", "apps/web/dist/*", ".env", ".env.*", "*.key", "*.pem", "constraints.txt",
           "services/geodaten/geodaten/laender.geojson", "package-lock.json"]
 GEHEIM = [re.compile(r"AIza[0-9A-Za-z_\-]{30,}"), re.compile(r"gh[pousr]_[0-9A-Za-z]{30,}"),
@@ -49,6 +49,26 @@ def dateien_aus_log(log: str, erlaubt: set[str]) -> list[str]:
                 gefunden.append(kandidat)
                 break
     return gefunden
+
+
+def diff_filtern(diff: str) -> tuple[str, list[str]]:
+    """Diff ohne die Abschnitte gesperrter Dateien und ohne Abschnitte mit einem Geheimnis; dazu, was fehlt."""
+    teile, ausgelassen = [], []
+    for teil in re.split(r"(?m)^(?=diff --git )", diff):
+        kopf = re.match(r"diff --git a/(.+?) b/(.+)", teil)
+        if kopf and (gesperrt(kopf.group(1)) or gesperrt(kopf.group(2)) or geheim(teil)):
+            ausgelassen.append(kopf.group(2))
+        elif teil:
+            teile.append(teil)
+    return "".join(teile), ausgelassen
+
+
+def log_saeubern(text: str, repo: Path) -> str:
+    """Protokoll ohne Geheimnisse und ohne die Ordner des Rechners (Name des Nutzers)."""
+    for ordner, ersatz in ((str(repo.resolve()), "."), (str(Path.home()), "~")):
+        if len(ordner) > 1:
+            text = text.replace(ordner, ersatz)
+    return "\n".join("[Zeile mit Geheimnis ausgelassen]" if geheim(z) else z for z in text.split("\n"))
 
 
 def log_kuerzen(log: str, zeilen: int = 160) -> str:
