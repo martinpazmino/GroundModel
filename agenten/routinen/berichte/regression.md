@@ -1,11 +1,11 @@
 # Bericht: Routine `regression`
 
-**Datum:** 2026-12-22  
-**Zweig:** `agy/routine-regression` (Basis: `origin/main` @ `fc408f7`)
+**Datum:** 2026-12-23  
+**Zweig:** `agy/routine-regression` (Basis: `origin/main` @ `46c26b1`)
 
 ## Ergebnis
 
-**Status:** `OK: keine Regression` — 0 `REGRESSION`-Zeilen gegen `benchmark/baseline_v4.json` (`services/extractor/prototyp_v4.py`, `pymupdf` `2.0` in `.venv`). Gegenüber dem Vorbericht auf `origin/agy/routine-regression` vom `2026-12-21` (`a25765e`/`fdcaa2d`, gleicher Basisstand `origin/main` @ `fc408f7`) sowie dem letzten Bericht auf `origin/main` vom `2026-12-06` (`2c3f1a5`/`050484b`) sind beide `SUMME`-Zeilen im Hauptlauf und im Zusatzlauf `raster150` exakt identisch.
+**Status:** `OK: keine Regression` — 0 `REGRESSION`-Zeilen gegen `benchmark/baseline_v4.json` (`services/extractor/prototyp_v4.py`, `pymupdf` `2.0` in `.venv`). Gegenüber dem letzten Bericht auf `origin/main` vom `2026-12-22` (`507ccc3`, Basis `fc408f7`) sowie dem Vorbericht auf `origin/agy/routine-regression` vom `2026-12-22` (`8e9b0a3`) sind beide `SUMME`-Zeilen im Hauptlauf und im Zusatzlauf `raster150` exakt identisch.
 
 ## SUMME
 
@@ -24,51 +24,51 @@
 |---|---|---|
 | `real/16132` | 6.2s | 1.8s |
 | `real/A7367` | 2.7s | 1.0s |
-| `real/berlin_v67b` | 22.4s | 34.8s |
+| `real/berlin_v67b` | 23.2s | 35.5s |
 | `real/clipping_test` | 0.2s | 0.7s |
-| `real/example_borehole_profile` | 5.1s | 2.9s |
-| `real/halle` | 9.7s | 13.2s |
-| `real/hausham` | 24.1s | 52.6s |
-| `real/marl_251` | 102.3s | 56.2s |
-| `real/rednitzhembach` | 49.1s | 33.5s |
-| `real/talheim` | 45.9s | 21.5s |
-| `real/triefenstein_bp41` | 42.9s | 41.8s |
-| `real/wachenroth` | 67.3s | 51.8s |
-| `real/wesel_anlage12` | 10.8s | 15.6s |
+| `real/example_borehole_profile` | 5.2s | 3.0s |
+| `real/halle` | 9.6s | 13.8s |
+| `real/hausham` | 24.2s | 54.2s |
+| `real/marl_251` | 104.8s | 58.0s |
+| `real/rednitzhembach` | 50.2s | 34.7s |
+| `real/talheim` | 48.0s | 22.4s |
+| `real/triefenstein_bp41` | 44.6s | 43.0s |
+| `real/wachenroth` | 70.2s | 53.0s |
+| `real/wesel_anlage12` | 11.1s | 16.2s |
 
 ### Stressfälle (`stress_v4`) und Synthesefälle (`synth`)
 
 | Fall | Laufzeit | Fall | Laufzeit |
 |---|---|---|---|
-| `stress/s01_kontrolle` | 0.3s | `stress/s28_zeile_grundlinie` | 0.2s |
+| `stress/s01_kontrolle` | 0.2s | `stress/s28_zeile_grundlinie` | 0.2s |
 | `stress/s02_gedreht` | 0.2s | `stress/s29_ls_wasserlinien` | 0.2s |
-| `stress/s03_titel_zusatz` | 0.3s | `stress/s30_ls_wasserlinien_fallen` | 0.2s |
-| `stress/s04_einheit_gwtext` | 0.9s | `stress/s31_projektnummer` | 0.3s |
-| `stress/s05_oberkante` | 0.3s | `stress/s32_stationscode` | 0.2s |
+| `stress/s03_titel_zusatz` | 0.2s | `stress/s30_ls_wasserlinien_fallen` | 0.2s |
+| `stress/s04_einheit_gwtext` | 1.0s | `stress/s31_projektnummer` | 0.3s |
+| `stress/s05_oberkante` | 0.2s | `stress/s32_stationscode` | 0.3s |
 | `stress/s06_proben_gwm` | 0.3s | `stress/s33_schnitt_doppellabel` | 0.3s |
 | `stress/s07_schnitt_dph` | 0.8s | `stress/s34_unterkante_text_darueber` | 0.2s |
-| `stress/s08_kuerzel` | 0.2s | `stress/s35_gw_label_text` | 0.3s |
+| `stress/s08_kuerzel` | 0.3s | `stress/s35_gw_label_text` | 0.2s |
 | `stress/s09_schraffur` | 0.2s | `stress/s36_doppel_anderer_code` | 0.4s |
 | `stress/s10_tabelle` | 0.4s | `stress/s37_ausbauplan` | 0.4s |
 | `stress/s11_shx_sv` | 1.3s | `stress/s38_code_zusatz` | 1.1s |
 | `stress/s12_raster` | 1.3s | `stress/s39_kein_wasser` | 0.2s |
-| `stress/s13_fremdcode` | 0.2s | `stress/s40_gw_label_nn` | 0.2s |
+| `stress/s13_fremdcode` | 0.2s | `stress/s40_gw_label_nn` | 0.3s |
 | `stress/s14_massstab_widerspruch` | 0.2s | `stress/s41_legende_kuerzel` | 0.3s |
 | `stress/s15_oberkante_mehrzeilig` | 0.2s | `stress/s42_doppellabel_ohne_linie` | 0.3s |
 | `stress/s16_kopf_fern` | 0.2s | `stress/s43_pfeil_ansatzpunkt` | 0.3s |
 | `stress/s17_schraffur_gestrichelt` | 0.2s | `stress/s44_beschreibungsbloecke` | 0.2s |
-| `stress/s18_legende_dach` | 0.3s | `stress/s45_wasserlabel_seite` | 0.4s |
-| `stress/s19_dach_ohne_legende` | 0.3s | `stress/s46_unterkante_zeilenanfang` | 0.2s |
-| `stress/s20_raster_gw_symbol` | 1.1s | `stress/s47_rasterlinie_quer` | 0.6s |
-| `stress/s21_raster_schraffur_dreiecke` | 1.1s | `stress/s48_doppelcode` | 0.2s |
-| `stress/s22_raster_dreieck_ohne_linie` | 1.1s | `synth/synth_A` | 1.1s |
-| `stress/s23_raster_legende_dach` | 1.2s | `synth/synth_A2` | 1.1s |
-| `stress/s24_raster_tiefenlineal_gw` | 1.2s | `synth/synth_A3` | 1.0s |
+| `stress/s18_legende_dach` | 0.2s | `stress/s45_wasserlabel_seite` | 0.4s |
+| `stress/s19_dach_ohne_legende` | 0.2s | `stress/s46_unterkante_zeilenanfang` | 0.2s |
+| `stress/s20_raster_gw_symbol` | 1.2s | `stress/s47_rasterlinie_quer` | 0.6s |
+| `stress/s21_raster_schraffur_dreiecke` | 1.2s | `stress/s48_doppelcode` | 0.2s |
+| `stress/s22_raster_dreieck_ohne_linie` | 1.2s | `synth/synth_A` | 1.2s |
+| `stress/s23_raster_legende_dach` | 1.3s | `synth/synth_A2` | 1.1s |
+| `stress/s24_raster_tiefenlineal_gw` | 1.2s | `synth/synth_A3` | 1.1s |
 | `stress/s25_raster_lineal_widerspruch` | 1.1s | `synth/synth_A4` | 1.1s |
-| `stress/s26_sv_wasserstand` | 0.8s | `synth/synth_A5` | 1.0s |
+| `stress/s26_sv_wasserstand` | 0.7s | `synth/synth_A5` | 1.1s |
 | `stress/s27_sv_kein_grundwasser` | 0.8s | `synth/synth_B` | 0.9s |
 
 ## Offen
 
-- Die 12 echten PDFs der Blindrunde 8 aus `benchmark/baseline_v4.json` (`aurich_schirum`, `dresden`, `dresden_vb6065`, `hasenweidweg`, `hh_borchertring`, `hh_gropiusring`, `lichtenau_neufeld`, `nlwkn_profil_a`, `offenstetten`, `oppenau`, `rothenburg_wolff`, `wolfsburg_ggu`) sowie 7 weitere Grundwahrheiten in `benchmark/groundtruth/` (`a20_unterlage_20_1`, `ber_baugrund_1`, `geotechnisches_gutachten_101s`, `ifb_standsicherheit_ofd`, `planfeststellung_deponie_talheim`, `planfeststellung_unterlage_23_1`, `u09_ramm_sondierungsprofile_lageplan`) liegen lokal noch nicht unter `..\gt-pdfs\real` und wurden daher nicht geprüft.
+- 12 echte PDFs der Baseline `benchmark/baseline_v4.json` (`aurich_schirum`, `dresden`, `dresden_vb6065`, `hasenweidweg`, `hh_borchertring`, `hh_gropiusring`, `lichtenau_neufeld`, `nlwkn_profil_a`, `offenstetten`, `oppenau`, `rothenburg_wolff`, `wolfsburg_ggu`) sowie 7 weitere Grundwahrheiten in `benchmark/groundtruth/` (`a20_unterlage_20_1`, `ber_baugrund_1`, `geotechnisches_gutachten_101s`, `ifb_standsicherheit_ofd`, `planfeststellung_deponie_talheim`, `planfeststellung_unterlage_23_1`, `u09_ramm_sondierungsprofile_lageplan`) liegen lokal nicht unter `..\gt-pdfs\real` und wurden daher nicht geprüft.
 - `..\gt-pdfs\stress` enthält weiterhin nur `s01`–`s19` und `..\gt-pdfs\ocr_cache` heißt nicht `ocr`.
