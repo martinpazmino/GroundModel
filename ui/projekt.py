@@ -18,9 +18,10 @@ from dataclasses import asdict, dataclass, field
 from datetime import date, datetime
 from pathlib import Path
 
-_MODELLIERER = str(Path(__file__).resolve().parents[1] / "services" / "modeler")
-if _MODELLIERER not in sys.path:
-    sys.path.insert(0, _MODELLIERER)
+for _dienst in ("geodaten", "modeler"):
+    _pfad = str(Path(__file__).resolve().parents[1] / "services" / _dienst)
+    if _pfad not in sys.path:
+        sys.path.insert(0, _pfad)
 
 from baugrundmodell.ifc4x3 import FARBEN  # noqa: E402,F401  (Farben nach DIN 4023, fuer aeltere Aufrufer)
 from baugrundmodell import homogenbereiche as hb  # noqa: E402
@@ -101,12 +102,23 @@ def de(v: float, stellen: int = 2) -> str:
     return f"{float(v):,.{stellen}f}".replace(",", "§").replace(".", ",").replace("§", ".")
 
 
+TIEFE_MAX = 5000.0                                      # m; tiefer reicht keine Baugrundbohrung
+
+
 def zahl(v) -> float | None:
     try:
         f = float(v)
     except (TypeError, ValueError):
         return None
     return None if f != f else f                         # NaN -> None
+
+
+def _eingabe(w, name: str, von: float, bis: float) -> float:
+    """Eine Zahl des Nutzers in ihren Grenzen; sonst ValueError, damit nichts Unlesbares gespeichert wird."""
+    f = zahl(w)
+    if f is None or not von <= f <= bis:
+        raise ValueError(f"{name}: Zahl zwischen {von:g} und {bis:g} erwartet, nicht {w!r}")
+    return f
 
 
 def _gleich(a, b, tol: float = 1e-6) -> bool:
@@ -223,7 +235,7 @@ def wert(p: Projekt, bid: str, b: dict, schluessel: str, doppelt: dict | None = 
 
 def schicht_wert(p: Projekt, bid: str, k: int, ly: dict, schluessel: str):
     o = p.schicht.get(f"{bid}/{k}", {})
-    if schluessel in o:
+    if schluessel in o and not (schluessel in ("oben", "unten") and zahl(o[schluessel]) is None):   # leer: keine Korrektur
         return o[schluessel]
     return {"oben": ly["top_depth"], "unten": ly["bottom_depth"], "bodenart": ly.get("soil_class") or UNKLASSIFIZIERT,
             "geprueft": False}[schluessel]
@@ -255,21 +267,23 @@ def wirksame_docs(docs: list[dict], p: Projekt) -> list[dict]:
             b["crs_epsg"] = int(epsg) if epsg else None
             b["coord_source"] = o.get("quelle") or "manuell"
         b["geprueft"] = bool(o.get("geprueft", False))
+        tiefste_pdf = max((ly["bottom_depth"] for ly in b.get("layers") or []), default=None)
         for k, ly in enumerate(b.get("layers") or []):
             lo = p.schicht.get(f"{bid}/{k}", {})
             korrigiert = any(s in lo for s in ("oben", "unten", "bodenart"))
             if korrigiert:
                 ly["konfidenz_extraktion"] = ly.get("confidence")
-                ly["top_depth"] = float(lo.get("oben", ly["top_depth"]))
-                ly["bottom_depth"] = float(lo.get("unten", ly["bottom_depth"]))
+                ly["top_depth"], ly["bottom_depth"] = (float(schicht_wert(p, bid, k, ly, s)) for s in ("oben", "unten"))
                 art = lo.get("bodenart", ly.get("soil_class"))
                 ly["soil_class"] = None if art in (None, "", UNKLASSIFIZIERT) else art
                 ly["confidence"] = 1.0                    # vom Menschen festgelegt
                 ly["korrigiert"] = True
                 ly["issues"] = list(ly.get("issues") or []) + ["manuell korrigiert"]
             ly["geprueft"] = bool(lo.get("geprueft", False)) or b["geprueft"]
-        if b.get("layers"):
-            b["end_depth"] = max(ly["bottom_depth"] for ly in b["layers"])
+        if b.get("layers"):                               # eine eigene Angabe der Endteufe bleibt, die abgeleitete folgt
+            tiefste = max(ly["bottom_depth"] for ly in b["layers"])
+            angabe = zahl(b.get("end_depth"))
+            b["end_depth"] = tiefste if angabe is None or _gleich(angabe, tiefste_pdf, 0.01) else max(angabe, tiefste)
     return neu
 
 
@@ -364,10 +378,11 @@ def _bohrung_setzen(docs: list[dict], p: Projekt, bid: str, feld: str, w) -> boo
         if w is None or _gleich(w, b.get("gok_nhn")):
             o.pop("gok", None)
         else:
-            o["gok"] = zahl(w)
+            o["gok"] = _eingabe(w, "GOK in m NHN", -500, 9000)
     elif feld in ("x", "y", "epsg"):
         neu = {s: zahl(o.get(s, b.get({"x": "x", "y": "y", "epsg": "crs_epsg"}[s]))) for s in ("x", "y", "epsg")}
-        neu[feld] = zahl(w)
+        neu[feld] = None if w is None else _eingabe(w, "EPSG" if feld == "epsg" else feld, *(
+            (1024, 999999) if feld == "epsg" else (-1e8, 1e8)))
         if all(_gleich(neu[s], b.get({"x": "x", "y": "y", "epsg": "crs_epsg"}[s])) for s in neu):
             for s in ("x", "y", "epsg", "quelle"):
                 o.pop(s, None)
@@ -398,7 +413,7 @@ def _schicht_setzen(docs: list[dict], p: Projekt, bid: str, k: int, feld: str, w
         if w is None or _gleich(w, ursprung):
             o.pop(feld, None)
         else:
-            o[feld] = zahl(w)
+            o[feld] = _eingabe(w, "Tiefe in m", 0, TIEFE_MAX)
     elif feld == "bodenart":
         art = w or UNKLASSIFIZIERT
         if art == (ly.get("soil_class") or UNKLASSIFIZIERT):

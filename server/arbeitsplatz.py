@@ -547,7 +547,7 @@ class Arbeitsplatz:
             docs, p = self.laden(sig)
             einheiten = erg["bericht"]["einheiten"]
             m = self._modelle[erg["schluessel"]][0]
-            son_je, son_hinweise = ga.sondierung_je_einheit(m, sd.fuer_ifc(docs, p)[0])   # Issue #29: Messwerte
+            son_je, son_hinweise = ga.sondierung_je_einheit(m, sd.fuer_ifc(docs, p, m.epsg)[0])   # Issue #29: Messwerte
             try:
                 je = (p.homogenbereiche or {}).get(atv) or {}
                 gruppen, _ = hb.bereiche(je, [e["name"] for e in einheiten])
@@ -635,11 +635,11 @@ class Arbeitsplatz:
                 ziel.write_bytes(pl.ifc_bytes(m, vorb.docs, durchmesser=p.durchmesser,
                                               durchmesser_je=pj.durchmesser_je_code(docs, p),
                                               **self._gebaeude_fuer_ifc(sig, p, m), **self._hb_fuer_ifc(p),
-                                      sondierungen=sd.fuer_ifc(docs, p)[0]))
+                                      sondierungen=sd.fuer_ifc(docs, p, m.epsg)[0]))
                 alte = sorted((self.web / "modelle").glob("*.ifc"), key=lambda f: f.stat().st_mtime)[:-20]
                 for f in alte:
                     f.unlink(missing_ok=True)
-            raus = sd.fuer_ifc(docs, p)[1]
+            raus = sd.fuer_ifc(docs, p, bericht["epsg"])[1]
             s_hinweis = ["Sondierungen nicht im IFC: " + ", ".join(f"{r['code']} ({r['grund']})" for r in raus)] if raus else []
             return {"schluessel": schluessel, "fehler": "", "bericht": bericht, "ifc": f"/dateien/modelle/{name}",
                     "hinweise": list(dict.fromkeys(vorb.hinweise + bericht["hinweise"] + s_hinweis)),
@@ -803,7 +803,7 @@ class Arbeitsplatz:
                 inhalt = pl.ifc_bytes(m, vorb.docs, pruefstand=pj.stand_text(letzter) if letzter else "nicht eingecheckt",
                                       durchmesser=p.durchmesser, durchmesser_je=pj.durchmesser_je_code(docs, p),
                                       **self._gebaeude_fuer_ifc(sig, p, m), **self._hb_fuer_ifc(p),
-                                      sondierungen=sd.fuer_ifc(docs, p)[0])
+                                      sondierungen=sd.fuer_ifc(docs, p, m.epsg)[0])
                 return inhalt, f"{stamm}.ifc", "application/x-step"
         raise KeyError(art)
 

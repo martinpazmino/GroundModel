@@ -207,3 +207,23 @@ def test_boreholeml_export_und_import_ueber_die_app(client):
     assert len(z["bohrungen"]) == 12 and [s["code"] for s in z["sondierungen"]] == ["DPH 1"]
     s = z["sondierungen"][0]
     assert (s["x"], s["y"], s["lage_aus"], s["werte_n"]) == (565030.0, 5933020.0, "BoreholeML", 60)
+
+
+def test_sondierung_im_anderen_system_steht_nicht_falsch_im_modell():
+    """Eine Sondierung aus einer anderen UTM-Zone waere im Modell Hunderte Kilometer falsch: sie bleibt draussen, mit
+    Grund. In derselben Zone (4647: Zonenkennung im Rechtswert) wird der Rechtswert umgesetzt, nichts geraten."""
+    docs = lade("demo_synthetisch.json")
+    p = pj.neues_projekt(docs, "t")
+    for feld, w in (("x", 565030.0), ("y", 5933020.0)):
+        pj.aendern(docs, p, {"op": "sondierung", "sondierung": "0:S0", "feld": feld, "wert": w})
+    o = p.sondierung["0:S0"]
+    o["epsg"] = 25833
+    drin, raus = sd.fuer_ifc(docs, p, 25832)
+    assert not drin and next(r for r in raus if r["code"] == "DPH 1")["grund"] == "EPSG:25833 statt EPSG:25832"
+    o.update(epsg=4647, x=32565030.0)
+    (s,), _ = sd.fuer_ifc(docs, p, 25832)
+    assert (s["x"], s["y"], s["epsg"]) == (565030.0, 5933020.0, 25832)
+    o.update(epsg=25832, x=565030.0)
+    assert sd.fuer_ifc(docs, p, 25832)[0][0]["x"] == 565030.0
+    o["epsg"] = None                                      # System unbekannt: wie bisher im System des Projekts
+    assert len(sd.fuer_ifc(docs, p, 25832)[0]) == 1

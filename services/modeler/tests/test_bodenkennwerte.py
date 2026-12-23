@@ -8,6 +8,7 @@ import ifcopenshell.validate
 import pytest
 from baugrundmodell import bodenkennwerte as bk
 from baugrundmodell import synthetisch as syn
+from baugrundmodell.einheiten import HOEHE_RELATIV
 from baugrundmodell.modell import bauen, einheit_schichten, ifc_schreiben
 
 
@@ -85,7 +86,7 @@ def test_vorschlag_nach_hoehenbereich():
     bohr = [_bohrung("B1", 36.0, 20.0, [("Oben", 36.0, 32.2), ("Mitte", 32.2, 30.1), ("Unten", 30.1, 25.0),
                                         ("Knapp", 25.0, 23.0), ("Tief", 23.0, 10.0)]),
             _bohrung("B2", 36.0, 20.0, [("Knapp", 32.0, 30.0)]),
-            _bohrung("B3", 0.0, -9.0, [("Rel", 0.0, -9.0)], hoehe="relativ")]
+            _bohrung("B3", 0.0, -9.0, [("Rel", 0.0, -9.0)], hoehe=HOEHE_RELATIV)]
     e = [{"name": n, "bodenarten": [], "schichten": []} for n in ("Oben", "Mitte", "Unten", "Knapp", "Tief", "Rel")]
     v = bk.vorschlag(e, zeilen, bohr)
     assert (v["Oben"]["ref"], v["Mitte"]["ref"], v["Unten"]["ref"]) == ("b#0", "b#1", "b#2")

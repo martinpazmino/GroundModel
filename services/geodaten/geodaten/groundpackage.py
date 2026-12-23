@@ -26,6 +26,8 @@ import unicodedata
 import zipfile
 from datetime import datetime, timezone
 
+from baugrundmodell.einheiten import ist_relativ
+
 PAKET = "ground-package/0.1"
 WOERTERBUCH = "ground-dict@0.11"           # Groessen der Themen bohrungen, bohrprofile, sondierungen (GroundTunnel)
 VON, NACH = "ground-model", "ground-tunnel"
@@ -39,7 +41,6 @@ SPALTEN = {
 }
 MPA = {"mpa", "mn/m²", "mn/m2", "mn/m^2"}
 KPA = {"kpa", "kn/m²", "kn/m2", "kn/m^2"}
-HOEHE_OHNE_WERT = {"relativ"}               # eine relative GOK ist keine Hoehe im Hoehensystem des Tunnels
 
 
 def projekt_kennung(name: str) -> str:
@@ -144,7 +145,7 @@ def bauen(m, *, projekt: str, geprueft: dict[str, bool], station_absolut: set[st
             art_lage = "keine"
         lage_n[art_lage] += 1
         hoehe = str(b.hoehe or "")
-        if hoehe not in HOEHE_OHNE_WERT:
+        if not ist_relativ(hoehe):                      # gesetzte 0 m sind keine Hoehe im Hoehensystem des Tunnels
             z["gok_hoehe"] = _r(b.gok)
         else:
             ohne_gok += 1
@@ -162,7 +163,7 @@ def bauen(m, *, projekt: str, geprueft: dict[str, bool], station_absolut: set[st
                                "schicht_bezeichnung": s.get("beschreibung") or s.get("bodenart") or "",
                                "homogenbereich": name, "bodenklasse": s.get("bodenart") or ""})
         herkunft_b[b.code] = {"geprueft": bool(geprueft.get(b.code)), "lage": lage, "lage_uebergeben": art_lage,
-                              "hoehe": hoehe, "hoehe_uebergeben": hoehe not in HOEHE_OHNE_WERT,
+                              "hoehe": hoehe, "hoehe_uebergeben": not ist_relativ(hoehe),
                               "herkunft": b.herkunft, "dokument": b.dokument, "schichten_geteilt": geteilt}
 
     for s in sondierungen:

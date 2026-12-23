@@ -169,6 +169,15 @@ the version is the app version shown in the footer (`server/api.py`, `VERSION`).
   never *bindig*.
 
 ### Fixed
+- **An unknown GOK is no longer handed over as 0 m** (audit 2026-12-22): the package for GroundTunnel, the match of
+  Kennwerte by height and the hint of the groundwater compared with a text the modeler never writes. One function
+  (`einheiten.ist_relativ`) reads the origin of the height now. Packages from a Gutachten without GOK have to be built again.
+- **A Sondierung in another UTM zone stays out of the model** with the reason, instead of standing at a wrong place in the
+  IFC; one of the same zone with the zone prefix in the easting (EPSG:4647, 5650) is converted.
+- **Unreadable or impossible numbers are refused**: depths of layers (0 to 5000 m), GOK, coordinates and EPSG. A depth
+  that was no number used to make the project unreadable; projects saved that way open again.
+- **A stated Endteufe stays** when it is deeper than the last layer; it was replaced by the base of the last layer in every
+  export. It still follows a correction of the last layer.
 - Bohrungen der Länder (`POST /api/projekt/{sig}/sgd/uebernehmen`): an unknown project returns HTTP 404 before any
   service is asked, instead of 502 when the service is down (`server/arbeitsplatz.py`, `tests/test_bohrdaten_app.py`).
 - Einchecken (`POST /api/projekt/{sig}/einchecken`): checking in before a model is computed (or after a server restart)

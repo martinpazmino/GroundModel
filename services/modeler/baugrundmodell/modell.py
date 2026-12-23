@@ -11,7 +11,7 @@ import numpy as np
 from scipy.spatial import cKDTree
 
 from . import __version__
-from .einheiten import (Bohrung, Einheit, Kontakt, bohrungen_aus_extraktion, kontakte, korrelieren,
+from .einheiten import (Bohrung, Einheit, Kontakt, bohrungen_aus_extraktion, ist_relativ, kontakte, korrelieren,
                         korrelieren_abschnittsweise)
 from .flaechen import (ERWEITERUNGEN, MIN_MAECHTIGKEIT, PRAESENZ_SCHWELLE, gebiet, hinweise_holen, hinweise_starten, netz,
                        orientierungen_setzen,
@@ -115,7 +115,7 @@ def bauen(docs: list[dict], vorgabe: list[Einheit] | None = None, methode: str =
     schema = [b.code for b in bohrungen if b.lage == "schematisch"]
     if schema:
         hinweise.append(f"schematische Lage (Abstaende nicht vermessen, nur zur Anschauung): {', '.join(schema)}")
-    relativ = [b.code for b in bohrungen if b.hoehe.startswith("relativ")]
+    relativ = [b.code for b in bohrungen if ist_relativ(b.hoehe)]
     if relativ:
         hinweise.append(f"relative Hoehen (GOK unbekannt, 0 m gesetzt): {', '.join(relativ)}")
     ks = [kontakte(b, zuordnung[b.code], einheiten) for b in bohrungen]
@@ -245,7 +245,7 @@ def _gelaende(r, bohrungen: list[Bohrung], epsg: int | None, punkte: np.ndarray,
     if not epsg or not getattr(r, "epsg", None) or int(r.epsg) != int(epsg):
         return None, {"quelle": "GOK", "hinweis": f"DGM in EPSG:{getattr(r, 'epsg', None)}, Modell in EPSG:{epsg} – "
                                                   f"Gelände aus den GOK der Bohrungen interpoliert"}
-    fremd = [b.code for b in bohrungen if b.lage == "schematisch" or b.hoehe.startswith("relativ")]
+    fremd = [b.code for b in bohrungen if b.lage == "schematisch" or ist_relativ(b.hoehe)]
     if fremd:
         return None, {"quelle": "GOK", "hinweis": f"Gelände aus den GOK der Bohrungen: schematische Lage oder "
                                                   f"relative Höhe passt nicht zum DGM ({', '.join(fremd)})"}
