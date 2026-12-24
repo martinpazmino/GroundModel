@@ -3,6 +3,7 @@
 import { html, nothing } from "lit";
 import { live } from "lit/directives/live.js";
 import { api, type HbDaten, type HbKennwerte, type HbVorschlag } from "./api";
+import { feldwert } from "./feldwert";
 import { hilfe } from "./hilfe";
 import { S, aendern, neu, versuchen } from "./store";
 
@@ -124,7 +125,7 @@ export function homogenbereicheTeil() {
         <thead><tr><th>Einheit</th><th>Homogenbereich</th></tr></thead>
         <tbody>${b.einheiten.map((e) => html`<tr>
           <td><span class="farbfeld" style=${`background:${e.farbe}`}></span> ${e.name}</td>
-          <td><input class="kurz" list="hb-namen" placeholder="–" .value=${live(je[e.name] ?? "")}
+          <td><input class="kurz" list="hb-namen" placeholder="–" .value=${feldwert(je[e.name], `homogenbereich/${e.name}`)}
             @change=${(ev: Event) => {
               const w = (ev.target as HTMLInputElement).value.trim();
               const neuJe = { ...je };

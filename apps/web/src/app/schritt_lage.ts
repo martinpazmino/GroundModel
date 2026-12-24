@@ -3,9 +3,9 @@
 // Ohne Koordinaten: Reihe mit Abstaenden oder Stationen. Dazu der Durchmesser der Bohrsaeulen und das Gelaende
 // (DGM-Dateien des Nutzers): Vergleich GOK - DGM und fehlende GOK auf Klick (docs/23 §2.4).
 import { html, nothing } from "lit";
-import { live } from "lit/directives/live.js";
 import { api, type GelaendeZeile, type SgdTreffer, type Zustand } from "./api";
 import { dienstListe, portalListe } from "./dienste_liste";
+import { feldwert } from "./feldwert";
 import { hilfe } from "./hilfe";
 import { epsgAuswahl, lagePruefen, systemText } from "./epsg";
 import { S, aendern, melden, naechsteOhneLage, neu, versuchen, viewerAktualisieren, zustandUebernehmen } from "./store";
@@ -217,10 +217,10 @@ function kalibrierenTeil(z: Zustand) {
           <div class="zeile">${punktKnopf("Punkt 1", "p1", d.p1, false)}${punktKnopf("Punkt 2", "p2", d.p2, false)}</div>
           <div class="zeile">
             <span class="leise klein">${px ? `gemessen ${zahl(px, 0)} px` : "zwei Punkte anklicken"}</span>
-            <label class="inline">wahre Länge <input type="number" step="0.01" min="0" class="kurz" .value=${live(d.meter === null ? "" : String(d.meter))}
+            <label class="inline">wahre Länge <input type="number" step="0.01" min="0" class="kurz" .value=${feldwert(d.meter, "plan/meter")}
               @input=${(ev: Event) => { d.meter = eingabe(ev); vorschau(); }}> m</label>
           </div>` : html`
-          <label class="inline">Maßstab 1: <input type="number" step="1" min="1" class="kurz" .value=${live(d.n === null ? "" : String(d.n))}
+          <label class="inline">Maßstab 1: <input type="number" step="1" min="1" class="kurz" .value=${feldwert(d.n, "plan/n")}
             @input=${(ev: Event) => { d.n = eingabe(ev); vorschau(); }}></label>`}
         ${n ? html`<p class="leise klein">ergibt 1:${Math.round(n).toLocaleString("de-DE")}</p>` : nothing}
       </fieldset>
@@ -233,20 +233,20 @@ function kalibrierenTeil(z: Zustand) {
             <label><input type="radio" name="hoeheart" .checked=${d.hoeheArt === "strecke"} @change=${() => { d.hoeheArt = "strecke"; vorschau(); }}> messen</label>
           </div>
           ${d.hoeheArt === "n" ? html`<label class="inline">Höhe 1: <input type="number" step="1" min="1" class="kurz"
-              .value=${live(d.hoeheN === null ? "" : String(d.hoeheN))} @input=${(ev: Event) => { d.hoeheN = eingabe(ev); vorschau(); }}></label>` : nothing}
+              .value=${feldwert(d.hoeheN, "plan/hoeheN")} @input=${(ev: Event) => { d.hoeheN = eingabe(ev); vorschau(); }}></label>` : nothing}
           ${d.hoeheArt === "strecke" ? html`
             <div class="zeile">${punktKnopf("Höhe oben", "h1", d.h1, false)}${punktKnopf("Höhe unten", "h2", d.h2, false)}</div>
             <label class="inline">Höhenunterschied <input type="number" step="0.01" min="0" class="kurz"
-              .value=${live(d.hoeheMeter === null ? "" : String(d.hoeheMeter))} @input=${(ev: Event) => { d.hoeheMeter = eingabe(ev); vorschau(); }}> m</label>` : nothing}
+              .value=${feldwert(d.hoeheMeter, "plan/hoeheMeter")} @input=${(ev: Event) => { d.hoeheMeter = eingabe(ev); vorschau(); }}> m</label>` : nothing}
         </fieldset>`}
       <fieldset class="gruppe">
         <legend>2 · Bezugspunkt ${hilfe("bezug")}</legend>
         <div class="zeile">${punktKnopf("Punkt im Plan wählen", "bezug", d.bezug, false)}</div>
         <div class="zeile">
           <label class="feld schmal"><span>${plan ? "Rechtswert" : "Station [m]"}</span>
-            <input type="number" step="0.01" .value=${live(d.x === null ? "" : String(d.x))} @input=${(ev: Event) => { d.x = eingabe(ev); vorschau(); }}></label>
+            <input type="number" step="0.01" .value=${feldwert(d.x, "plan/x")} @input=${(ev: Event) => { d.x = eingabe(ev); vorschau(); }}></label>
           <label class="feld schmal"><span>${plan ? "Hochwert" : "Höhe [m NHN]"}</span>
-            <input type="number" step="0.01" .value=${live(d.y === null ? "" : String(d.y))} @input=${(ev: Event) => { d.y = eingabe(ev); vorschau(); }}></label>
+            <input type="number" step="0.01" .value=${feldwert(d.y, "plan/y")} @input=${(ev: Event) => { d.y = eingabe(ev); vorschau(); }}></label>
         </div>
         ${plan ? html`
           <label class="feld breit"><span>Koordinatensystem (EPSG) ${hilfe("epsg")}</span>
@@ -266,7 +266,7 @@ function kalibrierenTeil(z: Zustand) {
         <fieldset class="gruppe">
           <legend>3 · Drehung ${hilfe("drehung")}</legend>
           <div class="zeile">
-            <label class="inline"><input type="number" step="0.1" class="kurz" .value=${live(String(d.drehung))}
+            <label class="inline"><input type="number" step="0.1" class="kurz" .value=${feldwert(d.drehung, "plan/drehung")}
               @input=${(ev: Event) => { d.drehung = eingabe(ev) ?? 0; vorschau(); }}> ° gegen den Uhrzeigersinn</label>
           </div>
         </fieldset>` : nothing}
@@ -435,7 +435,7 @@ function reiheTeil(z: Zustand) {
   return html`
     <div class="zeile">
       <label class="inline">Standardabstand ${hilfe("standardabstand")}
-        <input type="number" step="1" min="1" class="kurz" .value=${live(String(z.reihe_standard))}
+        <input type="number" step="1" min="1" class="kurz" .value=${feldwert(z.reihe_standard, "reihe_standard")}
           @change=${(ev: Event) => aendern([{ op: "reihe", standard: eingabe(ev) }])}> m</label>
     </div>
     <table class="tabelle kompakt reihe">
@@ -446,9 +446,9 @@ function reiheTeil(z: Zustand) {
             <td class="pfeile"><button class="symbol" ?disabled=${i === 0} title="nach vorn" @click=${() => schieben(i, -1)}>▲</button><button class="symbol"
               ?disabled=${i === ids.length - 1} title="nach hinten" @click=${() => schieben(i, 1)}>▼</button></td>
             <td>${r.code}</td>
-            <td><input type="number" step="0.1" min="0" class="kurz" ?disabled=${i === 0} .value=${live(r.abstand === null ? "" : String(r.abstand))}
+            <td><input type="number" step="0.1" min="0" class="kurz" ?disabled=${i === 0} .value=${feldwert(r.abstand, `${r.id}/abstand`)}
               @change=${(ev: Event) => aendern([{ op: "reihe", abstand: { [r.id]: eingabe(ev) } }], { leise: true })}></td>
-            <td><input type="number" step="0.1" class="kurz" .value=${live(String(r.station))} title=${r.quelle_text}
+            <td><input type="number" step="0.1" class="kurz" .value=${feldwert(r.station, `${r.id}/station`)} title=${r.quelle_text}
               @change=${(ev: Event) => aendern([{ op: "reihe", station: { [r.id]: eingabe(ev) } }], { leise: true })}></td>
           </tr>`)}
       </tbody>
@@ -487,7 +487,7 @@ function dgmVomLand(z: Zustand) {
   return html`
     <div class="zeile">
       <label class="inline">Rand <input type="number" min="0" max="1000" step="25" class="kurz" aria-label="Rand um die Bohrungen"
-        .value=${live(String(dgmRand))} @change=${(ev: Event) => { dgmRand = eingabe(ev) ?? 100; }}> m</label>
+        .value=${feldwert(dgmRand, "dgmRand")} @change=${(ev: Event) => { dgmRand = eingabe(ev) ?? 100; }}> m</label>
       <button @click=${dgmAbrufen} title="Sendet den Ausschnitt um die Bohrungen an den Dienst des Landes">
         DGM vom Land abrufen</button>${hilfe("dgm_land")}
     </div>
@@ -640,7 +640,7 @@ function gebaeudeTeil(z: Zustand) {
   const abruf = html`
     <div class="zeile">
       <label class="inline">Rand <input type="number" min="0" max="1000" step="25" class="kurz" aria-label="Rand der Gebäude"
-        .value=${live(String(gebaeudeRand))} @change=${(ev: Event) => { gebaeudeRand = eingabe(ev) ?? 100; }}> m</label>
+        .value=${feldwert(gebaeudeRand, "gebaeudeRand")} @change=${(ev: Event) => { gebaeudeRand = eingabe(ev) ?? 100; }}> m</label>
       <button @click=${gebaeudeAbrufen} title="Lädt die Kacheln (1 × 1 km) um die Bohrungen beim Land">
         ${g ? "Gebäude neu abrufen" : "Gebäude vom Land abrufen"}</button>${hilfe("gebaeude")}
     </div>`;
@@ -672,7 +672,7 @@ function sgdTeil(z: Zustand) {
       <b>Die Abfrage sendet die Lage des Projekts an den Dienst des Landes.</b></p>
     <div class="zeile">
       <label class="inline">Umkreis <input type="number" min="10" max="2000" step="50" class="kurz" aria-label="Umkreis der Abfrage"
-        .value=${live(String(sgdRadius))} @change=${(ev: Event) => { sgdRadius = eingabe(ev) ?? 250; }}> m</label>
+        .value=${feldwert(sgdRadius, "sgdRadius")} @change=${(ev: Event) => { sgdRadius = eingabe(ev) ?? 250; }}> m</label>
       <button @click=${sgdAbfragen}>${s ? "Neu abfragen" : "Abfragen"}</button>
     </div>`;
   if (!s) return kopf;
@@ -796,7 +796,7 @@ export function schrittLage() {
         ${abschnitt(html`Darstellung`, html`
           <label class="inline">Ø Bohrsäulen ${hilfe("durchmesser")}
             <input type="number" step="0.1" min="0" class="kurz" placeholder=${`auto ${zahl(z.durchmesser_auto, 1)}`}
-              .value=${live(z.durchmesser === null ? "" : String(z.durchmesser))}
+              .value=${feldwert(z.durchmesser, "durchmesser")}
               @change=${(ev: Event) => aendern([{ op: "durchmesser", wert: eingabe(ev) }])}> m</label>
           <p class="leise klein">Je Bohrung im Schritt Bohrungen (Ø Säule). Leer = automatisch nach Modellgröße.</p>`, false)}
       </details>

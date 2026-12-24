@@ -39,6 +39,7 @@ node scripts/check.mjs <model.ifc> <plans> <screenshots>   # 18 headless viewer 
 |---|---|
 | [`src/app/start.ts`](src/app/start.ts) | Frame of the app: steps, Zurück/Weiter, warnings, address `#/<project>/<step>/<Bohrung>` |
 | [`src/app/store.ts`](src/app/store.ts) | State, changes to the server (`/aendern`), model, viewer per step |
+| [`src/app/feldwert.ts`](src/app/feldwert.ts) | Value of a number field: shows the stored value, leaves alone what is being typed (M45). Use it instead of `live()` |
 | [`src/app/schritt_*.ts`](src/app) | The five steps; [`hilfe.ts`](src/app/hilfe.ts) the "?" help texts; [`profil.ts`](src/app/profil.ts) SVG columns; [`karte.ts`](src/app/karte.ts) Standort map pop-up |
 | [`src/app/analyse.ts`](src/app/analyse.ts), [`homogenbereiche.ts`](src/app/homogenbereiche.ts), [`bodenkennwerte.ts`](src/app/bodenkennwerte.ts) | Ground Analysis, Homogenbereiche per ATV and Bodenkennwerte / Laborwerte in the *Einheiten* step ([docs/27](../../docs/27_ground_analysis_gempy.md), [docs/28](../../docs/28_homogenbereiche.md)) |
 | [`src/dienste/dienste.ts`](src/dienste/dienste.ts) | Tool *Dienste der Länder* (`dienste.html`) |

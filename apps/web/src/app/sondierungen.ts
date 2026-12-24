@@ -2,8 +2,8 @@
 // Kurve (N10 als Treppe, CPT q_c/f_s als Linie), GOK, Lage, geprüft und entfernen, rechts die Seite im PDF mit dem
 // Diagramm markiert. Die gelesenen Werte bleiben, wie sie im PDF stehen; geändert werden nur Lage, GOK und Prüfvermerk.
 import { html, nothing, svg } from "lit";
-import { live } from "lit/directives/live.js";
 import { api, type Sondierung, type SondierungDetail, type SondierungWert } from "./api";
+import { feldwert } from "./feldwert";
 import { hilfe } from "./hilfe";
 import { S, aendern, neu, versuchen } from "./store";
 
@@ -152,7 +152,7 @@ export function sondierungDetail() {
   const d = details.get(s.id);
   if (!d) void laden(s.id);
   const zahlFeld = (f: "gok" | "x" | "y", v: number | null, schritt: string) => html`<input type="number" step=${schritt}
-    .value=${live(v === null ? "" : String(v))} @change=${(e: Event) => setzen(s, f, (e.target as HTMLInputElement).value.trim() || null)}>`;
+    .value=${feldwert(v, `${s.id}/${f}`)} @change=${(e: Event) => setzen(s, f, (e.target as HTMLInputElement).value.trim() || null)}>`;
   return html`
     <section class="bohrung-detail sondierung-detail">
       <div class="kopfzeile">
