@@ -6,6 +6,9 @@ the version is the app version shown in the footer (`server/api.py`, `VERSION`).
 ## [Unreleased]
 
 ### Added
+- Protocol for the first session with a Geotechniker (docs/32) rewritten for the entry by hand, the hatching and the
+  Prüfbericht: an exercise with a known truth, a criterion per task, what follows from each result. A report that is not
+  public is no longer frozen in this repository. `scripts/sitzung_uebung.py` takes one Bohrung out of a read project.
 - Bohrungen and Schichten by hand (D120, docs/21 §2.0): a form beside the page of the Gutachten, marked *von Hand* with the
   page in the step, the IFC, the package and the Prüfbericht, open for review. The number of Bohrungen in the Gutachten is
   compared with the project; a difference keeps the model a draft.
