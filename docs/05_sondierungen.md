@@ -51,6 +51,10 @@ geotechnical engineer; the app only delivers the data with its provenance.
 - Scans: raster only → Fast Line Detector / vectorisation (swissgeol has line detection in raster,
   [08](08_swissgeol_reuse.md)); lower confidence.
 
+- Blows per 20 or 30 cm (DPSH, SRS, older tables) are **no N10**. The step comes from the depths read (median over 15 cm);
+  the values stay as read, named *Schlagzahl* with *Schläge je Stufe von 20 cm*. They do not go to GroundTunnel as N10,
+  nor into the N10 of the Einheiten, and are never converted (`baugrundmodell/schlagzahl.py`, one reader for all).
+
 ## 4. Data model
 
 ```sql
@@ -224,7 +228,7 @@ user-defined type; nothing is lost.
   steps (`Zensiert_n`, `Zensiert_Tiefen`), Konfidenz, Geprueft, Hinweise.
 - **`CPset_Herkunft`**: Dokument, SHA256, Seite, Methode (vector diagram, table, Längsschnitt …), Quelle (Text/OCR), Lage.
 - **`CPset_Sondierung_Werte`**: the curve as `IfcPropertyTableValue` — DPH: `N10` (defining values: depth of the step
-  bottom in m, defined values: blows per 10 cm, exactly as read); CPT: `q_c`, `f_s`, `R_f` over the depth. A unit the
+  bottom in m, defined values: blows per 10 cm, exactly as read; `Schlagzahl` when counted per 20 or 30 cm); CPT: `q_c`, `f_s`, `R_f` over the depth. A unit the
   PDF does not print is written as *wie im Diagramm (Einheit nicht gelesen)*, never guessed.
 - `CPset_Baugrundmodell.Sondierungen_im_IFC` lists them. The IFC validates without findings (ifcopenshell.validate),
   unit METRE.

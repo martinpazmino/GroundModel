@@ -68,6 +68,7 @@ class Bohrung:
     herkunft: str = "Gutachten"        # Gutachten, SGD (Datenbank eines Landes) oder BoreholeML (Datei)
     abschnitt: int | None = None       # Trasse: Abschnitt entlang der Hauptrichtung (korrelieren_abschnittsweise)
     trasse: dict | None = None         # Achse und Grenzen der Abschnitte (fuer die Netzknoten, flaechen.schichtmodell)
+    code_pdf: str = ""                 # Bezeichnung im Gutachten, wenn code eine eindeutige Kennung ist
 
     @property
     def hoehe_relativ(self) -> bool:
@@ -106,6 +107,38 @@ class Kontakt:
     gruppe: tuple | None = None
 
 
+# ---------------------------------------------------------------- Kennungen
+def kennungen(eintraege: list[tuple]) -> dict:
+    """[(Schluessel, Nummer des Dokuments ab 1, Bezeichnung)] -> {Schluessel: Kennung}, jede nur einmal.
+
+    Eine Bezeichnung, die nur einmal vorkommt, bleibt, wie sie ist. Tragen sie mehrere ('B 1' in zwei Gutachten),
+    bekommen alle das Dokument dazu ('B 1 (Dok. 2)'): keine der beiden ist die eigentliche."""
+    n = Counter(code for _, _, code in eintraege)
+    vergeben = {code for code, k in n.items() if k == 1}
+    out = {}
+    for schluessel, dok, code in eintraege:
+        name, i = code if n[code] == 1 else f"{code} (Dok. {dok})", 2
+        while n[code] > 1 and name in vergeben:
+            name, i = f"{code} (Dok. {dok}, {i})", i + 1
+        vergeben.add(name)
+        out[schluessel] = name
+    return out
+
+
+def eindeutige_codes(docs: list[dict]) -> list[str]:
+    """Gleiche Bezeichnungen verschiedener Bohrungen in docs durch eindeutige Kennungen ersetzen; die des Gutachtens
+    bleibt in ``code_pdf``. Das Modell fuehrt Einheiten, Kontakte und Bericht unter dem Code: ohne das ueberschriebe
+    die zweite 'B 1' die erste. Rueckgabe: ein Hinweis je Bezeichnung."""
+    alle = {(di, bi): (d, b) for di, d in enumerate(docs) for bi, b in enumerate(d["boreholes"])}
+    neu = kennungen([(k, k[0] + 1, b["code"]) for k, (_, b) in alle.items()])
+    je: dict[str, list[str]] = {}
+    for k, (d, b) in alle.items():
+        if neu[k] != b["code"]:
+            je.setdefault(b["code"], []).append(f"{neu[k]} aus {d['document']['file']}")
+            b["code_pdf"], b["code"] = b.get("code_pdf") or b["code"], neu[k]
+    return [f"Bezeichnung {code} mehrfach: {', '.join(wer)}" for code, wer in je.items()]
+
+
 # ---------------------------------------------------------------- Vorbereitung
 def _system(b: dict) -> str:
     return f"EPSG:{b['crs_epsg']}" if b.get("crs_epsg") else "lokal"
@@ -125,6 +158,7 @@ def bohrungen_aus_extraktion(docs: list[dict]) -> tuple[list[Bohrung], list[dict
     for d in docs:
         datei = d["document"]["file"]
         for b in d["boreholes"]:
+            name = b.get("code_pdf") or b["code"]          # Bezeichnung im Gutachten (Doppelung, Laborproben)
             fehlt = [t for t, f in (("keine Koordinaten", b.get("x") is None or b.get("y") is None),
                                     ("Ansatzhoehe (GOK) unbekannt", b.get("gok_nhn") is None),
                                     ("keine Schichten", not b.get("layers"))) if f]
@@ -133,7 +167,7 @@ def bohrungen_aus_extraktion(docs: list[dict]) -> tuple[list[Bohrung], list[dict
                 grund = f"anderes Koordinatensystem ({_system(b)} statt {system})"
             elif not grund:
                 for c in bohrungen:
-                    if c.code == b["code"] and abs(c.x - b["x"]) < 0.5 and abs(c.y - b["y"]) < 0.5:
+                    if (c.code_pdf or c.code) == name and abs(c.x - b["x"]) < 0.5 and abs(c.y - b["y"]) < 0.5:
                         grund = f"doppelt (bereits aus {c.dokument})"
                     elif math.hypot(c.x - b["x"], c.y - b["y"]) < 0.1:
                         grund = f"gleiche Lage wie {c.code}"
@@ -142,8 +176,10 @@ def bohrungen_aus_extraktion(docs: list[dict]) -> tuple[list[Bohrung], list[dict
             if grund:
                 ausgeschlossen.append({"code": b["code"], "dokument": datei, "grund": grund})
                 continue
+            if any(c.code == b["code"] for c in bohrungen):    # Einheiten und Bericht liegen unter dem Code
+                raise ValueError(f"zwei Bohrungen heißen {b['code']}: vorher einheiten.eindeutige_codes(docs) aufrufen")
             vb = _vorbereiten(b, datei)
-            labor.an_schichten(b["code"], vb.schichten, labor.proben([d]))   # Laborproben je Schicht (#18)
+            labor.an_schichten(name, vb.schichten, labor.proben([d]))   # Laborproben je Schicht (#18)
             if vb.abschnitte:
                 bohrungen.append(vb)
             else:
@@ -154,6 +190,8 @@ def bohrungen_aus_extraktion(docs: list[dict]) -> tuple[list[Bohrung], list[dict
 def _vorbereiten(b: dict, dokument: str) -> Bohrung:
     gok = float(b["gok_nhn"])
     hinweise: list[str] = []
+    schichten = [{"von": float(ly["top_depth"]), "bis": float(ly["bottom_depth"]), "bodenart": ly.get("soil_class"),
+                  "beschreibung": ly.get("description_raw") or ""} for ly in b["layers"]]
     roh: list[list] = []                                   # [klasse, oben_m, unten_m, schichtindizes]
     tiefe = 0.0
     for idx, ly in sorted(enumerate(b["layers"]), key=lambda t: t[1]["top_depth"]):
@@ -166,6 +204,8 @@ def _vorbereiten(b: dict, dokument: str) -> Bohrung:
             roh.append([UNKLASSIFIZIERT, tiefe, oben, []])
         elif oben < tiefe - 0.01:
             hinweise.append(f"Ueberlappung bei {oben:.2f} m: Oberkante auf {tiefe:.2f} m gesetzt")
+            # dieselbe Tiefe fuer alles, was aus dem Modell kommt (Paket, IFC, Bericht); ganz ueberdeckt: ohne Maechtigkeit
+            schichten[idx].update(von=min(tiefe, unten), von_gelesen=oben)
             oben = tiefe
             if unten <= oben:
                 continue
@@ -197,10 +237,8 @@ def _vorbereiten(b: dict, dokument: str) -> Bohrung:
     hoehe = {"manuell": "manuell (m NHN)", "DGM": "aus dem DGM (m NHN)",
              "relativ": HOEHE_RELATIV}.get(
         b.get("gok_source") or "", "m NHN")
-    schichten = [{"von": float(ly["top_depth"]), "bis": float(ly["bottom_depth"]), "bodenart": ly.get("soil_class"),
-                  "beschreibung": ly.get("description_raw") or ""} for ly in b["layers"]]
     return Bohrung(b["code"], float(b["x"]), float(b["y"]), gok, abschnitte, dokument, hinweise, lage, hoehe, schichten,
-                   herkunft=b.get("herkunft") or "Gutachten")
+                   herkunft=b.get("herkunft") or "Gutachten", code_pdf=b.get("code_pdf") or "")
 
 
 # ---------------------------------------------------------------- Ausrichtung

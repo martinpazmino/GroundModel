@@ -278,12 +278,15 @@ def sondierung_exportierbar(s: dict, epsg: int | None) -> str:
     return ""
 
 
+SCHLAEGE = ("N10", "Schlagzahl")            # Schlagzahl: je 20 oder 30 cm gezaehlt, die Stufe steht in der Einheit
+
+
 def _csv(kurve: tuple, zensierte: list) -> str:
     """Werte einer Kurve als CSV (Semikolon, Dezimalpunkt); zensierte Stufen als '>Wert'."""
     name, tiefen, werte = kurve[0], kurve[1], kurve[2]
-    if name == "N10":
+    if name in SCHLAEGE:
         ueber = {round(u, 2) for _, u, _ in zensierte}
-        zeilen = ["tiefe_unten_m;N10"] + [f"{t:.2f};{'>' if round(t, 2) in ueber else ''}{w:g}" for t, w in zip(tiefen, werte)]
+        zeilen = [f"tiefe_unten_m;{name}"] + [f"{t:.2f};{'>' if round(t, 2) in ueber else ''}{w:g}" for t, w in zip(tiefen, werte)]
     else:
         zeilen = [f"tiefe_m;{name}"] + [f"{t:.2f};{w:g}" for t, w in zip(tiefen, werte)]
     return "\n".join(zeilen)
@@ -358,7 +361,7 @@ def _sondierung(mitglied: ET.Element, s: dict, epsg: int, fid: str, projekt: str
         _e(m, BML, "measurementID", f"{s['code']} {kurve[0]}")
         _text(m, "measurementMethod", f"{verfahren}{f', {norm}' if norm else ''}")
         bem = [f"Quelle: {s.get('dokument') or 'Gutachten'} S. {s.get('seite') or '?'} ({s.get('methode') or 'gelesen'})"]
-        if s.get("zensierte") and kurve[0] == "N10":
+        if s.get("zensierte") and kurve[0] in SCHLAEGE:
             bem.append(f"{len(s['zensierte'])} Stufen über der Achse ('>' = mindestens dieser Wert)")
         _text(m, "measurementAnnotation", "; ".join(bem))
         pv = _e(_e(m, BML, "measurementResult"), BML, "ParameterValues")
@@ -505,7 +508,7 @@ def importieren(daten: bytes, name: str = "boreholeml.xml") -> dict:
             "sondierungen": [_sondierung_lesen(b, rahmen) for b in sond]}
 
 
-SOND_PARAMETER = re.compile(r"^(N10|q_c|f_s|R_f)\b")
+SOND_PARAMETER = re.compile(r"^(N10|Schlagzahl|q_c|f_s|R_f)\b")
 
 
 def _messungen(bh: ET.Element) -> list[tuple[str, str]]:
@@ -539,9 +542,10 @@ def _sondierung_lesen(bh: ET.Element, rahmen_srs: str | None = None) -> dict:
                 w = teile[1].strip()
                 reihen.setdefault(m.group(1), []).append((float(teile[0]), float(w.lstrip(">")), w.startswith(">")))
     werte: list = []
-    if "N10" in reihen:
+    schlaege = next((reihen[k] for k in SCHLAEGE if k in reihen), None)
+    if schlaege is not None:
         alt = 0.0
-        for unten, w, zensiert in reihen["N10"]:
+        for unten, w, zensiert in schlaege:
             werte.append([round(alt, 2), unten, {"wert": w, "zensiert": True} if zensiert else w])
             alt = unten
     else:

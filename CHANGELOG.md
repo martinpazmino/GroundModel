@@ -169,6 +169,20 @@ the version is the app version shown in the footer (`server/api.py`, `VERSION`).
   never *bindig*.
 
 ### Fixed
+- **The package for GroundTunnel carried eight things nobody had measured** (audit 2026-12-23, docs/21 §5.4,
+  `tests/test_paket_nur_belegtes.py`). Packages with one of these cases have to be built again:
+  - censored blow counts (`> 50`) were missing instead of going as the limit;
+  - *Reihe*: a typed distance was lost when the Bohrung before it had no GOK or was removed, and removing the anchor
+    exported a row starting at 0 as proven Stationen. A distance now belongs to the Bohrung it was measured from; the
+    model stands where the table says;
+  - *Reihe*: a Bohrung measured from one that only stands at the standard spacing counted as a proven Station;
+  - two Bohrungen with the same name in two Gutachten shared Einheiten and review; now *B 1 (Dok. 1)* / *B 1 (Dok. 2)*;
+  - the same for two Sondierungen: their values were mixed under one Kennung;
+  - a Lage set on a plan without EPSG kept the EPSG of the PDF;
+  - blows per 20 or 30 cm (DPSH, SRS) went as N10, also into the IFC, AGS4, BoreholeML and the N10 of the Einheiten;
+  - one corrected side of a boundary handed over the depth in between twice.
+- A Sondierung with coordinates stays out of the IFC of a *Reihe* (it stood hundreds of kilometres away), with the reason.
+- `python -m baugrundmodell` with the same Bohrung name in two files names them apart instead of overwriting the first.
 - Agents and baseline: paths from a model's answer stay inside the worktree and are checked against the protected list
   after normalising; diff and test log go out without blocked files, secrets and local folders; `regression.py --write`
   refuses missing or worse cases (`--trotzdem GRUND` overrides and records why); CI runs `agenten doku`.

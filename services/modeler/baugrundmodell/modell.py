@@ -539,6 +539,7 @@ def ifc_schreiben(m: Modell, pfad, docs: list[dict], bohrsaeulen: bool = True,
                     je_schicht = schicht_einheiten(m, vb)
                     aus.bohrung(d["document"], b, (vb.x - m.ursprung[0], vb.y - m.ursprung[1]), vb.lage, vb.hoehe,
                                 psets_je_schicht=[_schicht_psets(hb_psets, je_schicht.get(i, [])) for i in range(len(b["layers"]))],
+                                schichten=vb.schichten,
                                 durchmesser=dm, durchmesser_quelle=quelle)
     n_gebaeude = 0
     if gebaeude:

@@ -116,7 +116,8 @@ orthographic view from above (or from the south), framed to the right of the pan
 the code and the state: green reviewed, orange confidence < 0.6, grey outside the model). In Lage
 mode:
 
-- Lageplan: drag the mark → Rechts-/Hochwert in the system of the plan (with EPSG if given).
+- Lageplan: drag the mark → Rechts-/Hochwert in the system of the plan (its EPSG; without one the Lage is local, it does
+  not keep the EPSG of the PDF).
 - Längsschnitt: drag along the row → **station**; with Shift → **collar elevation (GOK)**.
 - Bohrungen **without a position** appear in a list (*Ohne Lage*) and are dragged to their place.
 

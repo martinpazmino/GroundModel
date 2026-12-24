@@ -250,16 +250,20 @@ def exportieren(dokumente: list[dict], *, projekt: str, organisation: str = "", 
             else:
                 dprg["DPRG_REM"] += "; Sondentyp im Gutachten nicht genannt"
             zeilen["DPRG"].append(dprg)
-            n10 = next(k for k in s["kurven"] if k[0] == "N10")
+            n10 = next(k for k in s["kurven"] if k[0] in ("N10", "Schlagzahl"))
+            je_10cm = n10[0] == "N10"                    # sonst je 20 oder 30 cm gezaehlt: die Stufe steht in DPRB_INC
             ueber = {round(float(u), 2) for _, u, _ in s.get("zensierte") or []}
             oben_von = {round(float(r[1]), 3): float(r[0]) for r in s.get("werte") or [] if len(r) >= 2}
             for unten, w in zip(n10[1], n10[2]):
                 oben = oben_von.get(round(float(unten), 3), max(0.0, float(unten) - 0.1))
                 bem = ["mindestens (Wert ueber der Achse)"] if round(float(unten), 2) in ueber else []
-                if abs(float(unten) - oben - 0.1) > 0.005:      # N10 gilt je 10 cm; eine laengere Stufe nicht umrechnen
+                if not je_10cm:
+                    bem.append(f"Schlaege je Stufe {oben:.2f}-{float(unten):.2f} m, nicht je 10 cm")
+                elif abs(float(unten) - oben - 0.1) > 0.005:    # N10 gilt je 10 cm; eine laengere Stufe nicht umrechnen
                     bem.append(f"Stufe {oben:.2f}-{float(unten):.2f} m, N10 je 10 cm")
                 zeilen["DPRB"].append({"LOCA_ID": lid, "DPRG_TESN": "1", "DPRB_DPTH": oben, "DPRB_BLOW": round(float(w)),
-                                       "DPRB_INC": 100, "DPRB_REM": "; ".join(bem)})
+                                       "DPRB_INC": 100 if je_10cm else round((float(unten) - oben) * 1000),
+                                       "DPRB_REM": "; ".join(bem)})
         e["LOCA_REM"] = "; ".join([f"Sondierung {quelle}"] + fehlt)
         zeilen["LOCA"].append(e)
         bericht["sondierungen"].append(s["code"])

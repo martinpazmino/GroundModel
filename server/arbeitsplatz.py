@@ -100,6 +100,7 @@ STANDORT_BEISPIELE = {
                         394800.0, 5818400.0, 25833, "Beispiel Berlin"),
 }
 MODELLE_IM_SPEICHER = 6
+IFC_STAND = 2               # steigt, wenn dasselbe Modell ein anderes IFC ergibt: der Viewer nimmt sonst das abgelegte
 SHA16 = re.compile(r'"(?:sha256|sha)": "([0-9a-f]{16})')     # Dateien der Ablage heissen nach den ersten 16 Zeichen
 DGM_IM_SPEICHER = 2
 
@@ -583,7 +584,7 @@ class Arbeitsplatz:
     # ------------------------------------------------------------ Modell
     def _ifc_name(self, schluessel: str, docs: list[dict], p: pj.Projekt) -> str:
         """IFC fuer den Viewer: Geometrie-Schluessel + Durchmesser und Gebaeude (gehoeren zum IFC, nicht zur Geometrie)."""
-        dm = json.dumps([p.durchmesser, pj.durchmesser_je_code(docs, p), (p.gebaeude or {}).get("stand"),
+        dm = json.dumps([IFC_STAND, p.durchmesser, pj.durchmesser_je_code(docs, p), (p.gebaeude or {}).get("stand"),
                          self._hb_fuer_ifc(p), p.sondierung,                         # Sondierungen gehoeren zum IFC
                          sorted(k for quelle in (p.bohrung, p.schicht) for k, o in quelle.items() if o.get("geprueft"))],
                         sort_keys=True)                                             # die Pruefhaken auch ("Geprueft")
@@ -616,7 +617,7 @@ class Arbeitsplatz:
             docs, p = self.laden(sig)
             einheiten = erg["bericht"]["einheiten"]
             m = paar[0]
-            son_je, son_hinweise = ga.sondierung_je_einheit(m, sd.fuer_ifc(docs, p, m.epsg)[0])   # Issue #29: Messwerte
+            son_je, son_hinweise = ga.sondierung_je_einheit(m, sd.fuer_modell(docs, p, m.epsg)[0])   # Issue #29: Messwerte
             try:
                 je = (p.homogenbereiche or {}).get(atv) or {}
                 gruppen, _ = hb.bereiche(je, [e["name"] for e in einheiten])
@@ -727,11 +728,11 @@ class Arbeitsplatz:
                 ziel.write_bytes(pl.ifc_bytes(m, vorb.docs, durchmesser=p.durchmesser,
                                               durchmesser_je=pj.durchmesser_je_code(docs, p),
                                               **self._gebaeude_fuer_ifc(sig, p, m), **self._hb_fuer_ifc(p),
-                                      sondierungen=sd.fuer_ifc(docs, p, m.epsg)[0]))
+                                      sondierungen=sd.fuer_modell(docs, p, m.epsg)[0]))
                 alte = sorted((self.web / "modelle").glob("*.ifc"), key=lambda f: f.stat().st_mtime)[:-20]
                 for f in alte:
                     f.unlink(missing_ok=True)
-            raus = sd.fuer_ifc(docs, p, bericht["epsg"])[1]
+            raus = sd.fuer_modell(docs, p, bericht["epsg"])[1]
             s_hinweis = ["Sondierungen nicht im IFC: " + ", ".join(f"{r['code']} ({r['grund']})" for r in raus)] if raus else []
             return {"schluessel": schluessel, "fehler": "", "bericht": bericht, "ifc": f"/dateien/modelle/{name}",
                     "hinweise": list(dict.fromkeys(vorb.hinweise + bericht["hinweise"] + s_hinweis)),
@@ -893,7 +894,7 @@ class Arbeitsplatz:
                 inhalt = pl.ifc_bytes(m, vorb.docs, pruefstand=pj.stand_text(letzter) if letzter else "nicht eingecheckt",
                                       durchmesser=p.durchmesser, durchmesser_je=pj.durchmesser_je_code(docs, p),
                                       **self._gebaeude_fuer_ifc(sig, p, m), **self._hb_fuer_ifc(p),
-                                      sondierungen=sd.fuer_ifc(docs, p, m.epsg)[0])
+                                      sondierungen=sd.fuer_modell(docs, p, m.epsg)[0])
                 return inhalt, f"{stamm}.ifc", "application/x-step"
         raise KeyError(art)
 
@@ -929,7 +930,7 @@ class Arbeitsplatz:
         if p.lage_modus == pj.LAGE_REIHE:
             da.discard("bohrung.lage")
         for s in sd.fuer_ifc(docs, p)[0]:
-            if s.get("werte"):
+            if s.get("werte") and not any(k[0] == "Schlagzahl" for k in s["kurven"]):    # je 20 cm gezaehlt: kein N10
                 da.add("sondierung.cpt_qc" if str(s.get("art", "")).upper().startswith("CPT") else "sondierung.dph_n10")
         from baugrundmodell import normen
         angenommen = set()
@@ -995,25 +996,24 @@ class Arbeitsplatz:
             m, bericht = self._modell_paar(sig)
             geprueft = {b["code"]: bool(b.get("layers")) and all(ly.get("geprueft") for ly in b["layers"])
                         for d in vorb.docs for b in d["boreholes"]}
-            # Station des Laengsschnitts nur, wo sie im Schnitt gesetzt oder von einer dort gesetzten Bohrung aus
-            # gemessen ist; Anfang und Standardabstand sind keine Stationen der Trasse
+            # Station des Laengsschnitts nur, wo sie im Schnitt gesetzt oder lueckenlos von einer dort gesetzten
+            # Bohrung aus gemessen ist; Anfang und Standardabstand sind keine Stationen der Trasse
             station_absolut: set[str] = set()
             if p.lage_modus == pj.LAGE_REIHE:
-                codes = {bid: b["code"] for bid, _, b in pj.bohrungen(docs)}
-                verankert = False
-                for bid, (_, quelle) in pj.stationen(docs, p).items():
-                    verankert = verankert or quelle == "Schnitt"
-                    if verankert and quelle in ("Schnitt", "manuell"):
-                        station_absolut.add(codes[bid])
-            sond = []
+                belegt = pj.stationen_belegt(docs, p)
+                station_absolut = {code for bid, code in pj.kennungen(docs, p).items() if bid in belegt}
+            sond, kennung = [], sd.kennungen(docs, p)
             for z in sd.zeilen(docs, p):
                 if z["entfernt"] or not z["werte_n"]:
                     continue
                 _, s = sd.finden(docs, z["id"])
-                sond.append({**z, "werte": s.get("werte") or [], "einheiten": s.get("einheiten") or {}})
+                sond.append({**z, "code": kennung[z["id"]], "werte": s.get("werte") or [],
+                             "einheiten": s.get("einheiten") or {}})
             return groundpackage.bauen(m, projekt=p.name or "Baugrundmodell", geprueft=geprueft,
                                        station_absolut=station_absolut, sondierungen=sond, ifc=ifc, bericht=bericht,
-                                       version=VERSION, signatur=sig, ruecklink=ruecklink, jetzt=jetzt)
+                                       version=VERSION, signatur=sig, ruecklink=ruecklink, jetzt=jetzt,
+                                       nicht_im_modell=vorb.nicht_im_modell,
+                                       hinweise_projekt=vorb.mehrfach + sd.kennung_hinweise(docs, p))
 
     UEBERGABE_S = 3600                                     # so lange kann GroundTunnel das Paket abholen
     UEBERGABEN_MAX = 8
