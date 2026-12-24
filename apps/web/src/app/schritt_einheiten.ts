@@ -3,6 +3,7 @@
 // eingeklappt unter „Erweitert“ (offen, sobald eine vom Standard abweicht).
 import { html, nothing } from "lit";
 import { live } from "lit/directives/live.js";
+import { feldwert } from "./feldwert";
 import { hilfe } from "./hilfe";
 import { analyseTeil } from "./analyse";
 import { bodenkennwerteTeil } from "./bodenkennwerte";
@@ -34,7 +35,7 @@ function einstellungen() {
       <div class="einstellung">
         <label class="inline"><input type="checkbox" .checked=${w === null} @change=${(ev: Event) =>
           setzen(feld, (ev.target as HTMLInputElement).checked ? null : standard)}> ${titel} automatisch</label>${hilfe(h)}
-        ${w === null ? nothing : html`<input type="number" step="any" class="kurz" .value=${live(String(w))}
+        ${w === null ? nothing : html`<input type="number" step="any" class="kurz" .value=${feldwert(w, feld)}
           @change=${(ev: Event) => setzen(feld, Number((ev.target as HTMLInputElement).value))}> ${einheit}`}
       </div>`;
   };
@@ -70,7 +71,7 @@ function einstellungen() {
       <div class="einstellung">
         <label class="inline"><input type="checkbox" .checked=${!!e.abschnitt_m} @change=${(ev: Event) =>
           setzen("abschnitt_m", (ev.target as HTMLInputElement).checked ? 1000 : null)}> Einheiten je Abschnitt entlang der Trasse</label>${hilfe("abschnitt_m")}
-        ${e.abschnitt_m ? html`<input type="number" step="100" min="200" class="kurz" .value=${live(String(e.abschnitt_m))}
+        ${e.abschnitt_m ? html`<input type="number" step="100" min="200" class="kurz" .value=${feldwert(e.abschnitt_m, "abschnitt_m")}
           @change=${(ev: Event) => setzen("abschnitt_m", Number((ev.target as HTMLInputElement).value))}> m` : nothing}
       </div>
       ${abschnitte?.length ? html`<p class="leise klein">Abschnitte: ${abschnitte.map((a) =>
@@ -100,7 +101,7 @@ function orientierungTeil() {
   };
   const feld = (name: string, art: "fallrichtung" | "fallwinkel", wert: number | undefined, titel: string) => html`
     <input type="number" step="any" min="0" max=${art === "fallwinkel" ? 80 : 360} class="kurz" title=${titel}
-      placeholder="–" .value=${live(wert === undefined || Number.isNaN(wert) ? "" : String(wert))}
+      placeholder="–" .value=${feldwert(wert, `${name}/${art}`)}
       @change=${(ev: Event) => setzen(name, art, (ev.target as HTMLInputElement).value)}>`;
   return html`
     <div class="einstellung">

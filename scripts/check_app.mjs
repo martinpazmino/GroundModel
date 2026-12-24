@@ -13,7 +13,8 @@
 //   D  Laengsschnitt: 1:500/1:100, Bezugspunkt (Station/Hoehe), sperren, Bohrungen auf ihre Saeule ziehen (GOK aus dem
 //      PDF bleibt), Einheit umbenennen, Modell im Viewer, einchecken, IFC mit Bodenansprache; BoreholeML ohne
 //      Koordinaten gesperrt
-//   E  PDF-Beispiel: Extraktion mit Fortschritt, Quelle der Schicht im PDF; Bohrung und Schicht von Hand (D120)
+//   E  PDF-Beispiel: Extraktion mit Fortschritt, Quelle der Schicht im PDF; Bohrung und Schicht von Hand (D120);
+//      Getipptes bleibt beim Neuzeichnen und waehrend des Speicherns stehen
 //   F  Standort ohne Gutachten (echter Dienst NRW, Netz): Projekt am Punkt, Bohrungen der Laender uebernehmen (ganz
 //      im Lageplan, Nullpunkt bleibt am Standort), Modell als Vorerkundung in Kopf, Modell-Schritt, Bericht und
 //      Viewer, Modell ganz im Bild mit der Kamera ausserhalb; Start mit zwei Wegen, Erweitertes eingeklappt
@@ -154,6 +155,14 @@ async function punktKlick(knopf, px) {
   const p = await schirm(px);
   await page.mouse.click(p.x, p.y);
   await ruhe(400);
+}
+
+/** Taste fuer Taste wie von Hand (fill() setzt den Wert auf einmal und sieht nicht, was zwischen zwei Tasten passiert). */
+async function tippen(feld, text, delay = 60) {
+  await feld.focus();
+  await page.keyboard.press("Control+a");
+  await page.keyboard.type(text, { delay });
+  return feld.inputValue();
 }
 
 async function zuLage() {
@@ -384,6 +393,9 @@ try {
   await punktKlick("Punkt 1", wPlan["B 1"].px);
   await punktKlick("Punkt 2", wPlan["B 4"].px);
   const meter = Math.hypot(wPlan["B 4"].x - wPlan["B 1"].x, wPlan["B 4"].y - wPlan["B 1"].y);
+  const getippt = [await tippen(page.locator("label.inline", { hasText: "wahre Länge" }).locator("input"), "10.05"),
+    await tippen(page.locator("fieldset", { hasText: "Drehung" }).locator('input[type="number"]').first(), "-5")];
+  pruefe("Getippt: wahre Länge 10.05 und Drehung -5 bleiben beim Tippen so stehen", getippt.join("|") === "10.05|-5", getippt.join(" | "));
   await page.locator("label.inline", { hasText: "wahre Länge" }).locator("input").fill(meter.toFixed(3));
   await punktKlick("Punkt im Plan wählen", wPlan["B 1"].px);
   await page.locator("label", { hasText: "Rechtswert" }).locator("input").fill(String(wPlan["B 1"].x));
@@ -772,6 +784,31 @@ try {
   await ruhe(800);
   pruefe("Von Hand: Lücke zwischen zwei Schichten bleibt beim Ändern stehen",
     imFormular === "6.5" && Number(await obereZelle.inputValue()) === 6.5, imFormular);
+  // Tippen, waehrend sich die Seite neu zeichnet und der Server noch speichert (Antwort verzoegert)
+  const kopfGok = page.locator(".detail-kopf .feld", { hasText: "GOK" }).locator("input").first();
+  await tippen(kopfGok, "41.27");
+  await page.evaluate(() => document.querySelector("input.suche").dispatchEvent(new Event("input", { bubbles: true })));   // zeichnet neu
+  const halb = await kopfGok.inputValue();
+  await kopfGok.press("Tab");
+  await warte(() => window.app.z.bohrungen.find((b) => b.id === window.app.bid)?.gok === 41.27, null, 10000).catch(() => {});
+  pruefe("Getippt: GOK bleibt beim Neuzeichnen stehen und wird gespeichert", halb === "41.27" && (await bohrung("B 99")).gok === 41.27,
+    `${halb} → ${(await bohrung("B 99")).gok}`);
+  const langsam = async (weg) => { await new Promise((r) => setTimeout(r, 600)); await weg.continue().catch(() => {}); };   // nach unroute() schon weiter
+  await page.route(/\/(aendern|bohrung\/)/, langsam);
+  const unten = (i) => page.locator(".schichten tbody tr").nth(i).locator("input[type=number]").nth(1);
+  const letzte = (await page.locator(".schichten tbody tr").count()) - 1;
+  const tiefer = (Number(await unten(letzte).inputValue()) + 1.25).toFixed(2);
+  await unten(0).fill((Number(await unten(0).inputValue()) - 0.05).toFixed(2));
+  await unten(0).press("Tab");
+  const waehrend = await tippen(unten(letzte), tiefer, 260).catch(() => "Feld verschwunden");
+  // der Klick auf den Knopf bestaetigt das Feld: das Formular muss die neue Tiefe schon kennen
+  await page.getByRole("button", { name: "✎ Angaben ändern" }).click();
+  await warte(() => document.querySelector(".von-hand input[name=bis]"), null, 10000).catch(() => {});
+  const imFormularBis = await page.locator(".von-hand input[name=bis]").last().inputValue({ timeout: 2000 }).catch(() => "zu");
+  await page.unroute(/\/(aendern|bohrung\/)/, langsam);
+  pruefe("Getippt: nächste Tiefe bleibt, während die erste gespeichert wird; das Formular kennt sie",
+    waehrend === tiefer && Number(imFormularBis) === Number(tiefer), `${tiefer}: Feld ${waehrend}, Formular ${imFormularBis}`);
+  await page.getByRole("button", { name: "Abbrechen" }).click();
   await page.locator(".bliste li").first().click();
   await warte(() => document.querySelector(".detail-kopf h2")?.textContent !== "B 99" && document.querySelector(".schichten tbody tr"), null, 30000).catch(() => {});
   const nSch = await page.locator(".schichten tbody tr").count();

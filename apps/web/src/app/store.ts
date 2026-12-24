@@ -24,6 +24,7 @@ export const S = {
   schritt: "gutachten" as SchrittId,
   bid: "",                                            // gewaehlte Bohrung (Schritt Bohrungen)
   details: new Map<string, { bohrung: Bohrung; schichten: Schicht[] }>(),
+  detailsVorher: null as { id: string; bohrung: Bohrung; schichten: Schicht[] } | null,  // nur zum Anzeigen, bis die neuen da sind
   k: -1,                                              // gewaehlte Schicht
   modell: null as ModellErgebnis | null,
   rechnet: false,
@@ -87,6 +88,7 @@ export async function oeffnen(sig: string, schritt?: SchrittId) {
   S.sig = sig;
   S.z = z;
   S.details.clear();
+  S.detailsVorher = null;
   S.modell = null;
   S.entwurf = null;
   S.bid = "";
@@ -114,9 +116,13 @@ export async function projekteLaden() {
 }
 
 // ------------------------------------------------------------------ Aenderungen
+let gespeichert: Promise<unknown> = Promise.resolve();   // fertig, wenn keine Aenderung mehr unterwegs ist
+
 export async function aendern(ops: Op[], { leise = false } = {}) {
   if (!S.sig) return;
-  const r = await versuchen(() => api.aendern(S.sig, ops));
+  const antwort = versuchen(() => api.aendern(S.sig, ops));
+  gespeichert = Promise.all([gespeichert, antwort]);
+  const r = await antwort;
   if (!r) {
     // Fehler: Stand vom Server neu holen (Eingabefelder zeigen wieder den gueltigen Wert)
     S.z = (await versuchen(() => api.zustand(S.sig))) ?? S.z;
@@ -133,6 +139,10 @@ export async function aendern(ops: Op[], { leise = false } = {}) {
 
 export function zustandUebernehmen(z: Zustand) {
   S.z = z;
+  // Die Tabelle bleibt stehen, bis die neuen Schichten da sind: verschwaende sie bei jedem Speichern, ginge mit ihr das
+  // Feld verloren, in dem schon die naechste Tiefe getippt wird
+  const d = S.details.get(S.bid);
+  if (d) S.detailsVorher = { id: S.bid, ...d };
   S.details.clear();                                    // Schichten (geprueft, Bodenart) neu holen
 }
 
@@ -144,12 +154,27 @@ async function nachAenderung() {
 
 export async function detailLaden(bid: string) {
   if (!S.sig || !bid) return;
-  if (!S.details.has(bid)) {
-    const d = await versuchen(() => api.bohrung(S.sig, bid));
-    if (!d) return;
-    S.details.set(bid, d);
+  const sig = S.sig;
+  while (!S.details.has(bid)) {
+    const z = S.z;
+    const d = await versuchen(() => api.bohrung(sig, bid));
+    if (S.sig !== sig) return;                          // inzwischen ein anderes Projekt offen
+    if (d && S.z !== z) continue;                       // inzwischen geaendert: diese Schichten sind schon alt
+    if (d) S.details.set(bid, d);
+    if (S.detailsVorher?.id === bid) S.detailsVorher = null;
+    break;
   }
   neu();
+}
+
+/** Bohrung mit ihren Schichten, nachdem alles Getippte gespeichert ist. Fuer Formulare: der Klick auf den Knopf bestaetigt
+ *  das Feld davor, und mit dem Stand von vorher schriebe das Formular die alte Tiefe zurueck. */
+export async function nachSpeichern(bid: string) {
+  await gespeichert;
+  if (!S.details.has(bid)) await detailLaden(bid);
+  const b = S.z?.bohrungen.find((x) => x.id === bid);
+  const d = S.details.get(bid);
+  return b && d && S.bid === bid ? { b, schichten: d.schichten } : null;
 }
 
 /** Bohrung waehlen (Schritt Bohrungen); die Schichten kommen aus dem Speicher oder vom Server. */
@@ -168,7 +193,8 @@ function vorladen(bid: string) {
   const ids = sichtbareBohrungen().map((b) => b.id);
   const i = ids.indexOf(bid);
   for (const n of [ids[i + 1], ids[i - 1]]) {
-    if (n && !S.details.has(n)) void api.bohrung(S.sig, n).then((d) => S.details.set(n, d)).catch(() => {});
+    const z = S.z;
+    if (n && !S.details.has(n)) void api.bohrung(S.sig, n).then((d) => { if (S.z === z) S.details.set(n, d); }).catch(() => {});
   }
 }
 

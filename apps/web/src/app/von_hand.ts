@@ -5,6 +5,7 @@ import { live } from "lit/directives/live.js";
 import { api, type Bohrung, type Op, type Schicht } from "./api";
 import { bodenartOptionen } from "./bodenart";
 import { epsgAuswahl } from "./epsg";
+import { feldwert } from "./feldwert";
 import { hilfe } from "./hilfe";
 import { S, aendern, bohrungWaehlen, neu, versuchen } from "./store";
 
@@ -26,7 +27,6 @@ let f: Formular | null = null;
 let bild: { schluessel: string; daten: Awaited<ReturnType<typeof api.seite>> } | null = null;
 let laedt = "";
 let zoom = 0.5;
-const getippt = new Map<string, string>();             // noch nicht bestaetigte Zahlen: ein Neuzeichnen darf sie nicht loeschen
 
 const leer = (): Zeile => ({ bis: "", bodenart: UNKLASSIFIZIERT, beschreibung: "" });
 const text = (v: number | null | undefined) => (v === null || v === undefined ? "" : String(v));
@@ -162,9 +162,8 @@ export function vonHandFormular() {
         <h2>${e.nurSchichten ? `${e.code}: Schichten ergänzen` : e.id ? `${e.code}: Angaben ändern` : "Bohrung ergänzen"} ${hilfe("von_hand")}</h2>
         <p class="leise klein">${dok.datei} · Der Eintrag heißt überall „von Hand“ mit dieser Seite und ist danach zu prüfen wie jede gelesene Schicht.</p>
         <div class="felder">
-          ${dok.seiten || dok.pdf ? feld("Seite im PDF", html`<input type="number" min="1" max=${dok.seiten ?? nothing} step="1" class="kurz" name="seite" .value=${live(getippt.get("seite") ?? String(e.seite))}
-            @input=${(ev: Event) => getippt.set("seite", (ev.target as HTMLInputElement).value)}
-            @change=${(ev: Event) => { getippt.delete("seite"); e.seite = Math.min(dok.seiten ?? 1e5, Math.max(1, Math.round(Number((ev.target as HTMLInputElement).value) || 1))); neu(); }}>`) : nothing}
+          ${dok.seiten || dok.pdf ? feld("Seite im PDF", html`<input type="number" min="1" max=${dok.seiten ?? nothing} step="1" class="kurz" name="seite" .value=${feldwert(e.seite, `von_hand/${e.dokument}/seite`)}
+            @change=${(ev: Event) => { e.seite = Math.min(dok.seiten ?? 1e5, Math.max(1, Math.round(Number((ev.target as HTMLInputElement).value) || 1))); neu(); }}>`) : nothing}
           ${e.nurSchichten ? nothing : html`
             ${feld("Bezeichnung", eingabe("code", "z. B. BK 7", "text"))}
             ${feld("GOK [m NHN]", eingabe("gok", "unbekannt"))}
@@ -217,9 +216,8 @@ export function abgleichZeilen() {
     <div class="abgleich klein">
       <label>${alle.length > 1 ? `${a.datei}: ` : ""}Bohrungen im Gutachten
         <input type="number" min="0" step="1" class="tief" placeholder="Zahl" aria-label=${`Bohrungen im Gutachten ${a.datei}`}
-          .value=${live(getippt.get(`${S.sig}/${a.dokument}`) ?? text(a.laut_gutachten))}
-          @input=${(e: Event) => getippt.set(`${S.sig}/${a.dokument}`, (e.target as HTMLInputElement).value)}
-          @change=${(e: Event) => { getippt.delete(`${S.sig}/${a.dokument}`); void aendern([{ op: "bohrungen_im_gutachten", dokument: a.dokument, wert: zahl((e.target as HTMLInputElement).value) }], { leise: true }); }}></label>
+          .value=${feldwert(a.laut_gutachten, `abgleich/${a.dokument}`)}
+          @change=${(e: Event) => { void aendern([{ op: "bohrungen_im_gutachten", dokument: a.dokument, wert: zahl((e.target as HTMLInputElement).value) }], { leise: true }); }}></label>
       ${hilfe("abgleich")}
       <span class=${a.stimmt === null ? "leise" : a.stimmt ? "ok" : "warn"}>${a.stimmt === null ? "" : a.stimmt ? "✓ " : "⚠ "}${a.text}${a.von_hand ? ` · ${a.von_hand} von Hand ergänzt` : ""}</span>
       <button class="link" @click=${() => bohrungErgaenzen(a.dokument)}>+ Bohrung ergänzen</button>

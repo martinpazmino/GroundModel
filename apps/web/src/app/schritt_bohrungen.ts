@@ -5,11 +5,12 @@ import { html, nothing } from "lit";
 import { live } from "lit/directives/live.js";
 import { api, type Bohrung, type Schicht } from "./api";
 import { bodenartOptionen } from "./bodenart";
+import { feldwert } from "./feldwert";
 import { hilfe } from "./hilfe";
 import { epsgAuswahl, lagePruefen } from "./epsg";
 import { saeule } from "./profil";
 import { sondierungDetail, sondierungListe } from "./sondierungen";
-import { S, aendern, bohrungWaehlen, naechsteOffene, neu, sichtbareBohrungen, versuchen } from "./store";
+import { S, aendern, bohrungWaehlen, nachSpeichern, naechsteOffene, neu, sichtbareBohrungen, versuchen } from "./store";
 import { abgleichZeilen, eintragAendern, formularOffen, formularVerlassen, istGutachten, schichtErgaenzen, vonHandFormular, vonHandSeite } from "./von_hand";
 
 const zahl = (v: number | null | undefined, s = 2) =>
@@ -230,15 +231,15 @@ function kopf(b: Bohrung) {
         <button title="Nächste Bohrung mit offenen Schichten (N)" ?disabled=${!naechsteOffene(i)} @click=${naechsteOffeneWaehlen}>⚠ Nächste offene</button>
       </div>
       <div class="felder">
-        ${feld("GOK [m NHN]", html`<input type="number" step="0.01" .value=${live(b.gok === null ? "" : String(b.gok))}
+        ${feld("GOK [m NHN]", html`<input type="number" step="0.01" .value=${feldwert(b.gok, `${b.id}/gok`)}
             placeholder="unbekannt" @change=${op("gok")}>
             <small class=${b.gok_quelle === "manuell" || b.gok_quelle === "DGM" ? "manuell" : "leise"}>${b.gok_quelle || "fehlt"}</small>`, "gok")}
         ${feld("Endteufe [m]", html`<output>${zahl(b.endteufe)}</output>`)}
-        ${feld("Rechtswert", html`<input type="number" step="0.01" .value=${live(b.x === null ? "" : String(b.x))} @change=${op("x")}>`, "koordinaten")}
-        ${feld("Hochwert", html`<input type="number" step="0.01" .value=${live(b.y === null ? "" : String(b.y))} @change=${op("y")}>`)}
+        ${feld("Rechtswert", html`<input type="number" step="0.01" .value=${feldwert(b.x, `${b.id}/x`)} @change=${op("x")}>`, "koordinaten")}
+        ${feld("Hochwert", html`<input type="number" step="0.01" .value=${feldwert(b.y, `${b.id}/y`)} @change=${op("y")}>`)}
         ${feld("Koordinatensystem (EPSG)", epsgAuswahl(b.epsg, (c) => aendern([{ op: "bohrung", id: b.id, feld: "epsg", wert: c }])), "epsg")}
         ${feld("Ø Säule [m]", html`<input type="number" step="0.1" min="0" class="kurz" placeholder=${`auto ${zahl(S.z!.durchmesser ?? S.z!.durchmesser_auto, 1)}`}
-            .value=${live(b.durchmesser === null ? "" : String(b.durchmesser))} @change=${op("durchmesser")}>`, "durchmesser")}
+            .value=${feldwert(b.durchmesser, `${b.id}/durchmesser`)} @change=${op("durchmesser")}>`, "durchmesser")}
         ${feld("Grundwasser", html`<output>${b.grundwasser || "–"}</output>`)}
       </div>
       ${lagePruefung(b)}
@@ -269,9 +270,9 @@ function schichtTabelle(b: Bohrung, sch: Schicht[]) {
             @click=${() => { S.k = s.k; neu(); }}>
             <td><input type="checkbox" .checked=${live(s.geprueft)} aria-label="geprüft"
               @change=${(e: Event) => aendern([{ op: "schicht", id: b.id, k: s.k, feld: "geprueft", wert: (e.target as HTMLInputElement).checked }], { leise: true })}></td>
-            <td><input type="number" step="0.01" min="0" class="tief" .value=${live(String(s.von))}
+            <td><input type="number" step="0.01" min="0" class="tief" .value=${feldwert(s.von, `${b.id}/${s.k}/oben`)}
               @change=${(e: Event) => aendern([{ op: "schicht", id: b.id, k: s.k, feld: "oben", wert: wert(e) }])}></td>
-            <td><input type="number" step="0.01" min="0" class="tief" .value=${live(String(s.bis))}
+            <td><input type="number" step="0.01" min="0" class="tief" .value=${feldwert(s.bis, `${b.id}/${s.k}/unten`)}
               @change=${(e: Event) => aendern([{ op: "schicht", id: b.id, k: s.k, feld: "unten", wert: wert(e) }])}></td>
             <td class="bodenart">${bodenartWahl(b, s)}
               ${s.offen ? html`<div class="warnung">⚠ nicht klassifiziert</div>` : nothing}
@@ -353,9 +354,14 @@ function refScroll(bbox: number[] | null, f: number) {
   return nothing;
 }
 
+async function formular(bid: string, oeffnen: typeof eintragAendern) {
+  const n = await nachSpeichern(bid);
+  if (n) oeffnen(n.b, n.schichten);
+}
+
 export function schrittBohrungen() {
   const z = S.z!;
-  const d = S.details.get(S.bid);
+  const d = S.details.get(S.bid) ?? (S.detailsVorher?.id === S.bid ? S.detailsVorher : undefined);
   const b = z.bohrungen.find((x) => x.id === S.bid);
   const di = b ? Number(b.id.split(":")[0]) : 0;
   const ohnePdf = !z.dokumente[di]?.pdf;
@@ -380,8 +386,8 @@ export function schrittBohrungen() {
                 @click=${allePruefenUndWeiter}>✓ Alle Schichten geprüft – weiter</button>
               <button class="leise-knopf" ?disabled=${!b.schichten_geprueft}
                 @click=${() => aendern([{ op: "bohrung_pruefen", id: b.id, wert: false }])}>Prüfung zurücknehmen</button>
-              ${b.von_hand ? html`<button @click=${() => eintragAendern(b, d.schichten)}>✎ Angaben ändern</button>` : nothing}
-              ${istGutachten(b.id) && !b.von_hand ? html`<button @click=${() => schichtErgaenzen(b, d.schichten)}>+ Schicht ergänzen</button>` : nothing}
+              ${b.von_hand ? html`<button @click=${() => formular(b.id, eintragAendern)}>✎ Angaben ändern</button>` : nothing}
+              ${istGutachten(b.id) && !b.von_hand ? html`<button @click=${() => formular(b.id, schichtErgaenzen)}>+ Schicht ergänzen</button>` : nothing}
               <span class="fueller"></span>
               <button class="gefahr" @click=${() => aendern([{ op: "entfernen", id: b.id }])}>🗑 Aus dem Modell entfernen</button>
             </div>`}`}

@@ -178,6 +178,15 @@ the version is the app version shown in the footer (`server/api.py`, `VERSION`).
   never *bindig*.
 
 ### Fixed
+- **Numbers typed in the steps are no longer lost or changed when the page redraws** (M45,
+  `tests/test_felder_der_seite.py`). It concerned 25 fields: GOK, coordinates, Tiefen, Reihe, settings, calibration.
+  - a value typed while the page redrew, for example while the field before it was being saved, went back to the old one
+    and was not saved;
+  - in the calibration of a plan or section, a typed number with a zero before another decimal came out wrong (`10.05`
+    gave `105`, `10.505` gave `10.55`), and a rotation of `-5` gave `5`. **Check calibrations with such a length,
+    reference point, scale or rotation**; other numbers (`10.5`, `12.34`, whole numbers) and pasted ones were right;
+  - the table of the Schichten stays while a Tiefe is saved, and the cursor stays in the next field;
+  - *Angaben ändern* directly after typing a Tiefe opens with the new Tiefe, not with the one before.
 - **The package for GroundTunnel carried eight things nobody had measured** (audit 2026-12-23, docs/21 §5.4,
   `tests/test_paket_nur_belegtes.py`). Packages with one of these cases have to be built again:
   - censored blow counts (`> 50`) were missing instead of going as the limit;
