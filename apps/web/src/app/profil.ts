@@ -58,6 +58,7 @@ export function einheitenProfil(bericht: Bericht, opt: { hoehe: number; gewaehlt
   const farbe = new Map(bericht.einheiten.map((e) => [e.name, e.farbe]));
   const zmax = Math.max(...bohr.map((b) => b.gok));
   const zmin = Math.min(...bohr.map((b) => b.endteufe_nhn));
+  const tiefer = (b: Bericht["bohrungen"][number]) => Math.min(b.endteufe_nhn, ...b.einheiten.filter((e) => e.status === "vorhanden").map((e) => e.uk_modell));
   const oben = 22;
   const links = 44;
   const spalte = Math.max(38, Math.min(70, 900 / bohr.length));
@@ -69,6 +70,9 @@ export function einheitenProfil(bericht: Bericht, opt: { hoehe: number; gewaehlt
   for (let z = Math.ceil(zmin / st) * st; z <= zmax + 1e-9; z += st) marken.push(z);
   return html`<svg class="einheitenprofil" viewBox="0 0 ${breite} ${opt.hoehe}" width=${breite} height=${opt.hoehe} role="img"
       aria-label="Einheiten je Bohrung">
+    <defs><pattern id="schraffur-endteufe" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <rect width="6" height="6" fill="#14171c" fill-opacity="0.35"></rect><line x1="0" y1="0" x2="0" y2="6" stroke="#14171c" stroke-width="3"></line>
+    </pattern></defs>
     ${marken.map((z) => svg`
       <line x1=${links - 4} x2=${breite} y1=${y(z)} y2=${y(z)} class="raster"></line>
       <text x=${links - 6} y=${y(z) + 3} class="achse-text" text-anchor="end">${zahl(z, st < 1 ? 1 : 0)}</text>`)}
@@ -83,6 +87,8 @@ export function einheitenProfil(bericht: Bericht, opt: { hoehe: number; gewaehlt
             @click=${() => opt.waehlen?.(e.einheit)}>
             <title>${b.code}: ${e.einheit} ${zahl(e.ok_modell)} bis ${zahl(e.uk_modell)} m NHN</title>
           </rect>`)}
+        ${b.endteufe_nhn - tiefer(b) > 0.01 ? svg`<rect x=${x} y=${y(b.endteufe_nhn)} width=${w} height=${(b.endteufe_nhn - tiefer(b)) * m}
+          fill="url(#schraffur-endteufe)" class="extrapoliert"></rect>` : nothing}
         <line x1=${x - 3} x2=${x + w + 3} y1=${y(b.endteufe_nhn)} y2=${y(b.endteufe_nhn)} class="endteufe"></line>`;
     })}
   </svg>`;

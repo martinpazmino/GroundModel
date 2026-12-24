@@ -400,6 +400,10 @@ def app_erstellen(arbeit: Path | None = None, passwort: str | None = None, max_m
     def analyse_flaeche(sig: str, j: int):
         return ap.analyse_flaeche(sig, j)                  # Unterkante mit sigma fuer den Viewer
 
+    @app.get("/api/projekt/{sig}/endteufe")
+    def endteufe(sig: str):
+        return ap.endteufe(sig)                            # was unter der Endteufe liegt, fuer die Schraffur im Viewer
+
     @app.post("/api/projekt/{sig}/analyse/punkt")
     def analyse_punkt(sig: str, p: Punkt2):
         return ap.virtuelle_bohrung(sig, p.x, p.y)

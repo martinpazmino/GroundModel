@@ -101,7 +101,7 @@ STANDORT_BEISPIELE = {
                         394800.0, 5818400.0, 25833, "Beispiel Berlin"),
 }
 MODELLE_IM_SPEICHER = 6
-IFC_STAND = 2               # steigt, wenn dasselbe Modell ein anderes IFC ergibt: der Viewer nimmt sonst das abgelegte
+IFC_STAND = 3               # steigt, wenn dasselbe Modell ein anderes IFC ergibt: der Viewer nimmt sonst das abgelegte
 SHA16 = re.compile(r'"(?:sha256|sha)": "([0-9a-f]{16})')     # Dateien der Ablage heissen nach den ersten 16 Zeichen
 DGM_IM_SPEICHER = 2
 
@@ -829,6 +829,20 @@ class Arbeitsplatz:
                     "dreiecke": neu[dreiecke].tolist(), "sigma": werte,
                     "sigma_max": max(endlich) if endlich else 0.0,
                     "hinweis": "" if endlich else "Unterkante nicht bezifferbar (keine Bohrung erreicht sie)"}
+
+    def endteufe(self, sig: str) -> dict:
+        """Endteufenflaeche und Schichtflaechen auf dem Netz des Modells: der Viewer schraffiert daraus, was unter der
+        Endteufe der Bohrungen liegt (D119). Netz einmal, Hoehen je Flaeche auf cm: so bleibt eine lange Trasse klein."""
+        from baugrundmodell.modell import endteufenflaeche
+        try:
+            m, bericht = self._modell_paar(sig)
+        except ValueError as err:
+            return {"fehler": str(err)}
+        return {"fehler": "", "einheiten": [e.name for e in m.einheiten],
+                "x": np.round(m.punkte[:, 0] + m.ursprung[0], 2).tolist(), "y": np.round(m.punkte[:, 1] + m.ursprung[1], 2).tolist(),
+                "dreiecke": m.dreiecke.tolist(), "rand": m.rand.tolist(),
+                "flaechen": [np.round(z, 2).tolist() for z in m.flaechen], "ende": np.round(endteufenflaeche(m), 2).tolist(),
+                "anteil": bericht["pruefungen"]["anteil_unter_endteufe"]}
 
     def virtuelle_bohrung(self, sig: str, x: float, y: float) -> dict:
         with self.sperre(sig):

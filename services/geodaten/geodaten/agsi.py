@@ -50,6 +50,13 @@ def _crs(m, bericht: dict) -> dict:
             "axisNameZ": "Höhe", "axisUnitsXY": "m", "axisUnitsZ": "m"}
 
 
+def _volumen(eb: dict, bericht: dict) -> str:
+    """Volumen mit dem, was es aussagt: davon extrapoliert, oder gar nichts bei angenommener Lage (D119)."""
+    if (aussage := (bericht.get("pruefungen") or {}).get("lage_aussage")):
+        return f"Volumen nicht angegeben ({aussage})"
+    return f"Volumen {eb['volumen_m3']:.0f} m³, davon {eb['volumen_unter_endteufe_m3']:.0f} m³ unter der Endteufe extrapoliert"
+
+
 def bauen(m, bericht: dict, docs: list[dict], *, projekt: str, ifc_uri: str, boreholeml_uri: str | None = None,
           ags4_uri: str | None = None, homogenbereiche: dict[str, dict[str, str]] | None = None, analyse: dict | None = None,
           datum: str | None = None, version: str = "", bereitschaft: dict | None = None,
@@ -107,7 +114,7 @@ def bauen(m, bericht: dict, docs: list[dict], *, projekt: str, ifc_uri: str, bor
         el = {"elementID": eid, "elementName": e.name, "elementType": "Geological unit",
               "description": f"Bodenarten: {', '.join(eb['bodenarten'])}; {_anzahl(len(schichten), 'Schicht', 'en')} "
                              f"aus {_anzahl(len(eb['bohrungen']['vorhanden']), 'Bohrung', 'en')}; "
-                             f"Volumen {eb['volumen_m3']:.0f} m³",
+                             + _volumen(eb, bericht),
               "colourRGB": eb["farbe"], "geometryObject": "agsiGeometryFromFile",
               "agsiGeometry": {"geometryID": f"G{j + 1}", "geometryType": "Volume", "fileFormat": "IFC",
                                "fileFormatVersion": "IFC4X3_ADD2", "fileURI": ifc_uri,

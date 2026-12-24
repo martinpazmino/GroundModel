@@ -222,6 +222,13 @@ def liesmich(u: dict, projekt: str, enthalten: list[str], fehlt: list[str]) -> s
     return "\r\n".join(zeilen) + "\r\n"
 
 
+def _volumen(e: dict, pr: dict) -> str:
+    """Volumen einer Einheit mit dem Teil, den keine Bohrung erreicht hat; bei angenommener Lage keines (D119)."""
+    if pr.get("lage_aussage"):
+        return f"Volumen nicht angegeben ({pr['lage_aussage']})"
+    return f"{_zahl(e['volumen_m3'], 0)} m³, davon {_zahl(e['volumen_unter_endteufe_m3'], 0)} m³ unter der Endteufe extrapoliert"
+
+
 def modelldokumentation(bericht: dict, projekt: str, pruefstand: str, quellen: list[str]) -> str:
     """Dokumentation des raeumlichen Modells (§ 10 Abs. 2 Satz 1 Nr. 2) aus dem Pruefbericht: Bezug, Methode,
     Einheiten, Bohrungen mit Herkunft von Lage und GOK, Pruefungen und Grenzen (was gemessen, was interpretiert ist)."""
@@ -245,7 +252,7 @@ def modelldokumentation(bericht: dict, projekt: str, pruefstand: str, quellen: l
               f"alle Körper geschlossen: {'ja' if pr.get('alle_koerper_geschlossen') else 'nein'}.", "",
               "EINHEITEN"]
     for e in bericht.get("einheiten") or []:
-        zeilen.append(f"- {e['name']}: {', '.join(e['bodenarten'])}; {_zahl(e['volumen_m3'], 0)} m³, bis "
+        zeilen.append(f"- {e['name']}: {', '.join(e['bodenarten'])}; {_volumen(e, pr)}, bis "
                       f"{_zahl(e['maechtigkeit_max_m'])} m mächtig, in {len(e['bohrungen'])} Bohrungen")
     zeilen += ["", "BOHRUNGEN (Lage, Höhe: Herkunft)"]
     for b in bericht.get("bohrungen") or []:

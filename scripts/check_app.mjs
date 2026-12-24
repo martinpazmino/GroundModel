@@ -617,6 +617,25 @@ try {
   await ruhe(3000);
   const st = await page.evaluate(() => ({ einheiten: window.baugrund.einheiten, marken: window.baugrund.marken }));
   pruefe("Modell im Viewer", st.einheiten.includes("Kieslinse"), JSON.stringify(st));
+  // D119: unter der Endteufe schraffiert, die Schraffur folgt ihrer Einheit und dem Schalter; Band zur Querlage
+  await warte(() => window.baugrund.endteufe > 0, null, 60000);
+  const schraffur = () => page.evaluate(() => {
+    const g = window.viewer.world.scene.three.children.find((o) => o.name === "Endteufe");
+    return g?.visible ? g.children.filter((o) => o.name && o.visible).length : 0;
+  });
+  const alleTeile = await schraffur();
+  await page.locator("#einheiten li .nur").last().click();
+  const nurEine = await schraffur();                                   // sofort, nicht erst wenn die Koerper weg sind
+  await page.locator("#einheiten li .nur").last().click();
+  await page.locator("#endteufe-legende input").uncheck();
+  const ausgeschaltet = await schraffur();
+  await page.locator("#endteufe-legende input").check();
+  const hinweis = { band: await page.locator("#annahme").innerText(), volumen: await page.locator("#einheiten li .wert").first().innerText(),
+                    legende: await page.locator("#endteufe-legende").innerText() };
+  pruefe("Unter der Endteufe schraffiert, je Einheit und abschaltbar; Querlage unbekannt: kein Volumen",
+    alleTeile > 1 && nurEine === 1 && ausgeschaltet === 0 && /^Querlage unbekannt/.test(hinweis.band) && /ohne Volumen/.test(hinweis.volumen)
+    && /extrapoliert: \d+ %/.test(hinweis.legende), JSON.stringify({ alleTeile, nurEine, ausgeschaltet, ...hinweis }));
+  await page.screenshot({ path: `${aus}/D4_endteufe.png` });
   await page.locator(".app-panel input.breit").fill("E2E-Prüfung");
   await page.getByRole("button", { name: /Stand einchecken/ }).click();
   await warte(() => window.app.z.eincheckungen.length === 1, null, 30000);

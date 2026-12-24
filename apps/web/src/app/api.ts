@@ -1,5 +1,6 @@
 // Schnittstelle zum Server (server/api.py). Alle Aenderungen gehen als Liste von Operationen an
 // /api/projekt/<signatur>/aendern (ui/projekt.aendern); die Antwort ist der neue Stand des Projekts.
+import type { Endteufe } from "../viewer/endteufe";
 import type { Kalibrierung, Nadel, Punkt, Unterlage } from "../viewer/kanal";
 
 export interface Bohrung {
@@ -183,7 +184,7 @@ export interface Zustand {
 }
 
 export interface EinheitBericht {
-  name: string; bodenarten: string[]; farbe: string; volumen_m3: number; maechtigkeit_max_m: number; geschlossen: boolean;
+  name: string; bodenarten: string[]; farbe: string; volumen_m3: number; volumen_unter_endteufe_m3: number; maechtigkeit_max_m: number; geschlossen: boolean;
   bohrungen: { vorhanden: string[]; fehlt: string[]; unbekannt: string[] };
   schichten: { bohrung: string; von: number; bis: number; bodenart: string | null; beschreibung: string }[];
   hinweise: string[];
@@ -195,7 +196,8 @@ export interface Bericht {
   bohrungen: { code: string; x: number; y: number; gok: number; lage: string; hoehe: string; endteufe_nhn: number;
                einheiten: { einheit: string; status: string; ok_modell: number; uk_modell: number }[]; hinweise: string[] }[];
   ausgeschlossen: { code: string; dokument: string; grund: string }[];
-  pruefungen: { max_abweichung_an_bohrungen_m: number; alle_koerper_geschlossen: boolean };
+  pruefungen: { max_abweichung_an_bohrungen_m: number; alle_koerper_geschlossen: boolean;
+                anteil_unter_endteufe: number; lage_aussage: string };
   hinweise: string[];
   vorlage_einheiten: { name: string; bodenarten: string[] }[];
 }
@@ -338,6 +340,7 @@ export const api = {
     `/api/projekt/${sig}/analyse/flaeche/${j}`),
   analyseGrundwasser: (sig: string) => anfrage<Grundwasser>(`/api/projekt/${sig}/analyse/grundwasser`),
   analysePunkt: (sig: string, x: number, y: number) => anfrage<VirtuelleBohrung>(`/api/projekt/${sig}/analyse/punkt`, json({ x, y })),
+  endteufe: (sig: string) => anfrage<{ fehler: string } & Endteufe>(`/api/projekt/${sig}/endteufe`),
   einchecken: (sig: string, kommentar: string) => anfrage<{ eintrag: Eincheckung; zustand: Zustand }>(`/api/projekt/${sig}/einchecken`, json({ kommentar })),
   exportUrl: (sig: string, art: string) => `/api/projekt/${sig}/export/${art}`,
   uebergabe: (sig: string) => anfrage<Uebergabe>(`/api/projekt/${sig}/uebergabe`, { method: "POST" }),

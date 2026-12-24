@@ -6,6 +6,9 @@ the version is the app version shown in the footer (`server/api.py`, `VERSION`).
 ## [Unreleased]
 
 ### Added
+- What no Bohrung reached is marked (D119, docs/18 §3.1): hatched below the Endteufen in the 3D model and the section, the
+  share of every volume in the table, the sidebar, the IFC, AGSi, the Modelldokumentation and the Prüfbericht. With an
+  assumed Lage a band stands over the model and no volume is given.
 - Printable Prüfbericht (D118, docs/21 §5.6): basis, how each Schicht was reviewed, every manual change with the value of
   the Gutachten, assumptions, uncertainty, empty lines for the signature. IFC and Prüfbericht carry `_ENTWURF` in the
   name until everything is reviewed and checked in; the reason goes into the ZIP packages.

@@ -313,6 +313,10 @@ select.epsg { width: 100%; max-width: 24rem; }
 .einheitenprofil .code { fill: var(--text); font-size: 10px; }
 .einheitenprofil .einheit { stroke: #0d0f12; stroke-width: 0.6; cursor: pointer; }
 .einheitenprofil .einheit.gewaehlt { stroke: var(--gruen); stroke-width: 2.5; }
+.einheitenprofil .extrapoliert { pointer-events: none; }
+.profil-legende i { display: inline-block; width: 18px; height: 11px; vertical-align: -1px; margin-right: 3px; }
+.profil-legende .muster { background: repeating-linear-gradient(45deg, #14171c 0 3px, #cf9a4a 3px 6px); }
+.profil-legende .strich { height: 0; border-top: 2px solid #c9ced6; vertical-align: 4px; }
 .einheitenprofil .endteufe { stroke: #c9ced6; stroke-width: 1.2; }
 
 /* ---------------------------------------------------------------- Schritt 5: Modell */

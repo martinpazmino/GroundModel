@@ -7,6 +7,7 @@ import { hilfe } from "./hilfe";
 import { analyseTeil } from "./analyse";
 import { bodenkennwerteTeil } from "./bodenkennwerte";
 import { homogenbereicheTeil } from "./homogenbereiche";
+import { prozent } from "../anteil";
 import { einheitenProfil } from "./profil";
 import { S, aendern, gehe, neu } from "./store";
 
@@ -159,6 +160,7 @@ function vorgabeTeil() {
 export function schrittEinheiten() {
   const m = S.modell;
   const b = m?.bericht;
+  const angenommen = b?.pruefungen.lage_aussage ?? "";
   const einheit = b?.einheiten.find((e) => e.name === gewaehlt);
   return html`
     <div class="schritt-einheiten">
@@ -176,7 +178,8 @@ export function schrittEinheiten() {
           <section class="karte">
             <h3>Einheiten (${b.einheiten.length})</h3>
             <table class="tabelle einheiten">
-              <thead><tr><th></th><th>Einheit</th><th>Bodenarten</th><th>Volumen [m³]</th><th>max. Mächtigkeit [m]</th>
+              <thead><tr><th></th><th>Einheit</th><th>Bodenarten</th><th>Volumen [m³]</th>
+                <th title="Anteil des Volumens unter der Endteufe der Bohrungen: extrapoliert, keine Bohrung hat ihn erreicht">▨ unter Endteufe</th><th>max. Mächtigkeit [m]</th>
                 <th title="in Bohrungen vorhanden / fehlt / unter der Endteufe">✓ / – / ?</th><th>Hinweise</th></tr></thead>
               <tbody>
                 ${b.einheiten.map((e) => html`
@@ -184,16 +187,19 @@ export function schrittEinheiten() {
                     <td><span class="farbfeld" style=${`background:${e.farbe}`}></span></td>
                     <td><b>${e.name}</b></td>
                     <td>${e.bodenarten.join(", ")}</td>
-                    <td class="zahl">${Math.round(e.volumen_m3).toLocaleString("de-DE")}</td>
+                    <td class="zahl">${angenommen ? html`<span class="leise">–</span>` : Math.round(e.volumen_m3).toLocaleString("de-DE")}</td>
+                    <td class="zahl">${e.volumen_m3 > 0 ? prozent(e.volumen_unter_endteufe_m3 / e.volumen_m3) : "–"}</td>
                     <td class="zahl">${zahl(e.maechtigkeit_max_m, 2)}</td>
                     <td class="zahl">${e.bohrungen.vorhanden.length} / ${e.bohrungen.fehlt.length} / ${e.bohrungen.unbekannt.length}</td>
                     <td class="klein">${e.hinweise.join("; ")}</td>
                   </tr>`)}
               </tbody>
             </table>
+            ${angenommen ? html`<p class="klein warn">${angenommen}. Darum steht hier kein Volumen.</p>` : nothing}
           </section>
           <section class="karte profil-karte">
             <h3>Einheiten je Bohrung <span class="leise klein">(m NHN, Klick wählt die Einheit)</span></h3>
+            <p class="klein leise profil-legende"><i class="strich"></i>Endteufe der Bohrung · <i class="muster"></i>darunter extrapoliert: keine Bohrung an dieser Stelle hat es erreicht</p>
             <div class="profil-scroll">${einheitenProfil(b, { hoehe: 380, gewaehlt, waehlen: (n) => { gewaehlt = n; neu(); } })}</div>
           </section>
           ${einheit ? html`

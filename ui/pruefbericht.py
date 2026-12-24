@@ -86,8 +86,8 @@ def daten(docs: list[dict], p: pj.Projekt, vorb: pj.Vorbereitung, bericht: dict,
         "nicht_im_modell": vorb.nicht_im_modell + bericht["ausgeschlossen"],
         "pruefung": zaehler, "offen": offen, "ohne_bodenart": ohne_art, "geaendert": geaendert,
         "annahmen": list(dict.fromkeys(vorb.hinweise + bericht["hinweise"])),
-        "unsicherheit": {"lage_angenommen": reihe, "abstand": None if reihe else _abstand(vorb, namen),
-                         "extrapoliert": darunter, "zensiert": bericht["pruefungen"]["zensurpunkte"]},
+        "unsicherheit": {"lage_aussage": bericht["pruefungen"]["lage_aussage"], "abstand": None if reihe else _abstand(vorb, namen),
+                         "extrapoliert": darunter, "anteil": bericht["pruefungen"]["anteil_unter_endteufe"], "zensiert": bericht["pruefungen"]["zensurpunkte"]},
     }
 
 
@@ -106,15 +106,16 @@ def html(d: dict) -> str:
     if d["ohne_bodenart"]:
         pruef += f"<li class='w'><b>{len(d['ohne_bodenart'])}</b> Schichten ohne Bodenart: {_liste(d['ohne_bodenart'])}</li>"
     u, uns = d["unsicherheit"], []
-    if u["lage_angenommen"]:
-        uns.append("<li class='w'>Die Bohrungen stehen in einer angenommenen Reihe. Volumen und Flächen sind keine Messwerte.</li>")
+    if u["lage_aussage"]:
+        uns.append(f"<li class='w'>{escape(u['lage_aussage'])}.</li>")
     if u["abstand"]:
         a = u["abstand"]
         uns.append(f"<li>Weitester Abstand zur nächsten Bohrung: {_m(a['abstand_m'])} m ({escape(a['bohrung'])} – {escape(a['nachbar'])}). "
                    "Dazwischen ist das Modell interpoliert.</li>")
     if u["extrapoliert"]:
         uns.append(f"<li class='w'>Unter der Endteufe extrapoliert bei {len(u['extrapoliert'])} von {d['im_modell']} Bohrungen: "
-                   f"{_liste([f'{c} ({pj.de(t, 1)} m)' for c, t in u['extrapoliert'].items()])}</li>")
+                   f"{_liste([f'{c} ({pj.de(t, 1)} m)' for c, t in u['extrapoliert'].items()])}. "
+                   f"Das sind {pj.de(100 * u['anteil'], 0)} % des Modellvolumens (Endteufe zwischen den Bohrungen interpoliert).</li>")
     uns.append(f"<li>{u['zensiert']} Schichtgrenzen liegen tiefer als die Bohrung reicht (nur als Mindesttiefe bekannt).</li>" if u["zensiert"] else "")
     uns.append("<li>Bohrungen, die beim Lesen nicht erkannt wurden, stehen hier nicht. Vollständigkeit mit dem Gutachten vergleichen.</li>")
     aend = "".join(f"<tr><td>{escape(a['wo'])}</td><td>{escape(a['was'])}</td><td>{escape(str(a['alt']))}</td>"

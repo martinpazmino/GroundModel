@@ -738,8 +738,8 @@ makes it again (download, GeoPackage read with sqlite3, UTM 32 → WGS84 with py
 
 **Einheiten**:
 
-- Table of Einheiten with colour, volume, thickness and Bohrungen with / without / below the
-  Endteufe.
+- Table of Einheiten with colour, volume, the share of it below the Endteufe (▨), thickness and Bohrungen with / without /
+  below the Endteufe. With an assumed Lage the volumes are not shown and the reason stands above the table.
 - Editor of the *Vorgabe*: rename, merge Bodenarten, reorder.
 - Log of all Bohrungen per Einheit, in m NHN.
 - When an Einheit is chosen, all the **descriptions from the PDF** that make it up.
@@ -758,6 +758,11 @@ makes it again (download, GeoPackage read with sqlite3, UTM 32 → WGS84 with py
 **Modell**:
 
 - Full-screen viewer with the Einheiten sidebar.
+- **Extrapoliert and angenommen** (D119, [18 §3.1](18_layer_modeler.md)): what lies below the Endteufen is hatched, with a
+  dashed line at the depth reached, a legend with the share of the volume and a switch; the hatch follows the visibility
+  of its Einheit. With an assumed Lage a band over the model says that spacing, areas and volumes are not measured, and the
+  sidebar says *ohne Volumen*. The section of the Bohrungen, the Ground Analysis, the Prüfbericht, AGSi and the
+  Modelldokumentation for the Geologischer Dienst follow the same rule.
 - On the right: key figures, Prüfstand, einchecken with a comment and protocol, the **IFC** and the **Prüfbericht** (§5.6),
   warnings. Under *Erweitert*: the other exports, 3D Tiles (§5.2), BoreholeML (§5.1), GeolDG (§5.3) and the Überhöhung.
 - Automatic recomputation after every change, can be switched off.

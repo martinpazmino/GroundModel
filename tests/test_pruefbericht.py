@@ -70,7 +70,7 @@ def test_bericht_sagt_was_offen_geaendert_und_angenommen_ist(client):
     sig = oeffnen(client, "talheim")
     vorher, name = blatt(client, sig)
     assert "pruefbericht_ENTWURF.html" in name and "Entwurf – nicht freigegeben" in vorher
-    assert "nicht vermessen, nur zur Anschauung" in vorher and "angenommenen Reihe" in vorher
+    assert "nicht vermessen, nur zur Anschauung" in vorher and "Lage angenommen – Abstände" in vorher
     z = client.get(f"/api/projekt/{sig}").json()
     b = next(b for b in z["bohrungen"] if b["code"] == "BK1")
     draussen = next(b for b in z["bohrungen"] if b["code"] == "GWM1")       # ohne GOK: nicht im Modell
