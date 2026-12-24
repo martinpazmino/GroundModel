@@ -260,6 +260,15 @@ def schicht_unklassifiziert(p: Projekt, bid: str, k: int, ly: dict) -> bool:
     return schicht_wert(p, bid, k, ly, "bodenart") in (None, "", UNKLASSIFIZIERT)
 
 
+def pruefart(p: Projekt, bid: str, k: int) -> str | None:
+    """Wie eine Schicht geprueft wurde: 'schicht' (einzeln), 'bohrung' (Knopf der Bohrung), 'alle' (ein Klick fuer alles);
+    None = nicht festgehalten (Projekte aus frueheren Fassungen) - nie geraten."""
+    o = p.schicht.get(f"{bid}/{k}", {})
+    if not o.get("geprueft") and p.bohrung.get(bid, {}).get("geprueft"):    # nur die Bohrung markiert (Viewer)
+        return "bohrung"
+    return o.get("pruefart")
+
+
 def schicht_offen(p: Projekt, bid: str, b: dict, k: int, ly: dict) -> bool:
     """Warnung: Schicht nicht klassifiziert und noch nicht geprueft (wer sie prueft, nimmt sie zur Kenntnis)."""
     return schicht_unklassifiziert(p, bid, k, ly) and not schicht_geprueft(p, bid, b, k, ly)
@@ -437,6 +446,9 @@ def _schicht_setzen(docs: list[dict], p: Projekt, bid: str, k: int, feld: str, w
             o["bodenart"] = art
     elif feld == "geprueft":
         o["geprueft"] = bool(w)
+        o.pop("pruefart", None)
+        if w:
+            o["pruefart"] = "schicht"
         if not w and wert(p, bid, b, "geprueft"):
             # Haken an einer Schicht weg, die Bohrung war als ganze geprueft: die anderen Schichten bleiben geprueft
             p.bohrung.setdefault(bid, {})["geprueft"] = False
@@ -447,30 +459,48 @@ def _schicht_setzen(docs: list[dict], p: Projekt, bid: str, k: int, feld: str, w
         raise ValueError(f"unbekanntes Feld {feld}")
     if feld != "geprueft" and not war_korrigiert and any(s in o for s in ("oben", "unten", "bodenart")):
         o["geprueft"] = True                              # wer korrigiert, hat die Schicht geprueft
+        o["pruefart"] = "schicht"
     if not o:
         p.schicht.pop(schl, None)
     return o != vorher
 
 
-def alle_schichten_pruefen(docs: list[dict], p: Projekt, bid: str, geprueft: bool = True) -> None:
+def alle_schichten_pruefen(docs: list[dict], p: Projekt, bid: str, geprueft: bool = True, pruefart: str = "bohrung") -> int:
+    """Schichten einer Bohrung als geprueft markieren (oder zuruecknehmen). Rueckgabe: wie viele offen bleiben.
+    Wer alles auf einmal bestaetigt ('alle'), hat eine Schicht ohne Bodenart nicht beurteilt: sie bleibt offen. Eine
+    schon geprueft markierte Schicht behaelt ihre Pruefart."""
     b = _bohrung(docs, bid)
-    for k, _ in enumerate(b.get("layers") or []):
-        p.schicht.setdefault(f"{bid}/{k}", {})["geprueft"] = geprueft
+    offen = 0
+    for k, ly in enumerate(b.get("layers") or []):
+        if geprueft and schicht_geprueft(p, bid, b, k, ly):
+            continue
+        if geprueft and pruefart == "alle" and schicht_unklassifiziert(p, bid, k, ly):
+            offen += 1
+            continue
+        o = p.schicht.setdefault(f"{bid}/{k}", {})
+        o["geprueft"] = geprueft
+        o.pop("pruefart", None)
+        if geprueft:
+            o["pruefart"] = pruefart
     if not geprueft:
         p.bohrung.setdefault(bid, {})["geprueft"] = False
+    return offen
 
 
-def alle_pruefen(docs: list[dict], p: Projekt, geprueft: bool = True) -> int:
-    """Alle Schichten aller Bohrungen im Modell als geprueft markieren (oder zuruecknehmen); Anzahl Bohrungen."""
+def alle_pruefen(docs: list[dict], p: Projekt, geprueft: bool = True) -> tuple[int, int]:
+    """Alle Schichten aller Bohrungen im Modell als geprueft markieren (oder zuruecknehmen).
+    Rueckgabe: (Bohrungen vollstaendig, Schichten ohne Bodenart, die offen bleiben)."""
     doppelt = doppelte(docs)
-    n = 0
+    n = bleibt = 0
     for bid, _, b in bohrungen(docs):
         if not wert(p, bid, b, "modell", doppelt):
             continue
-        alle_schichten_pruefen(docs, p, bid, geprueft)
-        _bohrung_setzen(docs, p, bid, "geprueft", geprueft)
-        n += 1
-    return n
+        offen = alle_schichten_pruefen(docs, p, bid, geprueft, "alle")
+        bleibt += offen
+        if not offen:
+            _bohrung_setzen(docs, p, bid, "geprueft", geprueft)
+            n += 1
+    return n, bleibt
 
 
 def _gok_aus_pdf(docs: list[dict] | None, bid: str) -> bool:
@@ -677,8 +707,10 @@ def aendern(docs: list[dict], p: Projekt, op: dict) -> str:
         _bohrung_setzen(docs, p, bid, "geprueft", bool(op.get("wert", True)))
         meldung = f"{code}: {'alle Schichten geprüft' if op.get('wert', True) else 'Prüfung zurückgenommen'}"
     elif art == "alle_pruefen":
-        n = alle_pruefen(docs, p, bool(op.get("wert", True)))
-        meldung = f"{n} Bohrungen {'vollständig geprüft' if op.get('wert', True) else 'Prüfung zurückgenommen'}"
+        n, bleibt = alle_pruefen(docs, p, bool(op.get("wert", True)))
+        meldung = f"{n} Bohrungen {'gesammelt bestätigt' if op.get('wert', True) else 'Prüfung zurückgenommen'}"
+        if bleibt:
+            meldung += f"; {bleibt} Schicht(en) ohne Bodenart bleiben offen"
     elif art == "lage_modus":
         if op["wert"] not in (LAGE_KOORDINATEN, LAGE_REIHE):
             raise ValueError("Lage: koordinaten oder reihe")
@@ -1125,9 +1157,9 @@ def modell_eingabe(docs: list[dict], p: Projekt, e: Einstellungen | None = None)
     if ohne_gok and e.gok_relativ and len(ohne_gok) == len(gewaehlt):
         for b in ohne_gok:
             b["gok_nhn"], b["gok_source"] = 0.0, "relativ"
-        hinweise.append("Keine Ansatzhoehen (GOK) im PDF: Hoehen relativ, Gelaende = 0 m.")
+        hinweise.append("Keine Ansatzhöhen (GOK) im PDF: Höhen relativ, Gelände = 0 m.")
     elif ohne_gok:
-        hinweise.append(f"{len(ohne_gok)} Bohrungen ohne GOK bleiben draussen (GOK in der Tabelle eintragen"
+        hinweise.append(f"{len(ohne_gok)} Bohrungen ohne GOK bleiben draußen (GOK in der Tabelle eintragen"
                         f"{' oder im Schritt Lage aus dem DGM übernehmen' if p.dgm else ''}).")
 
     lage: dict[str, tuple] = {}
@@ -1144,10 +1176,10 @@ def modell_eingabe(docs: list[dict], p: Projekt, e: Einstellungen | None = None)
             b["x"], b["y"], b["crs_epsg"], b["coord_source"] = s, 0.0, None, quelle
             lage[bid] = (s, 0.0, quelle)
         if nur_standard:
-            hinweise.append(f"Bohrungen in einer Reihe mit Standardabstand {p.reihe['standard']:g} m – Abstaende "
-                            "nicht vermessen, nur zur Anschauung (Abstaende eintragen oder im Schnitt setzen).")
+            hinweise.append(f"Bohrungen in einer Reihe mit Standardabstand {p.reihe['standard']:g} m – Abstände "
+                            "nicht vermessen, nur zur Anschauung (Abstände eintragen oder im Schnitt setzen).")
         else:
-            hinweise.append("Bohrungen in einer Reihe (Laengsschnitt): Abstaende gesetzt, Querlage unbekannt.")
+            hinweise.append("Bohrungen in einer Reihe (Längsschnitt): Abstände gesetzt, Querlage unbekannt.")
     else:
         for bid, b in gewaehlt:
             if b.get("x") is not None and b.get("y") is not None:
@@ -1159,8 +1191,8 @@ def modell_eingabe(docs: list[dict], p: Projekt, e: Einstellungen | None = None)
                             "der Kalibrierung des Plans eintragen).")
         ohne = sum(1 for bid, b in gewaehlt if bid not in lage)
         if ohne:
-            hinweise.append(f"{ohne} Bohrungen ohne Koordinaten bleiben draussen (eintragen, im Viewer auf den Plan "
-                            "setzen oder Lage 'Reihe' waehlen).")
+            hinweise.append(f"{ohne} Bohrungen ohne Koordinaten bleiben draußen (eintragen, im Viewer auf den Plan "
+                            "setzen oder Lage 'Reihe' wählen).")
     return Vorbereitung(neu, hinweise, raus, lage, mehrfach)
 
 
@@ -1208,7 +1240,7 @@ def viewer_bohrungen(docs: list[dict], p: Projekt, vorb: Vorbereitung, bericht: 
     doppelt = doppelte(docs)
     im_modell = {x["code"] for x in (bericht or {}).get("bohrungen", [])}
     raus = {a["code"]: a["grund"] for a in (bericht or {}).get("ausgeschlossen", [])}
-    ohne_gok_raus = any("ohne GOK bleiben draussen" in h for h in vorb.hinweise)
+    ohne_gok_raus = any("ohne GOK bleiben draußen" in h for h in vorb.hinweise)
     wirksam = {bid: b for bid, _, b in bohrungen(wirksame_docs(docs, p))}
     auto = p.durchmesser or durchmesser_auto(vorb)
     kennung = kennungen(docs, p)
@@ -1327,7 +1359,7 @@ def pruefstand(docs: list[dict], p: Projekt) -> dict:
 
 def stand_text(eintrag: dict) -> str:
     b, s = eintrag["stand"]["bohrungen"], eintrag["stand"]["schichten"]
-    return f"v{eintrag['nr']} · {eintrag['zeit']} · {b[0]}/{b[1]} Bohrungen, {s[0]}/{s[1]} Schichten geprueft"
+    return f"v{eintrag['nr']} · {eintrag['zeit']} · {b[0]}/{b[1]} Bohrungen, {s[0]}/{s[1]} Schichten geprüft"
 
 
 def einchecken(docs: list[dict], p: Projekt, modell: str | None, kommentar: str = "") -> dict:
@@ -1338,6 +1370,23 @@ def einchecken(docs: list[dict], p: Projekt, modell: str | None, kommentar: str 
     p.eincheckungen.append(eintrag)
     p.version += 1
     return eintrag
+
+
+def entwurf(docs: list[dict], p: Projekt, modell: str | None) -> bool:
+    """Entwurf, solange nicht alle Schichten geprueft sind oder der Stand nicht (oder nicht so) eingecheckt ist."""
+    return bool(entwurf_gruende(docs, p, modell))
+
+
+def entwurf_gruende(docs: list[dict], p: Projekt, modell: str | None) -> list[str]:
+    """Warum das Modell noch ein Entwurf ist; leer = alles geprueft und genau so eingecheckt. Der Grund geht mit jedem
+    Paket mit: wer nur das ZIP hat, sieht die Oberflaeche nicht."""
+    g, n = pruefstand(docs, p)["schichten"]
+    out = [f"{n - g} von {n} Schichten nicht geprüft"] if g < n else []
+    if not p.eincheckungen:
+        out.append("Stand nicht eingecheckt")
+    elif seit_einchecken_geaendert(docs, p, modell):
+        out.append("seit dem Einchecken geändert")
+    return out
 
 
 def seit_einchecken_geaendert(docs: list[dict], p: Projekt, modell: str | None) -> bool:

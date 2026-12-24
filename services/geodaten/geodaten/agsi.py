@@ -52,7 +52,8 @@ def _crs(m, bericht: dict) -> dict:
 
 def bauen(m, bericht: dict, docs: list[dict], *, projekt: str, ifc_uri: str, boreholeml_uri: str | None = None,
           ags4_uri: str | None = None, homogenbereiche: dict[str, dict[str, str]] | None = None, analyse: dict | None = None,
-          datum: str | None = None, version: str = "", bereitschaft: dict | None = None) -> tuple[dict, dict]:
+          datum: str | None = None, version: str = "", bereitschaft: dict | None = None,
+          entwurf: list[str] | None = None) -> tuple[dict, dict]:
     """(AGSi, Manifest). m: baugrundmodell.Modell, bericht: dessen Bericht, docs: Modell-Eingabe (mit Korrekturen).
 
     analyse: Zusammenfassung der Ground Analysis (Kreuzprobe, Unsicherheit) oder None. Nichts wird geraten: was fehlt,
@@ -244,6 +245,8 @@ def bauen(m, bericht: dict, docs: list[dict], *, projekt: str, ifc_uri: str, bor
     offen.append({"was": "Sondierungen", "warum": "Fachdaten: im IFC (IfcBorehole Sondierung) und im BoreholeML, "
                   "nicht im AGSi-Modell"})
     offen.append({"was": "charakteristische Werte", "warum": "setzt der Ingenieur (D108); GroundTwin liefert keine"})
+    if entwurf:                                        # der Stand der Pruefung geht mit dem Paket mit
+        offen.append({"was": "Prüfung", "warum": "Entwurf: " + "; ".join(entwurf)})
     if analyse is None:
         offen.append({"was": "Ground Analysis", "warum": "nicht gerechnet (unter drei Bohrungen oder nicht verlangt)"})
 

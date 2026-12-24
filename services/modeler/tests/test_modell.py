@@ -122,7 +122,7 @@ def test_zensiert():
 def test_stoerungen_markiert_statt_versteckt():
     m, _ = modell(syn.stoerungen())
     aus = {a["code"]: a["grund"] for a in m.ausgeschlossen}
-    assert aus == {"RKS 7": "keine Koordinaten", "RKS 8": "Ansatzhoehe (GOK) unbekannt"}
+    assert aus == {"RKS 7": "keine Koordinaten", "RKS 8": "Ansatzhöhe (GOK) unbekannt"}
     b5 = next(b for b in m.bohrungen if b.code == "B5")
     assert any("zugeschlagen" in h for h in b5.hinweise)
     assert namen(m) == ["Auffuellung", "Sand", "Geschiebemergel", "Ton"]
@@ -245,7 +245,7 @@ def test_lokales_system_und_herkunft(tmp_path):
     m = bauen([doc])
     assert m.epsg is None and len(m.bohrungen) == 9
     assert any("ohne Georeferenz" in h for h in m.hinweise)
-    assert any("schematische Lage" in h for h in m.hinweise) and any("relative Hoehen" in h for h in m.hinweise)
+    assert any("schematische Lage" in h for h in m.hinweise) and any("relative Höhen" in h for h in m.hinweise)
     ifc_schreiben(m, tmp_path / "lokal.ifc", [doc])
     f = ifcopenshell.open(str(tmp_path / "lokal.ifc"))
     assert not f.by_type("IfcMapConversion")
@@ -279,7 +279,7 @@ def test_grosse_modellgrenze_von_hand():
     from baugrundmodell.modell import MAX_KNOTEN
     m = bauen([syn.dokument(syn.demo())], raster=0.5, puffer=500.0)
     assert m.parameter["puffer_m"] == 500.0 and m.parameter["raster_m"] > 0.5
-    assert len(m.punkte) <= 1.1 * MAX_KNOTEN and any("vergroebert" in h for h in m.hinweise)
+    assert len(m.punkte) <= 1.1 * MAX_KNOTEN and any("vergröbert" in h for h in m.hinweise)
     assert all(k["pruefung"]["geschlossen"] for k in m.koerper)
 
 

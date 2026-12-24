@@ -202,8 +202,8 @@ export function schrittModell() {
   const st = z.pruefstand;
   const letzter = z.eincheckungen[z.eincheckungen.length - 1];
   // vorn das Modell (IFC) und der Prüfbericht; alle weiteren Ausgaben unter „Erweitert“
-  const exporte: [string, string][] = [["ifc", "Baugrundmodell (IFC 4.3)"], ["bericht", "Prüfbericht (JSON)"]];
-  const weitere: [string, string][] = [["einheiten", "Einheiten-Vorlage (JSON)"], ["extraktion", "Extraktion (JSON)"],
+  const exporte: [string, string][] = [["ifc", "Baugrundmodell (IFC 4.3)"], ["pruefbericht", "Prüfbericht (zum Drucken)"]];
+  const weitere: [string, string][] = [["bericht", "Modellbericht (JSON)"], ["einheiten", "Einheiten-Vorlage (JSON)"], ["extraktion", "Extraktion (JSON)"],
     ["eingabe", "Modell-Eingabe mit Korrekturen (JSON)"], ["projekt", "Projektstand (JSON)"],
     ["agsi", "Informationspaket AGSi (ZIP)"], ["ags4", "Bohrungen und Sondierungen AGS4 (für OpenGround, Leapfrog, PLAXIS)"]];
   const erweitert = erweitertAuf || !!(z.geoldg?.angaben.beginn || z.geoldg?.angaben.abschluss);   // GeolDG in Arbeit

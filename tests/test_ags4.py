@@ -123,7 +123,10 @@ def test_export_ueber_die_app(tmp_path, monkeypatch):
         sig = c.post("/api/beispiel", json={"name": "berlin"}).json()["projekt"]
         r = c.get(f"/api/projekt/{sig}/export/ags4")
         assert r.status_code == 400 and "keine exportierbare Bohrung" in r.json()["detail"]
-        c.post(f"/api/projekt/{sig}/aendern", json={"ops": [{"op": "alle_pruefen"}]})
+        z = c.post(f"/api/projekt/{sig}/aendern", json={"ops": [{"op": "alle_pruefen"}]}).json()["zustand"]
+        offen = [b["id"] for b in z["bohrungen"] if b["modell"] and not b["geprueft"]]
+        assert [b["code"] for b in z["bohrungen"] if b["id"] in offen] == ["S2a"]       # Schichten ohne Bodenart
+        c.post(f"/api/projekt/{sig}/aendern", json={"ops": [{"op": "bohrung_pruefen", "id": i} for i in offen]})
         r = c.get(f"/api/projekt/{sig}/export/ags4")
         assert r.status_code == 200 and ".ags" in r.headers["content-disposition"]
         g = gruppen(r.content.decode("ascii"))

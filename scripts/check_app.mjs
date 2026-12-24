@@ -211,7 +211,15 @@ try {
   await page.locator("details.entfernt li", { hasText: "GWM1" }).getByRole("button", { name: "wiederherstellen" }).click();
   await warte(() => !window.app.z.bohrungen.find((b) => b.code === "GWM1")?.entfernt, null, 30000);
   pruefe("Bohrung entfernen und wiederherstellen", !(await bohrung("GWM1")).entfernt);
-  await page.getByRole("button", { name: /Alle Bohrungen geprüft/ }).click();
+  await page.getByRole("button", { name: /Alle Bohrungen bestätigen/ }).click();
+  await warte(() => window.app.z.pruefstand.schichten[0] === window.app.z.pruefstand.schichten[1] - 1, null, 30000);
+  z = (await stand()).z;                                 // ein Klick fuer alles beurteilt keine Schicht ohne Bodenart
+  pruefe("Alle bestätigen lässt die Schicht ohne Bodenart offen", z.pruefstand.unklassifiziert_offen === 1 && z.pruefstand.bohrungen[0] === 9,
+    `${z.pruefstand.bohrungen} · ${z.pruefstand.schichten}`);
+  await page.getByRole("button", { name: /Nächste offene/ }).click();
+  await page.locator(".schichten tr.warn select").first().selectOption("Schluff");
+  await warte(() => window.app.z.pruefstand.unklassifiziert_offen === 0, null, 30000);
+  await page.keyboard.press("g");
   await warte(() => window.app.z.pruefstand.bohrungen[0] === window.app.z.pruefstand.bohrungen[1], null, 30000);
   z = (await stand()).z;
   pruefe("Alle Bohrungen geprüft (global)", z.pruefstand.schichten[0] === z.pruefstand.schichten[1] && z.pruefstand.unklassifiziert_offen === 0,

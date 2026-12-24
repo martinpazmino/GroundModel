@@ -70,7 +70,7 @@ async function allePruefenUndWeiter() {
 
 async function allePruefen(wert_: boolean) {
   const st = S.z!.pruefstand;
-  const frage = wert_ ? `Alle Schichten aller ${st.bohrungen[1]} Bohrungen als geprüft markieren?`
+  const frage = wert_ ? `Alle Schichten aller ${st.bohrungen[1]} Bohrungen gesammelt bestätigen? Der Prüfbericht weist sie als „gesammelt bestätigt“ aus. Schichten ohne Bodenart bleiben offen.`
     : "Die Prüfung aller Bohrungen zurücknehmen?";
   if (confirm(frage)) await aendern([{ op: "alle_pruefen", wert: wert_ }]);
 }
@@ -190,7 +190,7 @@ function pruefleiste() {
       <span class=${`klein ${nWarn ? "warn" : "leise"}`}>Plausibilität: ${nWarn} Warnungen, ${nHinw} Hinweise</span>
       <span class="fueller"></span>
       ${hilfe("pruefstand")}
-      <button @click=${() => allePruefen(true)} ?disabled=${bg === bn && sg === sn}>✓ Alle Bohrungen geprüft</button>
+      <button @click=${() => allePruefen(true)} ?disabled=${bg === bn && sg === sn}>✓ Alle Bohrungen bestätigen</button>
       <button class="leise-knopf" @click=${() => allePruefen(false)} ?disabled=${!sg}>Zurücknehmen</button>
       ${hilfe("alle_pruefen")}
     </div>`;

@@ -114,10 +114,10 @@ def bauen(docs: list[dict], vorgabe: list[Einheit] | None = None, methode: str =
         hinweise.append("Lage ohne Georeferenz (lokales System)")
     schema = [b.code for b in bohrungen if b.lage == "schematisch"]
     if schema:
-        hinweise.append(f"schematische Lage (Abstaende nicht vermessen, nur zur Anschauung): {', '.join(schema)}")
+        hinweise.append(f"schematische Lage (Abstände nicht vermessen, nur zur Anschauung): {', '.join(schema)}")
     relativ = [b.code for b in bohrungen if ist_relativ(b.hoehe)]
     if relativ:
-        hinweise.append(f"relative Hoehen (GOK unbekannt, 0 m gesetzt): {', '.join(relativ)}")
+        hinweise.append(f"relative Höhen (GOK unbekannt, 0 m gesetzt): {', '.join(relativ)}")
     ks = [kontakte(b, zuordnung[b.code], einheiten) for b in bohrungen]
     if ursprung is None:
         ursprung = (round(float(np.mean([b.x for b in bohrungen])), -1), round(float(np.mean([b.y for b in bohrungen])), -1))
@@ -140,15 +140,15 @@ def bauen(docs: list[dict], vorgabe: list[Einheit] | None = None, methode: str =
         raster = standard_raster(flaeche)
     elif raster < math.sqrt(flaeche / MAX_KNOTEN):          # grosse Modellgrenze von Hand: Knotenzahl begrenzen
         grob = math.sqrt(flaeche / MAX_KNOTEN)
-        hinweise.append(f"Raster {raster:.2f} m auf {grob:.2f} m vergroebert (hoechstens {MAX_KNOTEN} Knoten "
-                        f"fuer {flaeche / 1e6:.2f} km2)")
+        hinweise.append(f"Raster {raster:.2f} m auf {grob:.2f} m vergröbert (höchstens {MAX_KNOTEN} Knoten "
+                        f"für {flaeche / 1e6:.2f} km²)")
         raster = grob
     punkte, dreiecke, rand = netz(polygon, xy_b, raster)
     tiefste = min(b.ende for b in bohrungen)
     if basis is None:
         basis = tiefste
     elif basis > tiefste:
-        hinweise.append(f"Modellbasis {basis:.2f} m NHN ueber der tiefsten Endteufe {tiefste:.2f}: tiefere Daten abgeschnitten")
+        hinweise.append(f"Modellbasis {basis:.2f} m NHN über der tiefsten Endteufe {tiefste:.2f}: tiefere Daten abgeschnitten")
     grad, je_herkunft = reifegrad(bohrungen)
     if grad == "Vorerkundung":
         hinweise.append("Vorerkundung: nur Bohrungen aus Datenbanken der Länder bzw. BoreholeML-Dateien, kein Gutachten – "

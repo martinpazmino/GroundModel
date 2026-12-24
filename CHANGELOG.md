@@ -6,6 +6,9 @@ the version is the app version shown in the footer (`server/api.py`, `VERSION`).
 ## [Unreleased]
 
 ### Added
+- Printable Prüfbericht (D118, docs/21 §5.6): basis, how each Schicht was reviewed, every manual change with the value of
+  the Gutachten, assumptions, uncertainty, empty lines for the signature. IFC and Prüfbericht carry `_ENTWURF` in the
+  name until everything is reviewed and checked in; the reason goes into the ZIP packages.
 - Kreuzprobe compares with the planner's interpolation (D116, docs/27 §6.9): `vergleich` with `linear` (straight lines
   between Bohrungen, horizontal beyond the outermost) and `naechste` (nearest Bohrung), not counted for the best method;
   every method reports the error by distance band to the nearest Bohrung, overall and per Einheit (`nach_abstand`).

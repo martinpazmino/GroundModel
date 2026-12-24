@@ -63,6 +63,6 @@ def test_paket_fuer_groundtunnel(tmp_path):
     with (tmp_path / "themen" / "bohrprofile.csv").open(encoding="utf-8") as f:
         einheiten = {z["homogenbereich"] for z in csv.DictReader(f)}
     assert (m["project"], m["created"]) == ("beispielvortrieb", "2026-12-09T12:00:00+00:00") and m["crs"] == "EPSG:25832"
-    assert u["bohrungen"] == 17 and u["geprueft"] == 16 and u["hinweise"] == []
+    assert u["bohrungen"] == 17 and u["geprueft"] == 16 and u["hinweise"] == ["Entwurf: 4 von 57 Schichten nicht geprüft; Stand nicht eingecheckt."]
     assert [k for k, v in herkunft["bohrungen"].items() if not v["geprueft"]] == ["BK 7"]
     assert {"Geschiebemergel", "Sand", "Baenderton"} <= einheiten

@@ -35,6 +35,7 @@ import numpy as np
 from ui import pipeline as pl
 from ui import plausibilitaet as pb
 from ui import projekt as pj
+from ui import pruefbericht
 from ui import sondierung as sd
 
 _GEODATEN = str(Path(__file__).resolve().parents[1] / "services" / "geodaten")
@@ -887,6 +888,10 @@ class Arbeitsplatz:
             m, bericht = self._modell_paar(sig)
             if art == "bericht":
                 return pl.json_bytes(bericht), f"{stamm}_bericht.json", "application/json"
+            entwurf = "_ENTWURF" if pj.entwurf(docs, p, schluessel) else ""
+            if art == "pruefbericht":
+                d = pruefbericht.daten(docs, p, vorb, bericht, schluessel)
+                return pruefbericht.html(d).encode("utf-8"), f"{stamm}_pruefbericht{entwurf}.html", "text/html; charset=utf-8"
             if art == "einheiten":
                 return pl.json_bytes(bericht["vorlage_einheiten"]), f"{stamm}_einheiten.json", "application/json"
             if art == "ifc":
@@ -895,7 +900,7 @@ class Arbeitsplatz:
                                       durchmesser=p.durchmesser, durchmesser_je=pj.durchmesser_je_code(docs, p),
                                       **self._gebaeude_fuer_ifc(sig, p, m), **self._hb_fuer_ifc(p),
                                       sondierungen=sd.fuer_modell(docs, p, m.epsg)[0])
-                return inhalt, f"{stamm}.ifc", "application/x-step"
+                return inhalt, f"{stamm}{entwurf}.ifc", "application/x-step"
         raise KeyError(art)
 
     def _export_3dtiles(self, sig: str, holer=None) -> tuple[bytes, str, str]:
@@ -973,11 +978,15 @@ class Arbeitsplatz:
         else:
             with self.sperre(sig):
                 docs, p = self.laden(sig)
+                vorb, _, schluessel = self.vorbereitung(docs, p)
                 _, bericht = self._modell_paar(sig)
+                blatt = pruefbericht.daten(docs, p, vorb, bericht, schluessel)
                 letzter = p.eincheckungen[-1] if p.eincheckungen else None
                 doku = geoldg.modelldokumentation(bericht, name, pj.stand_text(letzter) if letzter else "nicht eingecheckt",
                                                   self._quellen(docs, p))
-            dateien[f"bewertungsdaten_GeolDG_10/{stamm}.ifc"] = ifc
+            entwurf = "_ENTWURF" if blatt["entwurf"] else ""
+            dateien[f"bewertungsdaten_GeolDG_10/{stamm}{entwurf}.ifc"] = ifc
+            dateien[f"bewertungsdaten_GeolDG_10/{stamm}_pruefbericht{entwurf}.html"] = pruefbericht.html(blatt).encode("utf-8")
             dateien[f"bewertungsdaten_GeolDG_10/{stamm}_pruefbericht.json"] = pl.json_bytes(bericht)
             dateien["bewertungsdaten_GeolDG_10/modelldokumentation.txt"] = doku.encode("utf-8")
         fehlt.append("das Gutachten selbst (PDF; Bewertungsdaten nach § 10 Abs. 2 Satz 1 Nr. 1) – liegt Ihnen vor")
@@ -1013,7 +1022,8 @@ class Arbeitsplatz:
                                        station_absolut=station_absolut, sondierungen=sond, ifc=ifc, bericht=bericht,
                                        version=VERSION, signatur=sig, ruecklink=ruecklink, jetzt=jetzt,
                                        nicht_im_modell=vorb.nicht_im_modell,
-                                       hinweise_projekt=vorb.mehrfach + sd.kennung_hinweise(docs, p))
+                                       hinweise_projekt=[f"Entwurf: {'; '.join(g)}." for g in [pj.entwurf_gruende(docs, p, schluessel)] if g]
+                                       + vorb.mehrfach + sd.kennung_hinweise(docs, p))
 
     UEBERGABE_S = 3600                                     # so lange kann GroundTunnel das Paket abholen
     UEBERGABEN_MAX = 8
@@ -1085,7 +1095,8 @@ class Arbeitsplatz:
                                      boreholeml_uri=quote(f"fachdaten/{stamm}_boreholeml.xml") if bml else None,
                                      ags4_uri=quote(f"fachdaten/{stamm}.ags") if ags else None,
                                      homogenbereiche=p.homogenbereiche or None, analyse=analyse, version=VERSION,
-                                     bereitschaft=self._bereitschaft(docs, p, vorb))
+                                     bereitschaft=self._bereitschaft(docs, p, vorb),
+                                     entwurf=pj.entwurf_gruende(docs, p, schluessel))
         fehler = agsi.pruefen(g) + agsi.manifest_pruefen(g, manifest)
         if fehler:                                         # Fehler des Exporters, nicht der Eingabe
             raise RuntimeError("AGSi-Paket inkonsistent: " + "; ".join(fehler[:5]))
