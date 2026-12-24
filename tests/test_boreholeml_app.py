@@ -36,7 +36,9 @@ def test_export_nur_geprueft_und_import_als_projekt(client):
     sig = client.post("/api/beispiel", json={"name": "berlin"}).json()["projekt"]
     r = client.get(f"/api/projekt/{sig}/export/boreholeml")
     assert r.status_code == 400 and "keine exportierbare Bohrung" in r.json()["detail"]
-    client.post(f"/api/projekt/{sig}/aendern", json={"ops": [{"op": "alle_pruefen"}]})
+    z = client.post(f"/api/projekt/{sig}/aendern", json={"ops": [{"op": "alle_pruefen"}]}).json()["zustand"]
+    offen = [b["id"] for b in z["bohrungen"] if b["modell"] and not b["geprueft"]]      # S2a: Schichten ohne Bodenart
+    client.post(f"/api/projekt/{sig}/aendern", json={"ops": [{"op": "bohrung_pruefen", "id": i} for i in offen]})
     r = client.get(f"/api/projekt/{sig}/export/boreholeml", params={"organisation": "Ingenieurbüro Muster"})
     assert r.status_code == 200 and r.headers["content-type"].startswith("application/xml")
     assert "boreholeml.xml" in r.headers["content-disposition"]

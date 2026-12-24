@@ -4,11 +4,13 @@
 import { html, nothing } from "lit";
 import { live } from "lit/directives/live.js";
 import { api, type Bohrung, type Schicht } from "./api";
+import { bodenartOptionen } from "./bodenart";
 import { hilfe } from "./hilfe";
 import { epsgAuswahl, lagePruefen } from "./epsg";
 import { saeule } from "./profil";
 import { sondierungDetail, sondierungListe } from "./sondierungen";
 import { S, aendern, bohrungWaehlen, naechsteOffene, neu, sichtbareBohrungen, versuchen } from "./store";
+import { abgleichZeilen, eintragAendern, formularOffen, formularVerlassen, istGutachten, schichtErgaenzen, vonHandFormular, vonHandSeite } from "./von_hand";
 
 const zahl = (v: number | null | undefined, s = 2) =>
   v === null || v === undefined ? "" : v.toLocaleString("de-DE", { minimumFractionDigits: s, maximumFractionDigits: s });
@@ -16,9 +18,6 @@ const wert = (e: Event) => {
   const t = (e.target as HTMLInputElement).value.trim().replace(",", ".");
   return t === "" ? null : Number(t);
 };
-
-const ARTEN: [string, string][] = [["boden", "Böden"], ["organisch", "Organisch"], ["geologisch", "Geologische Benennung"],
-                                   ["fels", "Fels"], ["anthropogen", "Anthropogen"], ["unbekannt", "Nicht klassifiziert"]];
 
 let seitenbild: { schluessel: string; daten: Awaited<ReturnType<typeof api.seite>> } | null = null;
 let seiteLaedt = "";
@@ -70,12 +69,13 @@ async function allePruefenUndWeiter() {
 
 async function allePruefen(wert_: boolean) {
   const st = S.z!.pruefstand;
-  const frage = wert_ ? `Alle Schichten aller ${st.bohrungen[1]} Bohrungen als geprüft markieren?`
+  const frage = wert_ ? `Alle Schichten aller ${st.bohrungen[1]} Bohrungen gesammelt bestätigen? Der Prüfbericht weist sie als „gesammelt bestätigt“ aus. Schichten ohne Bodenart bleiben offen.`
     : "Die Prüfung aller Bohrungen zurücknehmen?";
   if (confirm(frage)) await aendern([{ op: "alle_pruefen", wert: wert_ }]);
 }
 
 window.addEventListener("keydown", (ev) => {
+  if (formularOffen()) return;                                                   // keine Bohrung pruefen, die man nicht sieht
   if (S.schritt !== "bohrungen" || ev.ctrlKey || ev.metaKey || ev.altKey) return;
   const ziel = ev.target as HTMLElement;
   if (ziel?.closest?.("input, select, textarea, [contenteditable]")) return;     // Tippen in Feldern bleibt Tippen
@@ -88,9 +88,14 @@ window.addEventListener("keydown", (ev) => {
   ev.preventDefault();
 });
 
+/** Seite (ab 0) der gewaehlten Schicht, sonst der ersten: eine von Hand ergaenzte kann auf einer anderen stehen. */
+const seiteVon = (b: Bohrung, sch: Schicht[]) =>
+  (sch.find((s) => s.k === S.k)?.quelle.seite ?? sch[0]?.quelle.seite ?? b.seite ?? 0) - 1;
+
 async function seiteHolen(b: Bohrung, sch: Schicht[]) {
   const di = Number(b.id.split(":")[0]);
-  const seite = (sch[0]?.quelle.seite ?? b.seite) - 1;
+  const seite = seiteVon(b, sch);
+  if (seite < 0) return;
   const schluessel = `${S.sig}/${di}/${seite}`;
   if (seitenbild?.schluessel === schluessel || seiteLaedt === schluessel || !S.z?.dokumente[di]?.pdf) return;
   seiteLaedt = schluessel;
@@ -147,7 +152,7 @@ function liste() {
       <ul class="bliste" role="listbox" aria-label="Bohrungen">
         ${sichtbar.map((b) => html`
           <li role="option" aria-selected=${String(b.id === S.bid)} class=${b.id === S.bid ? "aktiv" : ""}
-            @click=${() => bohrungWaehlen(b.id)}>
+            @click=${() => { if (formularVerlassen()) void bohrungWaehlen(b.id); }}>
             ${zustandZeichen(b)}
             <span class="name">${b.code} ${plausibilitaetZeichen(b)}</span>
             <span class="wert">${b.schichten_geprueft}/${b.schichten_n}</span>
@@ -163,7 +168,10 @@ function liste() {
               <li class="raus">
                 <span class="name">${b.code}</span>
                 <span class="wert klein">${b.doppelt_in ? "doppelt" : b.schichten_n ? "" : "ohne Schichten"}</span>
-                <button class="link klein" ?disabled=${!b.schichten_n} @click=${() => aendern([{ op: "wiederherstellen", id: b.id }])}>wiederherstellen</button>
+                ${b.schichten_n || !istGutachten(b.id)
+                  ? html`<button class="link klein" ?disabled=${!b.schichten_n} @click=${() => aendern([{ op: "wiederherstellen", id: b.id }])}>wiederherstellen</button>`
+                  : html`<button class="link klein" title="Die Bezeichnung wurde gelesen, die Schichten nicht"
+                      @click=${async () => { await bohrungWaehlen(b.id); schichtErgaenzen(b, []); }}>Schichten ergänzen</button>`}
               </li>`)}
           </ul>
         </details>` : nothing}
@@ -190,9 +198,10 @@ function pruefleiste() {
       <span class=${`klein ${nWarn ? "warn" : "leise"}`}>Plausibilität: ${nWarn} Warnungen, ${nHinw} Hinweise</span>
       <span class="fueller"></span>
       ${hilfe("pruefstand")}
-      <button @click=${() => allePruefen(true)} ?disabled=${bg === bn && sg === sn}>✓ Alle Bohrungen geprüft</button>
+      <button @click=${() => allePruefen(true)} ?disabled=${bg === bn && sg === sn}>✓ Alle Bohrungen bestätigen</button>
       <button class="leise-knopf" @click=${() => allePruefen(false)} ?disabled=${!sg}>Zurücknehmen</button>
       ${hilfe("alle_pruefen")}
+      ${abgleichZeilen()}
     </div>`;
 }
 
@@ -214,7 +223,7 @@ function kopf(b: Bohrung) {
     <div class="detail-kopf">
       <div class="titelzeile">
         <h2>${b.code}</h2>
-        <span class="leise">${b.dokument} · Seite ${b.seite}${b.doppelt_in ? ` · doppelt (auch in ${b.doppelt_in})` : ""}</span>
+        <span class="leise">${b.dokument}${b.seite ? ` · Seite ${b.seite}` : ""}${b.von_hand ? " · von Hand ergänzt" : ""}${b.doppelt_in ? ` · doppelt (auch in ${b.doppelt_in})` : ""}</span>
         <span class="fueller"></span>
         <button title="Vorherige Bohrung (↑)" ?disabled=${i <= 0} @click=${() => nachbar(-1)}>↑ Vorherige</button>
         <button title="Nächste Bohrung (↓)" ?disabled=${i >= liste_.length - 1} @click=${() => nachbar(1)}>↓ Nächste</button>
@@ -239,18 +248,11 @@ function kopf(b: Bohrung) {
 }
 
 function bodenartWahl(b: Bohrung, s: Schicht) {
-  const klassen = S.z!.klassen;
-  const bekannt = klassen.some((k) => k.klasse === s.bodenart);
   return html`
     <span class="farbfeld" style=${`background:${s.farbe}`}></span>
     <select aria-label="Bodenart" @change=${(e: Event) => aendern([{ op: "schicht", id: b.id, k: s.k, feld: "bodenart",
                                                                      wert: (e.target as HTMLSelectElement).value }])}>
-      ${bekannt ? nothing : html`<option .selected=${true} value=${s.bodenart}>${s.bodenart}</option>`}
-      ${ARTEN.map(([art, titel]) => html`
-        <optgroup label=${titel}>
-          ${klassen.filter((k) => k.art === art).map((k) => html`
-            <option value=${k.klasse} .selected=${k.klasse === s.bodenart}>${k.name}${k.din4023 ? ` (${k.din4023})` : ""}</option>`)}
-        </optgroup>`)}
+      ${bodenartOptionen(s.bodenart)}
     </select>`;
 }
 
@@ -273,7 +275,10 @@ function schichtTabelle(b: Bohrung, sch: Schicht[]) {
               @change=${(e: Event) => aendern([{ op: "schicht", id: b.id, k: s.k, feld: "unten", wert: wert(e) }])}></td>
             <td class="bodenart">${bodenartWahl(b, s)}
               ${s.offen ? html`<div class="warnung">⚠ nicht klassifiziert</div>` : nothing}
-              ${s.korrigiert ? html`<div class="leise klein">korrigiert</div>` : nothing}</td>
+              ${s.korrigiert ? html`<div class="leise klein">korrigiert</div>` : nothing}
+              ${s.von_hand ? html`<div class="leise klein">von Hand${s.quelle.seite ? `, S. ${s.quelle.seite}` : ""}${sch.length > 1 ? html` ·
+                <button class="link" aria-label=${`Schicht ${s.k + 1} entfernen`}
+                  @click=${(e: Event) => { e.stopPropagation(); void aendern([{ op: "schicht_entfernen", id: b.id, k: s.k }]); }}>entfernen</button>` : nothing}</div>` : nothing}</td>
             <td class="beschreibung">${s.beschreibung || html`<span class="leise">– keine Beschreibung –</span>`}
               ${s.hinweise.length ? html`<div class="leise klein">${s.hinweise.join(" · ")}</div>` : nothing}</td>
             <td class="norm">
@@ -297,14 +302,14 @@ function quelle(b: Bohrung, sch: Schicht[]) {
   void seiteHolen(b, sch);
   const di = Number(b.id.split(":")[0]);
   const hatPdf = !!S.z!.dokumente[di]?.pdf;
-  const sb = seitenbild?.schluessel === `${S.sig}/${di}/${(sch[0]?.quelle.seite ?? b.seite) - 1}` ? seitenbild.daten : null;
+  const sb = seitenbild?.schluessel === `${S.sig}/${di}/${seiteVon(b, sch)}` ? seitenbild.daten : null;
   const gewaehlt = sch.find((s) => s.k === S.k) ?? null;
   const rahmen = (bbox: number[] | null | undefined, klasse: string) => {
     if (!bbox || !sb) return nothing;
     const f = sb.px_je_pt * zoom;
     return html`<div class=${`bbox ${klasse}`} style=${`left:${bbox[0] * f}px;top:${bbox[1] * f}px;width:${(bbox[2] - bbox[0]) * f}px;height:${(bbox[3] - bbox[1]) * f}px`}></div>`;
   };
-  const alle = sch.map((s) => s.quelle.bbox).filter((x): x is number[] => !!x && x.length === 4);
+  const alle = sch.filter((s) => s.quelle.seite === seiteVon(b, sch) + 1).map((s) => s.quelle.bbox).filter((x): x is number[] => !!x && x.length === 4);
   const saeulenRahmen = alle.length ? [Math.min(...alle.map((x) => x[0])), Math.min(...alle.map((x) => x[1])),
                                        Math.max(...alle.map((x) => x[2])), Math.max(...alle.map((x) => x[3]))] : null;
   return html`
@@ -358,6 +363,9 @@ export function schrittBohrungen() {
   if (sond) {
     return html`<div class="schritt-bohrungen">${pruefleiste()}${liste()}${sond}</div>`;
   }
+  if (formularOffen()) {
+    return html`<div class="schritt-bohrungen">${pruefleiste()}${liste()}${vonHandFormular()}${vonHandSeite()}</div>`;
+  }
   return html`
     <div class=${`schritt-bohrungen ${ohnePdf ? "ohne-pdf" : ""}`}>
       ${pruefleiste()}
@@ -372,6 +380,8 @@ export function schrittBohrungen() {
                 @click=${allePruefenUndWeiter}>✓ Alle Schichten geprüft – weiter</button>
               <button class="leise-knopf" ?disabled=${!b.schichten_geprueft}
                 @click=${() => aendern([{ op: "bohrung_pruefen", id: b.id, wert: false }])}>Prüfung zurücknehmen</button>
+              ${b.von_hand ? html`<button @click=${() => eintragAendern(b, d.schichten)}>✎ Angaben ändern</button>` : nothing}
+              ${istGutachten(b.id) && !b.von_hand ? html`<button @click=${() => schichtErgaenzen(b, d.schichten)}>+ Schicht ergänzen</button>` : nothing}
               <span class="fueller"></span>
               <button class="gefahr" @click=${() => aendern([{ op: "entfernen", id: b.id }])}>🗑 Aus dem Modell entfernen</button>
             </div>`}`}

@@ -148,6 +148,16 @@ bim-toolbar.kompakt .faktor { position: relative; }
 }
 .reifegrad.vorerkundung { background: rgba(180, 83, 9, 0.92); }
 .reifegrad.gemischt { background: rgba(161, 98, 7, 0.92); }
+.reifegrad.annahme { background: rgba(180, 83, 9, 0.92); }
+.reifegrad.annahme.zweites { top: 2.6rem; }
+
+/* Schraffur unter der Endteufe (D119): Legende mit Schalter */
+.endteufe-legende {
+  position: absolute; left: 0.75rem; bottom: 3.8rem; z-index: 56; display: flex; align-items: center; gap: 0.45rem; cursor: pointer;
+  padding: 0.3rem 0.6rem; border-radius: 6px; background: rgba(20, 23, 28, 0.88); border: 1px solid #3a404a; color: #d8dce2; font-size: 0.78rem;
+}
+.endteufe-legende[hidden] { display: none; }
+.schraffur-muster { width: 1.3rem; height: 0.85rem; border: 1px solid #14171c; background: repeating-linear-gradient(45deg, #14171c 0 2px, #cf9a4a 2px 7px); }
 
 /* ---------------------------------------------------------------- Eigenschaften (rechts) */
 #eigenschaften {

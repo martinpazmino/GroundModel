@@ -4,6 +4,7 @@
 import { html, nothing } from "lit";
 import { api, type AnalyseErgebnis, type Grundwasser, type KreuzMethode, type VirtuelleBohrung } from "./api";
 import { hilfe } from "./hilfe";
+import { prozent } from "../anteil";
 import { S, neu, versuchen } from "./store";
 
 const zahl = (v: number | null | undefined, s = 2) =>
@@ -53,6 +54,13 @@ function kreuzTabelle(a: AnalyseErgebnis) {
 function einheitenTabelle(a: AnalyseErgebnis) {
   const u = a.unsicherheit!;
   const kreuz = a.kreuzprobe!.methoden[a.kreuzprobe!.methode_modell];
+  const bericht = S.modell?.bericht;
+  const angenommen = bericht?.pruefungen.lage_aussage ?? "";
+  const unter = (name: string) => {
+    const e = bericht?.einheiten.find((x) => x.name === name);
+    return e && e.volumen_unter_endteufe_m3 > 0
+      ? html`<br><span class="leise" title="davon unter der Endteufe der Bohrungen extrapoliert">▨ ${prozent(e.volumen_unter_endteufe_m3 / e.volumen_m3)}</span>` : nothing;
+  };
   return html`
     <table class="tabelle kompakt">
       <thead><tr><th>Einheit</th>
@@ -71,8 +79,8 @@ function einheitenTabelle(a: AnalyseErgebnis) {
           <td class="zahl">${e.unterkante_bezifferbar ? zahl(e.sigma_mittel_m) : html`<span class="leise" title="keine Bohrung erreicht die Unterkante">offen</span>`}</td>
           <td class="zahl">${e.unterkante_bezifferbar ? zahl(e.sigma_p95_m) : "–"}</td>
           <td class="zahl ${falsch ? "warn" : ""}">${falsch ? `${falsch} ×` : "✓"}</td>
-          <td class="zahl klein">${Math.round(e.volumen_m3.modell).toLocaleString("de-DE")}${e.volumen_m3.p5 !== null
-            ? html`<br><span class="leise">${Math.round(e.volumen_m3.p5).toLocaleString("de-DE")}–${Math.round(e.volumen_m3.p95!).toLocaleString("de-DE")}</span>` : nothing}</td>
+          <td class="zahl klein">${angenommen ? html`<span class="leise" title=${angenommen}>–</span>` : html`${Math.round(e.volumen_m3.modell).toLocaleString("de-DE")}${e.volumen_m3.p5 !== null
+            ? html`<br><span class="leise">${Math.round(e.volumen_m3.p5).toLocaleString("de-DE")}–${Math.round(e.volumen_m3.p95!).toLocaleString("de-DE")}</span>` : nothing}${unter(e.name)}`}</td>
           <td class="zahl">${zahl(e.methoden_differenz_m.max)}</td>
         </tr>`;
       })}</tbody>

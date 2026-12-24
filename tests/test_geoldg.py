@@ -197,14 +197,15 @@ def test_app_paket_fach_und_bewertungsdaten(client):
     stamm = client.get(f"/api/projekt/{sig}").json()["name"]
     assert sorted(z.namelist()) == sorted([
         "LIESMICH.txt", "pruefliste.csv", "pruefliste.json", f"fachdaten_GeolDG_9/{stamm}_boreholeml.xml",
-        f"bewertungsdaten_GeolDG_10/{stamm}.ifc", f"bewertungsdaten_GeolDG_10/{stamm}_pruefbericht.json",
+        f"bewertungsdaten_GeolDG_10/{stamm}_ENTWURF.ifc", f"bewertungsdaten_GeolDG_10/{stamm}_pruefbericht.json",
+        f"bewertungsdaten_GeolDG_10/{stamm}_pruefbericht_ENTWURF.html",
         "bewertungsdaten_GeolDG_10/modelldokumentation.txt"])
     # Fachdaten: die fuenf Bohrungen mit Koordinaten im BoreholeML, S2a (ohne Lage) nicht
     xml = z.read(f"fachdaten_GeolDG_9/{stamm}_boreholeml.xml").decode("utf-8")
     assert xml.count("<bml:Borehole ") == 5 and "Ingenieurbüro Muster" in xml and "S2a" in xml.split("-->")[0]
     # Bewertungsdaten: IFC, Pruefbericht und Dokumentation des Modells
     pfad = Path(client.app.state.arbeitsplatz.arbeit) / "geoldg.ifc"
-    pfad.write_bytes(z.read(f"bewertungsdaten_GeolDG_10/{stamm}.ifc"))
+    pfad.write_bytes(z.read(f"bewertungsdaten_GeolDG_10/{stamm}_ENTWURF.ifc"))
     assert len(ifcopenshell.open(str(pfad)).by_type("IfcGeotechnicalStratum")) > 0
     bericht = json.loads(z.read(f"bewertungsdaten_GeolDG_10/{stamm}_pruefbericht.json"))
     assert bericht["epsg"] == 25833 and len(bericht["bohrungen"]) == 5

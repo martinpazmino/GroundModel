@@ -3,6 +3,7 @@ import { analyseViewerTeil } from "./analyse";
 import { html, nothing } from "lit";
 import { api, type GeoldgFrist, type Uebergabe } from "./api";
 import { hilfe } from "./hilfe";
+import { prozent } from "../anteil";
 import { S, aendern, gehe, modellRechnen, versuchen, zustandUebernehmen, neu, melden } from "./store";
 
 let kommentar = "";
@@ -202,8 +203,8 @@ export function schrittModell() {
   const st = z.pruefstand;
   const letzter = z.eincheckungen[z.eincheckungen.length - 1];
   // vorn das Modell (IFC) und der Prüfbericht; alle weiteren Ausgaben unter „Erweitert“
-  const exporte: [string, string][] = [["ifc", "Baugrundmodell (IFC 4.3)"], ["bericht", "Prüfbericht (JSON)"]];
-  const weitere: [string, string][] = [["einheiten", "Einheiten-Vorlage (JSON)"], ["extraktion", "Extraktion (JSON)"],
+  const exporte: [string, string][] = [["ifc", "Baugrundmodell (IFC 4.3)"], ["pruefbericht", "Prüfbericht (zum Drucken)"]];
+  const weitere: [string, string][] = [["bericht", "Modellbericht (JSON)"], ["einheiten", "Einheiten-Vorlage (JSON)"], ["extraktion", "Extraktion (JSON)"],
     ["eingabe", "Modell-Eingabe mit Korrekturen (JSON)"], ["projekt", "Projektstand (JSON)"],
     ["agsi", "Informationspaket AGSi (ZIP)"], ["ags4", "Bohrungen und Sondierungen AGS4 (für OpenGround, Leapfrog, PLAXIS)"]];
   const erweitert = erweitertAuf || !!(z.geoldg?.angaben.beginn || z.geoldg?.angaben.abschluss);   // GeolDG in Arbeit
@@ -225,7 +226,11 @@ export function schrittModell() {
             <li><b>${b.bohrungen.length}</b> Bohrungen im Modell</li>
             <li class=${b.epsg ? "" : "warn"}>${b.epsg ? `EPSG:${b.epsg}` : "lokales System"}</li>
             <li class=${b.pruefungen.alle_koerper_geschlossen ? "ok" : "warn"}>${b.pruefungen.alle_koerper_geschlossen ? "Körper geschlossen" : "Körper offen"}</li>
-            <li class=${b.pruefungen.max_abweichung_an_bohrungen_m < 0.01 ? "ok" : "warn"}>Abweichung an Bohrungen ${b.pruefungen.max_abweichung_an_bohrungen_m.toFixed(3)} m</li>
+            ${b.pruefungen.max_abweichung_an_bohrungen_m < 0.01
+              ? html`<li title="Folge der Interpolation, kein Maß für die Genauigkeit dazwischen; das misst die Kreuzprobe der Ground Analysis.">Modell geht durch die Bohrungen</li>`
+              : html`<li class="warn">Abweichung an Bohrungen ${b.pruefungen.max_abweichung_an_bohrungen_m.toFixed(3)} m</li>`}
+            ${b.pruefungen.anteil_unter_endteufe > 0 ? html`<li class="warn">▨ ${prozent(b.pruefungen.anteil_unter_endteufe)} unter der Endteufe extrapoliert</li>` : nothing}
+            ${b.pruefungen.lage_aussage ? html`<li class="warn">${b.pruefungen.lage_aussage}</li>` : nothing}
           </ul>` : nothing}
         <div class="zeile">
           <label class="inline"><input type="checkbox" .checked=${z.auto} @change=${(e: Event) => aendern([{ op: "auto", wert: (e.target as HTMLInputElement).checked }], { leise: true })}>

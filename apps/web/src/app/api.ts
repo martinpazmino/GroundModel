@@ -1,14 +1,16 @@
 // Schnittstelle zum Server (server/api.py). Alle Aenderungen gehen als Liste von Operationen an
 // /api/projekt/<signatur>/aendern (ui/projekt.aendern); die Antwort ist der neue Stand des Projekts.
+import type { Endteufe } from "../viewer/endteufe";
 import type { Kalibrierung, Nadel, Punkt, Unterlage } from "../viewer/kanal";
 
 export interface Bohrung {
-  id: string; code: string; dokument: string; seite: number;
+  id: string; code: string; dokument: string; seite: number | null;
   modell: boolean; entfernt: boolean; geprueft: boolean;
   gok: number | null; gok_pdf: boolean; gok_quelle: string; endteufe: number | null;
   x: number | null; y: number | null; epsg: number | null; lage_aus: string;
   schichten_n: number; schichten_geprueft: number; unklassifiziert: number; offen: number; korrigiert: number;
   konfidenz_min: number | null; grundwasser: string; durchmesser: number | null; doppelt_in: string | null;
+  von_hand: { endteufe: number | null; grundwasser: number | null; grundwasser_art: string } | null;   // nicht gelesen, eingetragen (D120)
   hinweise: string[];
 }
 
@@ -20,9 +22,9 @@ export interface Norm {
 
 export interface Schicht {
   k: number; von: number; bis: number; bodenart: string; farbe: string;
-  geprueft: boolean; korrigiert: boolean; unklassifiziert: boolean; offen: boolean;
+  geprueft: boolean; korrigiert: boolean; unklassifiziert: boolean; offen: boolean; von_hand: boolean;
   konfidenz: number | null; beschreibung: string; hinweise: string[];
-  quelle: { dokument: string; seite: number; bbox: number[] | null; methode: string | null };
+  quelle: { dokument: string; seite: number | null; bbox: number[] | null; methode: string | null };
   norm: Norm;
   vorschlag: { klasse: string; benennung: string; din4023: string; sicher: boolean; hinweise: string[] } | null;
 }
@@ -150,6 +152,12 @@ export interface Einstellungen {
   abschnitt_m?: number | null;                      // Trasse: Einheiten je Abschnitt dieser Laenge (docs/18 §7.1)
 }
 
+/** Je Gutachten: laut_gutachten null = nicht angegeben, dann ist auch stimmt null. */
+export interface Abgleich {
+  dokument: number; datei: string; laut_gutachten: number | null; im_projekt: number; von_hand: number; entfernt: string[]; ohne_schichten: string[];
+  stimmt: boolean | null; text: string;
+}
+
 export interface Zustand {
   signatur: string; name: string; version: number; schritt: string;
   dokumente: { index: number; datei: string; seiten: number | null; pdf: boolean }[];
@@ -164,6 +172,7 @@ export interface Zustand {
   bodenkennwerte?: Record<string, string> | null;   // {Einheit: 'Datei#Index'} Kennwert-Zeile des Gutachtens (Issue #18)
   eincheckungen: Eincheckung[]; pruefstand: Pruefstand; eingecheckt: string | null; seit_einchecken_geaendert: boolean;
   bohrungen: Bohrung[]; klassen: Klasse[];
+  abgleich: Abgleich[];                               // Zahl der Bohrungen im Gutachten gegen das Projekt (D120)
   sondierungen?: Sondierung[];                      // DPH/CPT (Issue #27)
   lesefehler: string[];
   hinweise: string[]; nicht_im_modell: { id?: string; code: string; dokument: string; grund: string }[];
@@ -183,7 +192,7 @@ export interface Zustand {
 }
 
 export interface EinheitBericht {
-  name: string; bodenarten: string[]; farbe: string; volumen_m3: number; maechtigkeit_max_m: number; geschlossen: boolean;
+  name: string; bodenarten: string[]; farbe: string; volumen_m3: number; volumen_unter_endteufe_m3: number; maechtigkeit_max_m: number; geschlossen: boolean;
   bohrungen: { vorhanden: string[]; fehlt: string[]; unbekannt: string[] };
   schichten: { bohrung: string; von: number; bis: number; bodenart: string | null; beschreibung: string }[];
   hinweise: string[];
@@ -195,7 +204,8 @@ export interface Bericht {
   bohrungen: { code: string; x: number; y: number; gok: number; lage: string; hoehe: string; endteufe_nhn: number;
                einheiten: { einheit: string; status: string; ok_modell: number; uk_modell: number }[]; hinweise: string[] }[];
   ausgeschlossen: { code: string; dokument: string; grund: string }[];
-  pruefungen: { max_abweichung_an_bohrungen_m: number; alle_koerper_geschlossen: boolean };
+  pruefungen: { max_abweichung_an_bohrungen_m: number; alle_koerper_geschlossen: boolean;
+                anteil_unter_endteufe: number; lage_aussage: string };
   hinweise: string[];
   vorlage_einheiten: { name: string; bodenarten: string[] }[];
 }
@@ -338,6 +348,7 @@ export const api = {
     `/api/projekt/${sig}/analyse/flaeche/${j}`),
   analyseGrundwasser: (sig: string) => anfrage<Grundwasser>(`/api/projekt/${sig}/analyse/grundwasser`),
   analysePunkt: (sig: string, x: number, y: number) => anfrage<VirtuelleBohrung>(`/api/projekt/${sig}/analyse/punkt`, json({ x, y })),
+  endteufe: (sig: string) => anfrage<{ fehler: string } & Endteufe>(`/api/projekt/${sig}/endteufe`),
   einchecken: (sig: string, kommentar: string) => anfrage<{ eintrag: Eincheckung; zustand: Zustand }>(`/api/projekt/${sig}/einchecken`, json({ kommentar })),
   exportUrl: (sig: string, art: string) => `/api/projekt/${sig}/export/${art}`,
   uebergabe: (sig: string) => anfrage<Uebergabe>(`/api/projekt/${sig}/uebergabe`, { method: "POST" }),

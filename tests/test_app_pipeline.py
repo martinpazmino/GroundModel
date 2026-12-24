@@ -49,7 +49,7 @@ def test_ohne_koordinaten_reihe_mit_standardabstand():
     assert any("Standardabstand" in h for h in v.hinweise) and any("ohne GOK" in h for h in v.hinweise)
     assert len(e.bericht["bohrungen"]) == 8
     gruende = {a["code"]: a["grund"] for a in e.bericht["ausgeschlossen"]}
-    assert gruende["GWM1"] == "keine Koordinaten, Ansatzhoehe (GOK) unbekannt"
+    assert gruende["GWM1"] == "keine Koordinaten, Ansatzhöhe (GOK) unbekannt"
 
 
 def test_reihe_mit_eigenen_abstaenden_und_station_aus_dem_schnitt():
@@ -260,7 +260,7 @@ def test_relative_hoehen_wenn_alle_ohne_gok():
     p = projekt(docs)
     v, e = rechnen(docs, p)
     assert all(b["gok_source"] == "relativ" for b in v.docs[0]["boreholes"])
-    assert any("relative Hoehen" in h for h in e.bericht["hinweise"])
+    assert any("relative Höhen" in h for h in e.bericht["hinweise"])
 
 
 def test_doppelte():

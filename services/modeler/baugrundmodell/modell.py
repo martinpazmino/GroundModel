@@ -14,8 +14,7 @@ from . import __version__
 from .einheiten import (Bohrung, Einheit, Kontakt, bohrungen_aus_extraktion, ist_relativ, kontakte, korrelieren,
                         korrelieren_abschnittsweise)
 from .flaechen import (ERWEITERUNGEN, MIN_MAECHTIGKEIT, PRAESENZ_SCHWELLE, gebiet, hinweise_holen, hinweise_starten, netz,
-                       orientierungen_setzen,
-                       schichtmodell)
+                       interpolieren, orientierungen_setzen, schichtmodell)
 from . import bodenkennwerte as bk
 from . import labor
 from . import homogenbereiche as hb
@@ -114,10 +113,10 @@ def bauen(docs: list[dict], vorgabe: list[Einheit] | None = None, methode: str =
         hinweise.append("Lage ohne Georeferenz (lokales System)")
     schema = [b.code for b in bohrungen if b.lage == "schematisch"]
     if schema:
-        hinweise.append(f"schematische Lage (Abstaende nicht vermessen, nur zur Anschauung): {', '.join(schema)}")
+        hinweise.append(f"schematische Lage (Abstände nicht vermessen, nur zur Anschauung): {', '.join(schema)}")
     relativ = [b.code for b in bohrungen if ist_relativ(b.hoehe)]
     if relativ:
-        hinweise.append(f"relative Hoehen (GOK unbekannt, 0 m gesetzt): {', '.join(relativ)}")
+        hinweise.append(f"relative Höhen (GOK unbekannt, 0 m gesetzt): {', '.join(relativ)}")
     ks = [kontakte(b, zuordnung[b.code], einheiten) for b in bohrungen]
     if ursprung is None:
         ursprung = (round(float(np.mean([b.x for b in bohrungen])), -1), round(float(np.mean([b.y for b in bohrungen])), -1))
@@ -140,15 +139,15 @@ def bauen(docs: list[dict], vorgabe: list[Einheit] | None = None, methode: str =
         raster = standard_raster(flaeche)
     elif raster < math.sqrt(flaeche / MAX_KNOTEN):          # grosse Modellgrenze von Hand: Knotenzahl begrenzen
         grob = math.sqrt(flaeche / MAX_KNOTEN)
-        hinweise.append(f"Raster {raster:.2f} m auf {grob:.2f} m vergroebert (hoechstens {MAX_KNOTEN} Knoten "
-                        f"fuer {flaeche / 1e6:.2f} km2)")
+        hinweise.append(f"Raster {raster:.2f} m auf {grob:.2f} m vergröbert (höchstens {MAX_KNOTEN} Knoten "
+                        f"für {flaeche / 1e6:.2f} km²)")
         raster = grob
     punkte, dreiecke, rand = netz(polygon, xy_b, raster)
     tiefste = min(b.ende for b in bohrungen)
     if basis is None:
         basis = tiefste
     elif basis > tiefste:
-        hinweise.append(f"Modellbasis {basis:.2f} m NHN ueber der tiefsten Endteufe {tiefste:.2f}: tiefere Daten abgeschnitten")
+        hinweise.append(f"Modellbasis {basis:.2f} m NHN über der tiefsten Endteufe {tiefste:.2f}: tiefere Daten abgeschnitten")
     grad, je_herkunft = reifegrad(bohrungen)
     if grad == "Vorerkundung":
         hinweise.append("Vorerkundung: nur Bohrungen aus Datenbanken der Länder bzw. BoreholeML-Dateien, kein Gutachten – "
@@ -261,8 +260,26 @@ def gelaende_text(gel: dict) -> str:
             f"{gel['gok_minus_dgm_median_m']:g} m)")
 
 
+def lage_aussage(m: Modell) -> str:
+    """Was an der Lage angenommen ist und darum nicht aus dem Modell abzulesen (D119); leer = Lage bekannt. In der Reihe
+    ist die Querlage immer unbekannt, bei Standardabstand auch der Abstand."""
+    if any(b.lage == "schematisch" for b in m.bohrungen):
+        return "Lage angenommen – Abstände, Flächen und Volumen sind keine Messwerte"
+    if any(b.lage.startswith("Reihe") for b in m.bohrungen):
+        return "Querlage unbekannt – Flächen und Volumen sind keine Messwerte"
+    return ""
+
+
+def endteufenflaeche(m: Modell) -> np.ndarray:
+    """Hoehe der Endteufe an jedem Knoten, m NHN: an den Bohrungen ihre Endteufe, dazwischen IDW wie die Schichten,
+    nie ueber dem Gelaende. Darunter hat keine Bohrung den Boden gesehen: dort ist das Modell extrapoliert (D119)."""
+    n = len(m.bohrungen)
+    return np.minimum(interpolieren(m.punkte, m.punkte[:n], np.array([b.ende for b in m.bohrungen]), "idw"), m.flaechen[0])
+
+
 def _koerper(m: Modell) -> None:
     nummer: dict[str, int] = {}
+    ende = endteufenflaeche(m)
     for j, e in enumerate(m.einheiten):
         oben, unten = m.flaechen[j], m.flaechen[j + 1]
         d = oben - unten
@@ -282,16 +299,24 @@ def _koerper(m: Modell) -> None:
         if m.ausgeduennt and m.ausgeduennt[j]:
             hinweise.append("Ausdehnung begrenzt: endet etwa auf halbem Weg zu Bohrungen ohne diese Einheit")
         if kp is None:
-            info.update(knoten=None, flaechen=None, pruefung={"geschlossen": True, "volumen": 0.0}, volumen_m3=0.0)
+            info.update(knoten=None, flaechen=None, pruefung={"geschlossen": True, "volumen": 0.0}, volumen_m3=0.0,
+                        volumen_unter_endteufe_m3=0.0)
         else:
             pr = pruefen(*kp)
             info.update(knoten=kp[0], flaechen=kp[1], pruefung=pr,
-                        volumen_m3=volumen_prismen(m.punkte, m.dreiecke, oben, unten))
+                        volumen_m3=volumen_prismen(m.punkte, m.dreiecke, oben, unten),
+                        volumen_unter_endteufe_m3=volumen_prismen(m.punkte, m.dreiecke, np.clip(ende, unten, oben), unten))
         info.update(maechtigkeit_max=float(d.max()),
                     maechtigkeit_mittel=float(d[traeger].mean()) if traeger.any() else 0.0,
                     max_abstand_bohrung=float(m.abstand[traeger].max()) if traeger.any() else None,
                     hinweise=hinweise)
         m.koerper.append(info)
+
+
+def anteil_unter_endteufe(m: Modell) -> float:
+    """Anteil des Modellvolumens unter der Endteufe der Bohrungen, 0 bis 1 (extrapoliert)."""
+    ges = sum(k["volumen_m3"] for k in m.koerper)
+    return round(sum(k["volumen_unter_endteufe_m3"] for k in m.koerper) / ges, 3) if ges > 0 else 0.0
 
 
 def einheit_schichten(m: Modell, j: int) -> list[dict]:
@@ -390,6 +415,8 @@ def _als_homogenbereiche(m: Modell, einheiten: list[dict], code: str, je: dict[s
                 **_hb_pset(code, je, g["einheiten"][0], {t["name"]: einheit_schichten(m, t["_j"]) for t in teile}),
                 "Bodenarten": ", ".join(dict.fromkeys(b for k in ks for b in k["bodenarten"])),
                 "Volumen_m3": round(sum(k["volumen_m3"] for k in ks), 1),
+                "Volumen_unter_Endteufe_m3": round(sum(k["volumen_unter_endteufe_m3"] for k in ks), 1),
+                "Volumen_Aussage": lage_aussage(m) or None,
                 "Koerper": len(teile), "Farbe": hb.farbe(n), "Reihenfolge": n + 1,
                 "Benennungen": "; ".join(t["eigenschaften"]["Benennungen"] for t in teile if t["eigenschaften"]["Benennungen"]),
                 "Hinweise": "; ".join(h for t in teile for h in [t["eigenschaften"]["Hinweise"]] if h)},
@@ -465,6 +492,8 @@ def ifc_schreiben(m: Modell, pfad, docs: list[dict], bohrsaeulen: bool = True,
             "eigenschaften": {
                 "Einheit": k["name"], "Reihenfolge": j + 1, "Bodenarten": ", ".join(k["bodenarten"]),
                 "Farbe": hexfarbe(k["rgb"]), "Volumen_m3": round(k["volumen_m3"], 1),
+                "Volumen_unter_Endteufe_m3": round(k["volumen_unter_endteufe_m3"], 1),
+                "Volumen_Aussage": lage_aussage(m) or None,
                 "Maechtigkeit_max_m": round(k["maechtigkeit_max"], 2),
                 "Maechtigkeit_mittel_m": round(k["maechtigkeit_mittel"], 2),
                 "Max_Abstand_Bohrung_m": round(k["max_abstand_bohrung"], 1) if k["max_abstand_bohrung"] is not None else None,
@@ -502,6 +531,7 @@ def ifc_schreiben(m: Modell, pfad, docs: list[dict], bohrsaeulen: bool = True,
         "Gelaende": gelaende_text(p.get("gelaende") or {}),
         "Reifegrad": p.get("reifegrad"),
         "Herkunft_Bohrungen": ", ".join(f"{h} {n}" for h, n in sorted((p.get("herkunft") or {}).items())),
+        "Anteil_unter_Endteufe": anteil_unter_endteufe(m), "Lage_Aussage": lage_aussage(m) or None,
         "Pruefstand": pruefstand, "Hinweise": "; ".join(m.hinweise + hb_hinweise),
         "Modellart": f"Homogenbereiche {nur_homogenbereiche}" if nur_homogenbereiche else "Einheiten",
         "Sondierungen_im_IFC": ", ".join(s["code"] for s in sondierungen or []) or None,
@@ -573,14 +603,16 @@ def bericht(m: Modell) -> dict:
         "modellierer": __version__, "epsg": m.epsg, "ursprung": m.ursprung, "parameter": m.parameter,
         "reifegrad": m.parameter.get("reifegrad", "Gutachten"),
         "einheiten": [{"name": k["name"], "bodenarten": k["bodenarten"], "farbe": hexfarbe(k["rgb"]),
-                       "volumen_m3": round(k["volumen_m3"], 1), "maechtigkeit_max_m": round(k["maechtigkeit_max"], 2),
+                       "volumen_m3": round(k["volumen_m3"], 1),
+                       "volumen_unter_endteufe_m3": round(k["volumen_unter_endteufe_m3"], 1), "maechtigkeit_max_m": round(k["maechtigkeit_max"], 2),
                        "geschlossen": bool(k["pruefung"]["geschlossen"]), "bohrungen": k["bohrungen"],
                        "schichten": einheit_schichten(m, j), "hinweise": k["hinweise"]} for j, k in enumerate(m.koerper)],
         "bohrungen": bohr,
         "ausgeschlossen": m.ausgeschlossen,
         "pruefungen": {"max_abweichung_an_bohrungen_m": round(m.max_abweichung, 4),
                        "alle_koerper_geschlossen": all(k["pruefung"]["geschlossen"] for k in m.koerper),
-                       "zensurpunkte": m.zensurpunkte,
+                       "zensurpunkte": m.zensurpunkte, "anteil_unter_endteufe": anteil_unter_endteufe(m),
+                       "lage_aussage": lage_aussage(m),
                        "netz": {"knoten": int(len(m.punkte)), "dreiecke": int(len(m.dreiecke))}},
         "hinweise": m.hinweise,
         "vorlage_einheiten": [{"name": e.name, "bodenarten": sorted(e.klassen)} for e in m.einheiten],

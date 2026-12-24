@@ -103,6 +103,16 @@ def _wert(spalte: str, v) -> str:
     return ascii_text(v)
 
 
+def _von_hand(x: dict) -> bool:
+    """Bohrung oder Schicht, die nicht gelesen, sondern aus dem Gutachten abgeschrieben wurde (D120)."""
+    return (x.get("provenance") or [{}])[0].get("method") == "von Hand"
+
+
+def _seite(x: dict) -> str:
+    seite = (x.get("provenance") or [{}])[0].get("page")
+    return "" if seite is None else f" (Seite {int(seite) + 1})"
+
+
 def bohrung_exportierbar(b: dict) -> str:
     """Grund, warum eine Bohrung nicht nach AGS4 geht ('' = exportierbar)."""
     if b.get("herkunft") in ("SGD", "BoreholeML"):
@@ -159,6 +169,7 @@ def exportieren(dokumente: list[dict], *, projekt: str, organisation: str = "", 
     abkuerzungen: dict[tuple[str, str], str] = {("LOCA_STAT", "FINAL"): "Final data"}
     bericht: dict = {"exportiert": [], "sondierungen": [], "ausgelassen": [], "hinweise": []}
     ids: set[str] = set()
+    hand = False
 
     def loca_id(code: str) -> str:
         basis = ascii_text(code) or "LOC"
@@ -195,15 +206,19 @@ def exportieren(dokumente: list[dict], *, projekt: str, organisation: str = "", 
                  "LOCA_PURP": "Baugrunderkundung"}
             abkuerzungen[("LOCA_TYPE", "EH")] = "Exploratory Hole"
             fehlt = lage(e, b.get("x"), b.get("y"), b.get("crs_epsg"), b.get("gok_nhn"), b.get("gok_source") == "relativ")
-            e["LOCA_REM"] = "; ".join([f"Bohrung {b['code']} aus dem Gutachten {datei}, mit GroundTwin gelesen und vom "
+            weg = "von Hand eingetragen" + _seite(b) if _von_hand(b) else "mit GroundTwin gelesen"
+            e["LOCA_REM"] = "; ".join([f"Bohrung {b['code']} aus dem Gutachten {datei}, {weg} und vom "
                                        "Bearbeiter geprueft; Bohrverfahren siehe Gutachten"] + fehlt)
+            hand |= _von_hand(b) or any(_von_hand(ly) for ly in b["layers"])
             zeilen["LOCA"].append(e)
             for ly in b["layers"]:
                 text = ly.get("description_raw") or ly.get("description") or ""
                 dt = deuten(text, ly.get("soil_class"))
                 zeilen["GEOL"].append({"LOCA_ID": lid, "GEOL_TOP": ly["top_depth"], "GEOL_BASE": ly["bottom_depth"],
                                        "GEOL_DESC": text or ly.get("soil_class") or "ohne Beschreibung",
-                                       "GEOL_REM": f"DIN 4023: {dt.din4023}" if dt.din4023 else ""})
+                                       "GEOL_REM": "; ".join(x for x in (
+                                           f"DIN 4023: {dt.din4023}" if dt.din4023 else "",
+                                           f"von Hand eingetragen{_seite(ly)}" if _von_hand(ly) and not _von_hand(b) else "") if x)})
             for g in sorted(b.get("groundwater") or [], key=lambda g: float(g["depth"])):
                 art, tag = _art(g), _datum(g.get("observed_on"))
                 text = ART_TEXT.get(art, "Wasserstand, Art im Gutachten nicht angegeben")
@@ -280,7 +295,8 @@ def exportieren(dokumente: list[dict], *, projekt: str, organisation: str = "", 
         "keine Legenden- oder Geologiecodes (GEOL_LEG/GEOL_GEOL).",
     ]
     zeilen["PROJ"].append({"PROJ_ID": ascii_text(sig) or "groundtwin", "PROJ_NAME": projekt or "Baugrundmodell",
-                           "PROJ_MEMO": "Fakten aus dem Gutachten, mit GroundTwin gelesen und geprueft"})
+                           "PROJ_MEMO": "Fakten aus dem Gutachten, mit GroundTwin gelesen" +
+                                        (" oder von Hand eingetragen (LOCA_REM, GEOL_REM)" if hand else "") + " und geprueft"})
     zeilen["TRAN"].append({"TRAN_ISNO": "1", "TRAN_DATE": heute.isoformat(),
                            "TRAN_PROD": f"GroundTwin {version}".strip(), "TRAN_STAT": "Fakten, geprueft",
                            "TRAN_DESC": "Bohrungen und Sondierungen aus dem Gutachten", "TRAN_AGS": AGS_VERSION,

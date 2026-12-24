@@ -13,8 +13,10 @@ import * as BUIC from "@thatopen/ui-obc";
 import * as WEBIFC from "web-ifc";
 import workerUrl from "@thatopen/fragments/worker?url";
 import "./icons";
-import { eigenschaften, inhalt, type Inhalt, type Psets } from "./baugrund";
+import { eigenschaften, einheitenNamen, inhalt, type Einheit, type Inhalt, type Psets } from "./baugrund";
+import { endteufenNetz, freigeben, type Endteufe } from "./endteufe";
 import * as KAMERA from "./kamera";
+import { prozent } from "../anteil";
 import { esc, LageEditor } from "./lage";
 import { tipp } from "./tipp";
 import { ausSzene, hoeheAusSzene, koordinatenText, rahmen, zuSzene } from "./rahmen";
@@ -48,6 +50,9 @@ const GERUEST = `
     </section>
     <div id="meldung" hidden></div>
     <div id="reifegrad" class="reifegrad" hidden></div>
+    <div id="annahme" class="reifegrad annahme" hidden></div>
+    <label id="endteufe-legende" class="endteufe-legende" hidden><input type="checkbox" checked>
+      <span class="schraffur-muster"></span><span id="endteufe-text"></span></label>
   </bim-viewport>`;
 
 export interface ViewerOptionen {
@@ -77,7 +82,7 @@ export async function viewerStarten(huelle: HTMLElement, opt: ViewerOptionen = {
   // Status fuer automatische Pruefungen (scripts/check.mjs, scripts/check_app.mjs)
   const status = {
     geladen: false, ladungen: 0, einheiten: [] as string[], bohrsaeulen: 0, marken: 0, fehler: "", auswahl: "",
-    gelaende: 0, gelaendeSichtbar: true, gebaeude: 0, gebaeudeSichtbar: true, reifegrad: "", modellname: "",
+    gelaende: 0, gelaendeSichtbar: true, gebaeude: 0, gebaeudeSichtbar: true, reifegrad: "", endteufe: 0, modellname: "",
     kamera: {} as Record<string, unknown>, lage: {} as Record<string, unknown>,
     ereignisse: protokoll, renders: 0,
     instanz: Math.random().toString(36).slice(2, 8),
@@ -163,12 +168,26 @@ export async function viewerStarten(huelle: HTMLElement, opt: ViewerOptionen = {
   world.renderer.manualDefaultStyle = postproduction.style;    // kein Stilwechsel je Bild
   verdeckungKamera();
 
+  let endteufeDaten: Endteufe | null = null;             // Schraffur, siehe schraffurAufbauen
+  let endteufeNetz: THREE.Group | null = null;
   /** three.js' GTAO kennt die Kameraart nur vom Start (PERSPECTIVE_CAMERA = 1): nach dem Wechsel auf
    *  orthografisch rechnete es die Tiefe mit der Perspektivformel und dem negativen near (kamera.ts) - falsche
    *  Verschattung, je nach Grafikkarte ganz schwarze Bilder (docs/16 M30). */
   function verdeckungKamera() {
     const ao = postproduction.aoPass as unknown as Record<string, THREE.ShaderMaterial | undefined>;
     const perspektivisch = (world.camera.three as THREE.PerspectiveCamera).isPerspectiveCamera ? 1 : 0;
+    // die Schraffur liegt auf den Flaechen der Einheiten: im Tiefenbild der Verschattung staende beides an derselben
+    // Stelle, das flackert und wird schwarz. Sie bleibt dort draussen und wird nur gezeichnet.
+    const pass = postproduction.aoPass as unknown as { render: (...a: unknown[]) => void; ohneSchraffur?: boolean };
+    if (!pass.ohneSchraffur) {
+      const zeichnen = pass.render.bind(pass);
+      pass.ohneSchraffur = true;
+      pass.render = (...a) => {
+        const an = !!endteufeNetz?.visible;
+        if (an) endteufeNetz!.visible = false;
+        try { zeichnen(...a); } finally { if (an) endteufeNetz!.visible = true; }
+      };
+    }
     for (const m of [ao.gtaoMaterial, ao.depthRenderMaterial]) {
       if (m?.defines && m.defines.PERSPECTIVE_CAMERA !== perspektivisch) {
         m.defines.PERSPECTIVE_CAMERA = perspektivisch;
@@ -315,6 +334,8 @@ export async function viewerStarten(huelle: HTMLElement, opt: ViewerOptionen = {
       status.bohrsaeulen = daten.bohrsaeulen.length;
       status.gelaende = daten.gelaende.length;
       reifegradZeigen(String(daten.modell.Reifegrad ?? ""));
+      annahmeZeigen();
+      schraffurSichtbar();
       status.gebaeude = daten.gebaeude.length;
       status.marken = editor.nadeln.size;
       $("leer").hidden = true;
@@ -349,6 +370,8 @@ export async function viewerStarten(huelle: HTMLElement, opt: ViewerOptionen = {
     daten = null;
     modellImProjekt = false;                           // das naechste Modell (nach Zuruecksetzen) wieder ganz zeigen
     reifegradZeigen("");                               // das Band gehoert zum entfernten Modell
+    annahmeZeigen();
+    endteufe(null);
     bohrungNachCode.clear();
     status.geladen = false;
     seitenleisteNeu();
@@ -466,6 +489,7 @@ export async function viewerStarten(huelle: HTMLElement, opt: ViewerOptionen = {
     editor.neuAufbauen();
     unsicherheitAufbauen();
     wasserAufbauen();
+    schraffurAufbauen();
     KAMERA.szeneAktualisieren();
     await KAMERA.einpassen();
     await fragments.core.update(true);
@@ -501,6 +525,7 @@ export async function viewerStarten(huelle: HTMLElement, opt: ViewerOptionen = {
     await bohrsaeulenSichtbarkeit();
     await gelaendeSichtbarkeit();
     await gebaeudeSichtbarkeit();
+    schraffurSichtbar();
     seitenleisteNeu();
   }
 
@@ -512,6 +537,14 @@ export async function viewerStarten(huelle: HTMLElement, opt: ViewerOptionen = {
     }
     if (isolieren) await hider.isolate(auswahl);
     else await hider.set(false, auswahl);
+    // Haken der Seitenleiste und Schraffur folgen, sonst schwebt sie ueber einer ausgeblendeten Einheit
+    const gewaehlt = new Set(Object.values(auswahl).flatMap((ids) => [...ids]));
+    for (const e of daten?.einheiten ?? []) {
+      if (isolieren || gewaehlt.has(e.localId)) sichtbar.set(e.localId, isolieren && gewaehlt.has(e.localId));
+    }
+    nurEinheit = null;
+    schraffurSichtbar();
+    seitenleisteNeu();
   }
 
   let farbeEingabe = "#ff8800";
@@ -545,6 +578,48 @@ export async function viewerStarten(huelle: HTMLElement, opt: ViewerOptionen = {
     band.textContent = stufe === "Vorerkundung"
       ? "Vorerkundung – Bohrungen aus Datenbanken der Länder, kein Gutachten"
       : "gemischt – Gutachten und Bohrungen der Länder";
+  }
+
+  /** Bohrungen in einer angenommenen Reihe: Band, solange dieses Modell zu sehen ist. */
+  function annahmeZeigen() {
+    const aussage = modell && !editor.aktiv ? String(daten?.modell.Lage_Aussage ?? "") : "";
+    $("annahme").hidden = !aussage;
+    $("annahme").textContent = aussage;
+    $("annahme").classList.toggle("zweites", !$("reifegrad").hidden);
+  }
+
+  // Schraffur unter der Endteufe (endteufe.ts): folgt der Sichtbarkeit ihrer Einheit bzw. ihres Homogenbereichs
+  const endteufeWahl = huelle.querySelector<HTMLInputElement>("#endteufe-legende input")!;
+  endteufeWahl.addEventListener("change", () => schraffurSichtbar());
+  function schraffurAufbauen() {
+    if (endteufeNetz) {
+      world.scene.three.remove(endteufeNetz);
+      freigeben(endteufeNetz);
+      endteufeNetz = null;
+    }
+    if (endteufeDaten) {
+      endteufeNetz = endteufenNetz(endteufeDaten);
+      world.scene.three.add(endteufeNetz);
+      $("endteufe-text").textContent = `unter der Endteufe extrapoliert: ${prozent(endteufeDaten.anteil)} des Volumens`;
+    }
+    schraffurSichtbar();
+  }
+  function schraffurSichtbar() {
+    const zeigbar = !!endteufeDaten && endteufeDaten.anteil > 0 && !!modell && modell.object.visible;
+    $("endteufe-legende").hidden = !zeigbar;
+    status.endteufe = zeigbar && endteufeWahl.checked ? endteufeDaten!.anteil : 0;
+    if (endteufeNetz) {
+      endteufeNetz.visible = zeigbar && endteufeWahl.checked;
+      const an = (e: Einheit) => (nurEinheit === null ? sichtbar.get(e.localId) !== false : nurEinheit === e.localId);
+      const da = (daten?.einheiten ?? []).filter(an).flatMap((e) => einheitenNamen(e));
+      for (const o of endteufeNetz.children) o.visible = !o.name || da.some((n) => n === o.name || n.startsWith(`${o.name} (`));
+    }
+    neuZeichnen(6);
+  }
+  /** Was unter der Endteufe liegt, schraffieren (null = weg). */
+  function endteufe(d: Endteufe | null) {
+    endteufeDaten = d;
+    schraffurAufbauen();
   }
 
   /** Gelaende um das Modell (IfcGeographicElement aus dem DGM): mit dem Knopf ein- und ausblenden. */
@@ -725,7 +800,9 @@ export async function viewerStarten(huelle: HTMLElement, opt: ViewerOptionen = {
                 @click=${(ev: Event) => ev.stopPropagation()} @change=${(ev: Event) => einheitSichtbar(e.localId, (ev.target as HTMLInputElement).checked)}>
               <span class="farbe" style=${`background:${/^#[0-9a-f]{6}$/i.test(e.farbe) ? e.farbe : "#cccccc"}`}></span>
               <span class="name">${e.name}</span>
-              <span class="wert">${Math.round(vol).toLocaleString("de-DE")} m³</span>
+              ${m.Lage_Aussage ? BUI.html`<span class="wert" title=${String(m.Lage_Aussage)}>ohne Volumen</span>`
+                : BUI.html`<span class="wert" title=${e.unterEndteufe ? `davon ${prozent(e.unterEndteufe / vol)} unter der Endteufe extrapoliert` : ""}
+                    >${Math.round(vol).toLocaleString("de-DE")} m³${e.unterEndteufe ? BUI.html`<small> ▨ ${prozent(e.unterEndteufe / vol)}</small>` : ""}</span>`}
               <button type="button" class="nur" title="Nur diese Einheit zeigen" aria-pressed=${String(nurEinheit === e.localId)}
                 @click=${(ev: Event) => { ev.stopPropagation(); void nurDiese(e.localId); }}>◎</button>
             </li>`;
@@ -780,17 +857,20 @@ export async function viewerStarten(huelle: HTMLElement, opt: ViewerOptionen = {
     if (!modell) return;
     sichtbar.set(id, an);
     await hider.set(an, { [modell.modelId]: new Set([id]) });
+    schraffurSichtbar();
     seitenleisteNeu();
   }
 
   async function nurDiese(id: number) {
     if (!modell || !daten) return;
     nurEinheit = nurEinheit === id ? null : id;
+    schraffurSichtbar();                                 // sofort: das Ausblenden der Koerper dauert je Einheit
+    seitenleisteNeu();
     for (const e of daten.einheiten) {
       const zeigen = nurEinheit === null ? sichtbar.get(e.localId) !== false : e.localId === nurEinheit;
       await hider.set(zeigen, { [modell.modelId]: new Set([e.localId]) });
     }
-    seitenleisteNeu();
+    neuZeichnen(6);
   }
 
   async function dateiGewaehlt(ev: Event) {
@@ -955,6 +1035,8 @@ export async function viewerStarten(huelle: HTMLElement, opt: ViewerOptionen = {
     KAMERA.linksFrei(an ? links : 0);
     editor.setSichtbar(bohrungenAn && (nadelnVonApp || an));
     if (modell) modell.object.visible = !an;
+    annahmeZeigen();
+    schraffurSichtbar();
     KAMERA.szeneAktualisieren();
     if (an) {
       await world.camera.projection.set("Orthographic");
@@ -1169,6 +1251,8 @@ export async function viewerStarten(huelle: HTMLElement, opt: ViewerOptionen = {
       kameraVorLage = null;                              // gemerkte Modellansicht gehoert zum vorigen Projekt
       modellImProjekt = false;
       reifegradZeigen("");                               // Band des vorigen Projekts weg, bis dessen Modell da ist
+      $("annahme").hidden = true;
+      endteufe(null);
     }
     const leerVorher = KAMERA.szeneLeer();
     nadelnVonApp = Array.isArray(a.bohrungen);
@@ -1226,7 +1310,7 @@ export async function viewerStarten(huelle: HTMLElement, opt: ViewerOptionen = {
   const api = {
     world, editor, rahmen, KAMERA, status, ausSzene, hoeheAusSzene,
     setzen, lageModus, ueberhoehen, fokus, meldung, groesseGeaendert, nadelWaehlen,
-    unsicherheit, grundwasser, punktWaehlen, tafel: eigenschaftenZeigen,
+    unsicherheit, grundwasser, endteufe, punktWaehlen, tafel: eigenschaftenZeigen,
     ansicht: KAMERA.ansicht,
     modell: () => modell,
     /** Einstellung "Kanten und Schatten" (Pruefungen schalten sie fuer SwiftShader ab). */

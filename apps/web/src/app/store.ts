@@ -288,4 +288,21 @@ export async function viewerAktualisieren() {
     punkte: z.viewer.punkte ?? [], sondierungen: z.viewer.sondierungen ?? [],
   });
   if (S.schritt === "lage") v.editor.vorschau(S.entwurf ?? undefined);
+  await endteufeZeigen(v, z.signatur, ifc ? z.modell.schluessel : "");
+}
+
+/** Schraffur unter der Endteufe zum gezeigten Modell holen, einmal je Modell; ein ueberholter Abruf zaehlt nicht. */
+let endteufeFuer = "";
+async function endteufeZeigen(v: ViewerApi, sig: string, schluessel: string) {
+  if (endteufeFuer === schluessel) return;
+  endteufeFuer = schluessel;
+  v.endteufe(null);
+  if (!schluessel) return;
+  try {
+    const d = await api.endteufe(sig);
+    if (endteufeFuer === schluessel && !d.fehler) v.endteufe(d);
+  } catch (err) {
+    if (endteufeFuer === schluessel) endteufeFuer = "";     // naechstes Mal noch einmal versuchen
+    melden(`Schraffur unter der Endteufe fehlt: ${(err as Error).message}`, "fehler");
+  }
 }

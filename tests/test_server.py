@@ -72,7 +72,7 @@ def test_ganzer_ablauf_mit_beispiel(client):
     assert e["eintrag"]["nr"] == 1 and not e["zustand"]["seit_einchecken_geaendert"]
     x = client.get(f"/api/projekt/{sig}/export/ifc")
     assert x.status_code == 200 and b"'Pruefstand'" in x.content and b"IFCTEXT('v1 " not in x.content
-    assert b"IFCLABEL('v1 " in x.content and 'filename="synthetisch_demo.ifc"' in x.headers["content-disposition"]
+    assert b"IFCLABEL('v1 " in x.content and 'filename="synthetisch_demo_ENTWURF.ifc"' in x.headers["content-disposition"]
     for art in ("bericht", "einheiten", "extraktion", "eingabe", "projekt"):
         assert client.get(f"/api/projekt/{sig}/export/{art}").status_code == 200
     # Liste der Projekte; Zuruecksetzen
@@ -84,10 +84,10 @@ def test_ganzer_ablauf_mit_beispiel(client):
 
 def test_gespeicherter_stand_bleibt(client, tmp_path):
     sig = oeffnen(client, "berlin")
-    aendern(client, sig, {"op": "alle_pruefen", "wert": True})
+    vorher = aendern(client, sig, {"op": "alle_pruefen", "wert": True})["zustand"]["pruefstand"]
     neu = TestClient(app_erstellen(tmp_path))            # Neustart des Servers: Stand von der Platte
     z = neu.get(f"/api/projekt/{sig}").json()
-    assert z["pruefstand"]["bohrungen"][0] == z["pruefstand"]["bohrungen"][1] > 0
+    assert z["pruefstand"] == vorher and vorher["bohrungen"][0] > 0
     assert oeffnen(neu, "berlin") == sig                 # gleiches Beispiel = gleiches Projekt
 
 
@@ -100,13 +100,13 @@ def test_stand_aus_der_streamlit_app_wird_uebernommen(client, tmp_path):
     sig = signatur(docs)
     p = pj.neues_projekt(docs, sig)
     pj.aendern(docs, p, {"op": "alle_pruefen", "wert": True})
-    alt = pj.speichern(p)
+    alt, stand = pj.speichern(p), pj.pruefstand(docs, p)
     alt.pop("name")
     (tmp_path / "projekte").mkdir(exist_ok=True)
     (tmp_path / "projekte" / f"{sig}.json").write_text(json.dumps(alt), encoding="utf-8")
     assert oeffnen(client, "talheim") == sig
     z = client.get(f"/api/projekt/{sig}").json()
-    assert z["pruefstand"]["bohrungen"][0] == z["pruefstand"]["bohrungen"][1] and z["name"] == "talheim"
+    assert z["pruefstand"] == stand and stand["bohrungen"][0] > 0 and z["name"] == "talheim"
 
 
 def test_unterlage_mit_neuer_kalibrierung(client):

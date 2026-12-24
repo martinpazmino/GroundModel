@@ -6,6 +6,15 @@ the version is the app version shown in the footer (`server/api.py`, `VERSION`).
 ## [Unreleased]
 
 ### Added
+- Bohrungen and Schichten by hand (D120, docs/21 §2.0): a form beside the page of the Gutachten, marked *von Hand* with the
+  page in the step, the IFC, the package and the Prüfbericht, open for review. The number of Bohrungen in the Gutachten is
+  compared with the project; a difference keeps the model a draft.
+- What no Bohrung reached is marked (D119, docs/18 §3.1): hatched below the Endteufen in the 3D model and the section, the
+  share of every volume in the table, the sidebar, the IFC, AGSi, the Modelldokumentation and the Prüfbericht. With an
+  assumed Lage a band stands over the model and no volume is given.
+- Printable Prüfbericht (D118, docs/21 §5.6): basis, how each Schicht was reviewed, every manual change with the value of
+  the Gutachten, assumptions, uncertainty, empty lines for the signature. IFC and Prüfbericht carry `_ENTWURF` in the
+  name until everything is reviewed and checked in; the reason goes into the ZIP packages.
 - Kreuzprobe compares with the planner's interpolation (D116, docs/27 §6.9): `vergleich` with `linear` (straight lines
   between Bohrungen, horizontal beyond the outermost) and `naechste` (nearest Bohrung), not counted for the best method;
   every method reports the error by distance band to the nearest Bohrung, overall and per Einheit (`nach_abstand`).

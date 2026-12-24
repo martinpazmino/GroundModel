@@ -35,7 +35,9 @@ import numpy as np
 from ui import pipeline as pl
 from ui import plausibilitaet as pb
 from ui import projekt as pj
+from ui import pruefbericht
 from ui import sondierung as sd
+from ui import von_hand as vh
 
 _GEODATEN = str(Path(__file__).resolve().parents[1] / "services" / "geodaten")
 if _GEODATEN not in sys.path:
@@ -100,7 +102,7 @@ STANDORT_BEISPIELE = {
                         394800.0, 5818400.0, 25833, "Beispiel Berlin"),
 }
 MODELLE_IM_SPEICHER = 6
-IFC_STAND = 2               # steigt, wenn dasselbe Modell ein anderes IFC ergibt: der Viewer nimmt sonst das abgelegte
+IFC_STAND = 3               # steigt, wenn dasselbe Modell ein anderes IFC ergibt: der Viewer nimmt sonst das abgelegte
 SHA16 = re.compile(r'"(?:sha256|sha)": "([0-9a-f]{16})')     # Dateien der Ablage heissen nach den ersten 16 Zeichen
 DGM_IM_SPEICHER = 2
 
@@ -234,8 +236,9 @@ class Arbeitsplatz:
                     p = self._stand_lesen(datei)
             if p is not None and not p.name:
                 p.name = pj.neues_projekt(docs, sig).name
-            docs = self._mit_fremd(sig, docs)
-            self._projekte[sig] = (docs, p or pj.neues_projekt(docs, sig))
+            docs = copy.deepcopy(self._mit_fremd(sig, docs))
+            p = p or pj.neues_projekt(docs, sig)
+            self._projekte[sig] = (vh.einsetzen(docs, p), p)
             self.sichern(sig)
         return sig
 
@@ -246,7 +249,8 @@ class Arbeitsplatz:
                 raise KeyError(sig)
             docs = self._mit_fremd(sig, json.loads((ordner / "docs.json").read_text(encoding="utf-8")))
             p = self._stand_lesen(ordner / "projekt.json") if (ordner / "projekt.json").exists() else None
-            self._projekte[sig] = (docs, p or pj.neues_projekt(docs, sig))
+            p = p or pj.neues_projekt(docs, sig)
+            self._projekte[sig] = (vh.einsetzen(docs, p), p)
         return self._projekte[sig]
 
     @staticmethod
@@ -470,7 +474,7 @@ class Arbeitsplatz:
                 fremd = len(json.loads((ordner.parent / "fremd.json").read_text(encoding="utf-8"))["boreholes"])
             except (OSError, ValueError, KeyError):
                 fremd = 0
-            n = sum(len(x["boreholes"]) for x in docs) + fremd
+            n = sum(len(x["boreholes"]) for x in docs) + fremd + len((d.get("hand") or {}).get("bohrungen") or [])
             gep = sum(1 for o in d.get("bohrung", {}).values() if o.get("geprueft"))
             out.append({"signatur": ordner.parent.name, "name": d.get("name") or ordner.parent.name,
                         "dokumente": [x["document"]["file"] for x in docs], "bohrungen": n, "fremd": fremd, "geprueft": gep,
@@ -493,7 +497,8 @@ class Arbeitsplatz:
                     if m:
                         meldungen.append(m)
             except (ValueError, KeyError, TypeError, IndexError) as fehler:
-                self._projekte[sig] = (docs, pj.laden(sicherung))
+                p = pj.laden(sicherung)
+                self._projekte[sig] = (vh.einsetzen(docs, p), p)
                 raise ValueError(str(fehler).strip("'\"")) from fehler
             self.sichern(sig)
             return meldungen
@@ -541,7 +546,7 @@ class Arbeitsplatz:
                 "unterlage": u, "reihe": pj.reihe_liste(docs, p), "reihe_standard": p.reihe["standard"],
                 "vorgabe": p.vorgabe, "eincheckungen": p.eincheckungen,
                 "homogenbereiche": p.homogenbereiche, "hb_modell": p.hb_modell, "bodenkennwerte": p.bodenkennwerte,
-                "pruefstand": pj.pruefstand(docs, p),
+                "pruefstand": pj.pruefstand(docs, p), "abgleich": vh.abgleich(docs, p),
                 "plausibilitaet": pb.pruefen(docs, p),
                 "eingecheckt": pj.stand_text(letzter) if letzter else None,
                 "seit_einchecken_geaendert": pj.seit_einchecken_geaendert(docs, p, schluessel),
@@ -829,6 +834,20 @@ class Arbeitsplatz:
                     "sigma_max": max(endlich) if endlich else 0.0,
                     "hinweis": "" if endlich else "Unterkante nicht bezifferbar (keine Bohrung erreicht sie)"}
 
+    def endteufe(self, sig: str) -> dict:
+        """Endteufenflaeche und Schichtflaechen auf dem Netz des Modells: der Viewer schraffiert daraus, was unter der
+        Endteufe der Bohrungen liegt (D119). Netz einmal, Hoehen je Flaeche auf cm: so bleibt eine lange Trasse klein."""
+        from baugrundmodell.modell import endteufenflaeche
+        try:
+            m, bericht = self._modell_paar(sig)
+        except ValueError as err:
+            return {"fehler": str(err)}
+        return {"fehler": "", "einheiten": [e.name for e in m.einheiten],
+                "x": np.round(m.punkte[:, 0] + m.ursprung[0], 2).tolist(), "y": np.round(m.punkte[:, 1] + m.ursprung[1], 2).tolist(),
+                "dreiecke": m.dreiecke.tolist(), "rand": m.rand.tolist(),
+                "flaechen": [np.round(z, 2).tolist() for z in m.flaechen], "ende": np.round(endteufenflaeche(m), 2).tolist(),
+                "anteil": bericht["pruefungen"]["anteil_unter_endteufe"]}
+
     def virtuelle_bohrung(self, sig: str, x: float, y: float) -> dict:
         with self.sperre(sig):
             try:
@@ -887,6 +906,10 @@ class Arbeitsplatz:
             m, bericht = self._modell_paar(sig)
             if art == "bericht":
                 return pl.json_bytes(bericht), f"{stamm}_bericht.json", "application/json"
+            entwurf = "_ENTWURF" if pj.entwurf(docs, p, schluessel) else ""
+            if art == "pruefbericht":
+                d = pruefbericht.daten(docs, p, vorb, bericht, schluessel)
+                return pruefbericht.html(d).encode("utf-8"), f"{stamm}_pruefbericht{entwurf}.html", "text/html; charset=utf-8"
             if art == "einheiten":
                 return pl.json_bytes(bericht["vorlage_einheiten"]), f"{stamm}_einheiten.json", "application/json"
             if art == "ifc":
@@ -895,7 +918,7 @@ class Arbeitsplatz:
                                       durchmesser=p.durchmesser, durchmesser_je=pj.durchmesser_je_code(docs, p),
                                       **self._gebaeude_fuer_ifc(sig, p, m), **self._hb_fuer_ifc(p),
                                       sondierungen=sd.fuer_modell(docs, p, m.epsg)[0])
-                return inhalt, f"{stamm}.ifc", "application/x-step"
+                return inhalt, f"{stamm}{entwurf}.ifc", "application/x-step"
         raise KeyError(art)
 
     def _export_3dtiles(self, sig: str, holer=None) -> tuple[bytes, str, str]:
@@ -973,11 +996,15 @@ class Arbeitsplatz:
         else:
             with self.sperre(sig):
                 docs, p = self.laden(sig)
+                vorb, _, schluessel = self.vorbereitung(docs, p)
                 _, bericht = self._modell_paar(sig)
+                blatt = pruefbericht.daten(docs, p, vorb, bericht, schluessel)
                 letzter = p.eincheckungen[-1] if p.eincheckungen else None
                 doku = geoldg.modelldokumentation(bericht, name, pj.stand_text(letzter) if letzter else "nicht eingecheckt",
                                                   self._quellen(docs, p))
-            dateien[f"bewertungsdaten_GeolDG_10/{stamm}.ifc"] = ifc
+            entwurf = "_ENTWURF" if blatt["entwurf"] else ""
+            dateien[f"bewertungsdaten_GeolDG_10/{stamm}{entwurf}.ifc"] = ifc
+            dateien[f"bewertungsdaten_GeolDG_10/{stamm}_pruefbericht{entwurf}.html"] = pruefbericht.html(blatt).encode("utf-8")
             dateien[f"bewertungsdaten_GeolDG_10/{stamm}_pruefbericht.json"] = pl.json_bytes(bericht)
             dateien["bewertungsdaten_GeolDG_10/modelldokumentation.txt"] = doku.encode("utf-8")
         fehlt.append("das Gutachten selbst (PDF; Bewertungsdaten nach § 10 Abs. 2 Satz 1 Nr. 1) – liegt Ihnen vor")
@@ -1013,7 +1040,9 @@ class Arbeitsplatz:
                                        station_absolut=station_absolut, sondierungen=sond, ifc=ifc, bericht=bericht,
                                        version=VERSION, signatur=sig, ruecklink=ruecklink, jetzt=jetzt,
                                        nicht_im_modell=vorb.nicht_im_modell,
-                                       hinweise_projekt=vorb.mehrfach + sd.kennung_hinweise(docs, p))
+                                       hinweise_projekt=[f"Entwurf: {'; '.join(g)}." for g in [pj.entwurf_gruende(docs, p, schluessel)] if g]
+                                       + [h for h in vorb.hinweise if h.startswith(vh.HINWEIS)]
+                                       + vorb.mehrfach + sd.kennung_hinweise(docs, p))
 
     UEBERGABE_S = 3600                                     # so lange kann GroundTunnel das Paket abholen
     UEBERGABEN_MAX = 8
@@ -1085,7 +1114,8 @@ class Arbeitsplatz:
                                      boreholeml_uri=quote(f"fachdaten/{stamm}_boreholeml.xml") if bml else None,
                                      ags4_uri=quote(f"fachdaten/{stamm}.ags") if ags else None,
                                      homogenbereiche=p.homogenbereiche or None, analyse=analyse, version=VERSION,
-                                     bereitschaft=self._bereitschaft(docs, p, vorb))
+                                     bereitschaft=self._bereitschaft(docs, p, vorb),
+                                     entwurf=pj.entwurf_gruende(docs, p, schluessel))
         fehler = agsi.pruefen(g) + agsi.manifest_pruefen(g, manifest)
         if fehler:                                         # Fehler des Exporters, nicht der Eingabe
             raise RuntimeError("AGSi-Paket inkonsistent: " + "; ".join(fehler[:5]))
@@ -1326,7 +1356,7 @@ class Arbeitsplatz:
                     b["x"], b["crs_epsg"] = float(b["x"]) + v, system
             fremd["boreholes"] += neu
             json_schreiben(self.ordner(sig) / "fremd.json", fremd)
-            self._projekte[sig] = (gutachten + [fremd], p)
+            self._projekte[sig] = (vh.einsetzen(gutachten + [fremd], p), p)
             p.version += 1
             self.sichern(sig)
             fehlen = [i for doc in geholt for i in doc.get("fehlen", [])]

@@ -13,7 +13,7 @@
 //   D  Laengsschnitt: 1:500/1:100, Bezugspunkt (Station/Hoehe), sperren, Bohrungen auf ihre Saeule ziehen (GOK aus dem
 //      PDF bleibt), Einheit umbenennen, Modell im Viewer, einchecken, IFC mit Bodenansprache; BoreholeML ohne
 //      Koordinaten gesperrt
-//   E  PDF-Beispiel: Extraktion mit Fortschritt, Quelle der Schicht im PDF
+//   E  PDF-Beispiel: Extraktion mit Fortschritt, Quelle der Schicht im PDF; Bohrung und Schicht von Hand (D120)
 //   F  Standort ohne Gutachten (echter Dienst NRW, Netz): Projekt am Punkt, Bohrungen der Laender uebernehmen (ganz
 //      im Lageplan, Nullpunkt bleibt am Standort), Modell als Vorerkundung in Kopf, Modell-Schritt, Bericht und
 //      Viewer, Modell ganz im Bild mit der Kamera ausserhalb; Start mit zwei Wegen, Erweitertes eingeklappt
@@ -211,7 +211,15 @@ try {
   await page.locator("details.entfernt li", { hasText: "GWM1" }).getByRole("button", { name: "wiederherstellen" }).click();
   await warte(() => !window.app.z.bohrungen.find((b) => b.code === "GWM1")?.entfernt, null, 30000);
   pruefe("Bohrung entfernen und wiederherstellen", !(await bohrung("GWM1")).entfernt);
-  await page.getByRole("button", { name: /Alle Bohrungen geprüft/ }).click();
+  await page.getByRole("button", { name: /Alle Bohrungen bestätigen/ }).click();
+  await warte(() => window.app.z.pruefstand.schichten[0] === window.app.z.pruefstand.schichten[1] - 1, null, 30000);
+  z = (await stand()).z;                                 // ein Klick fuer alles beurteilt keine Schicht ohne Bodenart
+  pruefe("Alle bestätigen lässt die Schicht ohne Bodenart offen", z.pruefstand.unklassifiziert_offen === 1 && z.pruefstand.bohrungen[0] === 9,
+    `${z.pruefstand.bohrungen} · ${z.pruefstand.schichten}`);
+  await page.getByRole("button", { name: /Nächste offene/ }).click();
+  await page.locator(".schichten tr.warn select").first().selectOption("Schluff");
+  await warte(() => window.app.z.pruefstand.unklassifiziert_offen === 0, null, 30000);
+  await page.keyboard.press("g");
   await warte(() => window.app.z.pruefstand.bohrungen[0] === window.app.z.pruefstand.bohrungen[1], null, 30000);
   z = (await stand()).z;
   pruefe("Alle Bohrungen geprüft (global)", z.pruefstand.schichten[0] === z.pruefstand.schichten[1] && z.pruefstand.unklassifiziert_offen === 0,
@@ -609,6 +617,25 @@ try {
   await ruhe(3000);
   const st = await page.evaluate(() => ({ einheiten: window.baugrund.einheiten, marken: window.baugrund.marken }));
   pruefe("Modell im Viewer", st.einheiten.includes("Kieslinse"), JSON.stringify(st));
+  // D119: unter der Endteufe schraffiert, die Schraffur folgt ihrer Einheit und dem Schalter; Band zur Querlage
+  await warte(() => window.baugrund.endteufe > 0, null, 60000);
+  const schraffur = () => page.evaluate(() => {
+    const g = window.viewer.world.scene.three.children.find((o) => o.name === "Endteufe");
+    return g?.visible ? g.children.filter((o) => o.name && o.visible).length : 0;
+  });
+  const alleTeile = await schraffur();
+  await page.locator("#einheiten li .nur").last().click();
+  const nurEine = await schraffur();                                   // sofort, nicht erst wenn die Koerper weg sind
+  await page.locator("#einheiten li .nur").last().click();
+  await page.locator("#endteufe-legende input").uncheck();
+  const ausgeschaltet = await schraffur();
+  await page.locator("#endteufe-legende input").check();
+  const hinweis = { band: await page.locator("#annahme").innerText(), volumen: await page.locator("#einheiten li .wert").first().innerText(),
+                    legende: await page.locator("#endteufe-legende").innerText() };
+  pruefe("Unter der Endteufe schraffiert, je Einheit und abschaltbar; Querlage unbekannt: kein Volumen",
+    alleTeile > 1 && nurEine === 1 && ausgeschaltet === 0 && /^Querlage unbekannt/.test(hinweis.band) && /ohne Volumen/.test(hinweis.volumen)
+    && /extrapoliert: \d+ %/.test(hinweis.legende), JSON.stringify({ alleTeile, nurEine, ausgeschaltet, ...hinweis }));
+  await page.screenshot({ path: `${aus}/D4_endteufe.png` });
   await page.locator(".app-panel input.breit").fill("E2E-Prüfung");
   await page.getByRole("button", { name: /Stand einchecken/ }).click();
   await warte(() => window.app.z.eincheckungen.length === 1, null, 30000);
@@ -700,6 +727,63 @@ try {
   }, null, 60000).then(() => true).catch(() => false);
   pruefe("PDF ausgewertet (Fortschritt) und Schicht im PDF markiert", bild, `Fortschritt sichtbar: ${fortschritt}`);
   await page.screenshot({ path: `${aus}/E1_quelle.png` });
+  // Von Hand (D120): das Gutachten nennt eine Bohrung mehr, sie wird neben der PDF-Seite eingetragen, geprueft, bleibt kenntlich
+  const n0 = (await stand()).z.bohrungen.length;
+  await page.locator(".abgleich input").fill(String(n0 + 1));
+  await page.locator(".abgleich input").press("Tab");
+  const fehlt = await page.waitForSelector(".abgleich .warn", { timeout: 30000 }).then((e) => e.textContent()).catch(() => "");
+  await page.getByRole("button", { name: "+ Bohrung ergänzen" }).click();
+  await page.locator(".von-hand input[name=code]").fill("B 99");
+  await page.locator(".von-hand input[name=gok]").fill("5.4");
+  const bis = page.locator(".von-hand input[name=bis]"), text = page.locator(".von-hand input[name=beschreibung]");
+  await bis.nth(0).fill("6");
+  await text.nth(0).fill("Mittelsand, feinsandig");
+  await page.locator(".von-hand select[aria-label=Bodenart]").nth(0).selectOption("Sand");
+  await text.nth(0).press("Enter");
+  await bis.nth(1).fill("2");                              // Tippfehler: hoeher als die vorige Schicht
+  const vorher = fehler.length;
+  await page.getByRole("button", { name: "Ergänzen", exact: true }).click();
+  const meldung = await page.locator(".meldung", { hasText: "tiefer" }).first().waitFor({ timeout: 30000 }).then(() => true).catch(() => false);
+  await ruhe(300);
+  // die Ablehnung ist gewollt: genau eine 400 des Servers ist hier kein Seitenfehler, alles andere bleibt einer
+  const abgelehnt = fehler.length === vorher + 1 && / 400 /.test(fehler[vorher]);
+  if (abgelehnt) fehler.pop();
+  pruefe("Von Hand: unbrauchbare Tiefe abgelehnt, das Eingetippte bleibt stehen",
+    abgelehnt && meldung && (await page.locator(".von-hand input[name=code]").inputValue()) === "B 99" && (await stand()).z.bohrungen.length === n0);
+  await bis.nth(1).fill("9.5");
+  await text.nth(1).fill("Geschiebemergel, steif");
+  await warte(() => { const i = document.querySelector(".quelle-spalte .pdf-seite img"); return i && i.complete && i.naturalWidth > 0; }, null, 60000).catch(() => {});
+  await page.screenshot({ path: `${aus}/E2_von_hand.png` });
+  await page.getByRole("button", { name: "Ergänzen", exact: true }).click();
+  await warte(() => !document.querySelector(".von-hand") && document.querySelector(".detail-kopf h2")?.textContent === "B 99", null, 30000).catch(() => {});
+  const neue = await bohrung("B 99");
+  pruefe("Von Hand: fehlende Bohrung ergänzt, Abgleich stimmt, noch nicht geprüft",
+    fehlt.includes("nicht im Projekt") && neue?.schichten_n === 2 && neue.schichten_geprueft === 0 && !!neue.von_hand
+    && (await page.locator(".abgleich .ok").textContent()).includes("1 von Hand ergänzt"), fehlt);
+  // Luecke in der Tabelle (6 → 6,5 m), dann ueber das Formular aendern: sie darf nicht still zugehen
+  const obereZelle = page.locator(".schichten tbody tr").nth(1).locator("input[type=number]").first();
+  await obereZelle.fill("6.5");
+  await obereZelle.press("Tab");
+  await ruhe(1500);
+  await page.getByRole("button", { name: "✎ Angaben ändern" }).click();
+  const imFormular = await page.locator(".von-hand input[name=von]").nth(1).inputValue({ timeout: 10000 }).catch(() => "zu");
+  await page.getByRole("button", { name: "Änderung übernehmen" }).click();
+  await warte(() => !document.querySelector(".von-hand") && document.querySelector(".schichten tbody tr"), null, 30000).catch(() => {});
+  await ruhe(800);
+  pruefe("Von Hand: Lücke zwischen zwei Schichten bleibt beim Ändern stehen",
+    imFormular === "6.5" && Number(await obereZelle.inputValue()) === 6.5, imFormular);
+  await page.locator(".bliste li").first().click();
+  await warte(() => document.querySelector(".detail-kopf h2")?.textContent !== "B 99" && document.querySelector(".schichten tbody tr"), null, 30000).catch(() => {});
+  const nSch = await page.locator(".schichten tbody tr").count();
+  await page.getByRole("button", { name: "+ Schicht ergänzen" }).click();
+  const von = Number(await page.locator(".von-hand input[name=von]").inputValue());
+  await page.locator(".von-hand input[name=bis]").fill(String(von + 1));
+  await page.getByRole("button", { name: "Ergänzen", exact: true }).click();
+  await warte((n) => document.querySelectorAll(".schichten tbody tr").length === n + 1, nSch, 30000).catch(() => {});
+  const dazu = await page.locator(".schichten tbody tr", { hasText: "von Hand, S. 1" }).count();
+  await page.locator(".schichten tbody tr", { hasText: "von Hand, S. 1" }).getByRole("button", { name: /entfernen/ }).click();
+  await warte((n) => document.querySelectorAll(".schichten tbody tr").length === n, nSch, 30000).catch(() => {});
+  pruefe("Von Hand: Schicht unter der letzten ergänzt und wieder entfernt", von > 0 && dazu === 1 && (await page.locator(".schichten tbody tr").count()) === nSch, `ab ${von} m`);
 
   // ---------------------------------------------------------------- F: Standort ohne Gutachten (echter Dienst NRW, Marl)
   // Beispiel Dortmund: Projekt am Punkt im Schritt Lage, ohne Lageplan-Abschnitte (der Punkt ist georeferenziert)

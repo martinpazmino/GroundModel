@@ -98,16 +98,33 @@ base 28.55), Kies 2, Sand 3 (censored).
    out, top and base share a vertex and flat triangles are removed; a closure check (each edge used
    equally often in both directions) and a volume check (mesh = Σ area × mean thickness).
 
+### 3.1 Below the Endteufe, and an assumed Lage (D119)
+
+The base of the model is the deepest Endteufe, so between that Bohrung and the shorter ones the solids reach into ground
+nobody has drilled. The model says how much:
+
+- `endteufenflaeche`: the Endteufen interpolated like the contacts (IDW, exact at the Bohrungen, never above the top).
+  Everything below it is **extrapoliert**. It is a rule for showing, not a statement about the ground: the surface runs as
+  if the depth explored changed evenly from one Bohrung to the next.
+- `volumen_unter_endteufe_m3` per Einheit and `anteil_unter_endteufe` for the model (Demo 30 %, Berlin 34 %, Talheim
+  68 %, Beispielvortrieb 9 %, long synthetic Trasse 41 %).
+- `lage_aussage`: empty when the Lage is known. In the assumed Reihe with standard spacing neither spacing nor areas nor
+  volumes are measured; with Stationen from the Schnitt the position across it is still unknown. In both cases no page
+  and no export gives a volume; the IFC keeps the number for the software and `Volumen_Aussage` next to it says why
+  it is no measurement.
+
 ## 4. IFC 4.3
 
 - `IfcGeomodel` ⊃ one `IfcGeotechnicalStratum` (SOLID, `IfcTriangulatedFaceSet` with `Closed`;
   formerly `IfcPolygonalFaceSet`, one entity per face: with Trassen of 80,000 faces the IFC tripled)
   per Einheit, `Description = "Modelleinheit k/n"`; `CPset_Modelleinheit`: Einheit, order, classes,
   colour, volume, max./mean thickness, maximum distance to a Bohrung (uncertainty), Bohrungen with
-  the Einheit present / absent / unknown, closed, warnings.
+  the Einheit present / absent / unknown, closed, warnings, `Volumen_unter_Endteufe_m3` and, with an assumed Lage,
+  `Volumen_Aussage`.
 - `CPset_Baugrundmodell` on the `IfcGeomodel`: method, mesh, buffer, base, Bohrungen inside and
   outside the model (with the reason), sources, version, the **Reifegrad** (Gutachten / Vorerkundung /
-  gemischt) and the Bohrungen per origin (`Herkunft_Bohrungen`, [21 §4.7](21_app_schritte_normen.md#47-standort-ohne-gutachten-a-vorerkundung-from-a-point)).
+  gemischt) and the Bohrungen per origin (`Herkunft_Bohrungen`, [21 §4.7](21_app_schritte_normen.md#47-standort-ohne-gutachten-a-vorerkundung-from-a-point)),
+  `Anteil_unter_Endteufe` and `Lage_Aussage` (§3.1).
 - `IfcBorehole` ⊃ strata of the Bohrung (prisms, `Description = "Bohrsaeule"`) with the usual
   provenance (`CPset_Schichtenverzeichnis`, `CPset_Herkunft`; for a Bohrung of the Länder also *Herkunft*,
   *Datenquelle*, *Lizenz* and *Abgerufen*). The spike's N1 exporter now uses the

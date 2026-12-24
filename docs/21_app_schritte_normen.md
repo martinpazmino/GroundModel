@@ -1,7 +1,7 @@
 ---
 title: "21 Step app, norms for the description and new calibration"
 date: 2026-10-28
-updated: 2026-11-05
+updated: 2026-12-24
 tags: [app, norms, din4023, iso14688, din18196, calibration, ifc, thatopen, fastapi, 3d-tiles, cesium, geoldg, ui, laender]
 aliases: [Schritt-App, Normen-DB, App v3]
 ---
@@ -88,7 +88,7 @@ source code (AGPL § 13).
 | Bohrungen | Review and correct, the source in the PDF | – (unchanged) |
 | Lage | One sentence on the state (*1 von 6 Bohrungen ohne Lage …* or *✓ Alle … haben eine Lage – jetzt mit den Bohrungen der Länder vergleichen*); Lage der Bohrungen, Unterlage, Kalibrieren, Bohrungen setzen (folded when, with the Lage by coordinates, every Bohrung has coordinates and there is no Unterlage; the Reihe stays open); **Vergleich mit Bohrungen der Länder** (open) | Gelände (DGM), Gebäude (LoD2), Darstellung (Ø of the columns); open as soon as a DGM or buildings are loaded |
 | Einheiten | *Einheiten festlegen*, the Einheiten, the profile per Bohrung, the descriptions | Interpolation, Puffer, Raster, Basis, relative GOK, Gelände aus dem DGM; open as soon as one differs from the default |
-| Modell | Key figures, Reifegrad, Prüfstand with einchecken, **IFC** and **Prüfbericht** | Further exports (Einheiten-Vorlage, Extraktion, Modell-Eingabe, Projektstand), 3D Tiles for Cesium, BoreholeML, GeolDG, Überhöhung; open when GeolDG dates are entered |
+| Modell | Key figures, Reifegrad, Prüfstand with einchecken, **IFC** and **Prüfbericht (zum Drucken)** | Further exports (Modellbericht as JSON, Einheiten-Vorlage, Extraktion, Modell-Eingabe, Projektstand), 3D Tiles for Cesium, BoreholeML, GeolDG, Überhöhung; open when GeolDG dates are entered |
 
 The open state stays while working (a re-render does not close what the user opened). The menu ⋯ links the tool
 *Dienste der Länder*.
@@ -105,12 +105,39 @@ The open state stays while working (a re-render does not close what the user ope
   - The keys also work with the focus on a button; inside a field, typing is still typing.
   - The *Nächste offene* button works; the Streamlit problem was changing a `selectbox` that already
     existed.
-- **Alle Bohrungen geprüft** marks all Schichten of all Bohrungen of the model; it can be undone.
+- **✓ Alle Bohrungen bestätigen** confirms the classified Schichten of all Bohrungen of the model at once; it can be
+  undone. Schichten without a Bodenart **stay open** and the message says how many: nobody has looked at them, so a
+  Bohrung with such a Schicht goes neither to the AGS4 nor to the BoreholeML until someone reviews it (D118).
+- **How a Schicht was reviewed is recorded** (`pruefart`): one by one (`schicht`), per Bohrung (`bohrung`) or in bulk
+  (`alle`). A project from before says *Art nicht festgehalten*; nothing is guessed. The Prüfbericht counts the three
+  apart (§5.6).
 - **Remove** (🗑 in the list or the button): the Bohrung leaves the model and stays under
   *Entfernt*, where it can be restored.
 - **Source in the PDF.** Page of the Gutachten with the column of the Bohrung and the chosen Schicht
   marked, with zoom. In the examples that only bring the JSON, only the column is shown.
 - **Fields of the Bohrung**: GOK, coordinates, EPSG, Ø of the column.
+
+### 2.0 By hand: what the Gutachten has and the reading missed
+
+The reading can miss a Bohrung or a Schicht. Until D120 the project could not hold it: the only way was to leave the
+Bohrung out. Now ([`ui/von_hand.py`](../ui/von_hand.py), D120):
+
+- **Bohrungen im Gutachten**: a person types how many Bohrungen the Gutachten names; the app compares. Too few or too
+  many keeps the model a draft (§5.6); without the number the line says *nicht angegeben* and blocks nothing. A Bohrung
+  removed on purpose counts as explained, one that two Gutachten share is missing in neither. A code read without
+  Schichten is not in the model and is named, with *Schichten ergänzen* in the list. The app does **not** guess that a
+  page was missed.
+- **+ Bohrung ergänzen** / **+ Schicht ergänzen**: a form beside the page of the Gutachten. The page is part of the entry.
+  Each row starts where the one above ends. Unknown stays empty (GOK, coordinates); nothing is filled in.
+- **Origin**: `herkunft` *Gutachten (von Hand)*, method *von Hand*, page *n*. It is in the step, the IFC (`Quelle`), the
+  package for GroundTunnel (`herkunft.json`), the AGS4 (`LOCA_REM`, `GEOL_REM`) and the Prüfbericht. What GroundModel
+  writes as BoreholeML has no field for the origin of a Bohrung, so there it is not visible.
+- **Review**: an entry is never reviewed by itself. Changing the whole entry (*Angaben ändern*) opens the review of the
+  Bohrung again. Correcting one value of an entry changes the entry; it is not a correction of the Gutachten.
+- **Refused**, with the reason, and nothing changes: a code that exists already, Schichten that overlap or go upwards, a
+  page the PDF does not have, one coordinate without the other, a Bohrung of a Land or a Standort.
+- A Schicht added between read ones does not move the review marks and corrections of the others.
+- The file of the reading (`docs.json`) is never changed; the entries are in the project (`hand`).
 
 ### 2.1 Plausibility report per Bohrung
 
@@ -733,8 +760,8 @@ makes it again (download, GeoPackage read with sqlite3, UTM 32 → WGS84 with py
 
 **Einheiten**:
 
-- Table of Einheiten with colour, volume, thickness and Bohrungen with / without / below the
-  Endteufe.
+- Table of Einheiten with colour, volume, the share of it below the Endteufe (▨), thickness and Bohrungen with / without /
+  below the Endteufe. With an assumed Lage the volumes are not shown and the reason stands above the table.
 - Editor of the *Vorgabe*: rename, merge Bodenarten, reorder.
 - Log of all Bohrungen per Einheit, in m NHN.
 - When an Einheit is chosen, all the **descriptions from the PDF** that make it up.
@@ -753,7 +780,12 @@ makes it again (download, GeoPackage read with sqlite3, UTM 32 → WGS84 with py
 **Modell**:
 
 - Full-screen viewer with the Einheiten sidebar.
-- On the right: key figures, Prüfstand, einchecken with a comment and protocol, the **IFC** and the **Prüfbericht**,
+- **Extrapoliert and angenommen** (D119, [18 §3.1](18_layer_modeler.md)): what lies below the Endteufen is hatched, with a
+  dashed line at the depth reached, a legend with the share of the volume and a switch; the hatch follows the visibility
+  of its Einheit. With an assumed Lage a band over the model says that spacing, areas and volumes are not measured, and the
+  sidebar says *ohne Volumen*. The section of the Bohrungen, the Ground Analysis, the Prüfbericht, AGSi and the
+  Modelldokumentation for the Geologischer Dienst follow the same rule.
+- On the right: key figures, Prüfstand, einchecken with a comment and protocol, the **IFC** and the **Prüfbericht** (§5.6),
   warnings. Under *Erweitert*: the other exports, 3D Tiles (§5.2), BoreholeML (§5.1), GeolDG (§5.3) and the Überhöhung.
 - Automatic recomputation after every change, can be switched off.
 
@@ -916,7 +948,7 @@ a model from the Länder's Bohrungen is no evaluation of this investigation):
 | File | Content | Labelled as (§ 17 Abs. 1) |
 |---|---|---|
 | `fachdaten_GeolDG_9/<name>_boreholeml.xml` | the reviewed Bohrungen in BoreholeML 3.2 (§5.1) | Fachdaten |
-| `bewertungsdaten_GeolDG_10/<name>.ifc`, `…_pruefbericht.json` | the model and its report | Bewertungsdaten |
+| `bewertungsdaten_GeolDG_10/<name>.ifc`, `…_pruefbericht.html`, `…_pruefbericht.json` | the model, the printable Prüfbericht (§5.6) and the report as data; the first two carry `_ENTWURF` in the name while the model is a draft | Bewertungsdaten |
 | `bewertungsdaten_GeolDG_10/modelldokumentation.txt` | reference system, method (interpolation, grid, edge, base), Einheiten, every Bohrung with the origin of Lage and height, the Prüfstand, what is measured and what is interpolated, third-party data | Bewertungsdaten |
 | `pruefliste.csv` | one row per Bohrung: the values from GroundTwin with ✓/⚑/✗ and empty columns for the Bohrprotokoll (Excel, UTF-8, semicolons) | — |
 | `pruefliste.json`, `LIESMICH.txt` | the same overview; deadlines, contents, what is missing and why, and the hints with § and link | — |
@@ -1002,6 +1034,31 @@ reviewed, Geschiebemergel, Schmelzwassersand and Beckenton with a Sandlinse that
   their example is open); while it is the open project, the family switch here opens the same example there.
 - `python scripts/beispiel_paket.py --ziel <dir>` writes the package *Weiter in GroundTunnel* would hand over, with a
   fixed time in the manifest; GroundTunnel keeps it as the input of its example.
+
+### 5.6 Prüfbericht: what a person signs
+
+*Modell → Prüfbericht (zum Drucken)* (`GET /api/projekt/{sig}/export/pruefbericht`,
+[`ui/pruefbericht.py`](../ui/pruefbericht.py)) is one HTML sheet for A4, without scripts and without foreign files,
+in German. It is what the author of a Gutachten needs to answer *who checked this, and how* (D118). The report as data
+stays as *Modellbericht (JSON)* under *Erweitert*.
+
+| Section | Says |
+|---|---|
+| Grundlage | documents, Bohrungen read and entered by hand, the count against the Gutachten, in the model and not in the model (each with its reason), EPSG |
+| Prüfung | how many Schichten were reviewed one by one, per Bohrung, in bulk, or not at all; Schichten without a Bodenart |
+| Von Hand geändert und ergänzt | every correction with the value of the Gutachten, the value entered and the source; Bohrungen and Schichten entered by hand, with the page (§2.0) |
+| Annahmen | the hints of the project and of the modeller (assumed Lage, relative heights, coarsened grid …) |
+| Unsicherheit | farthest nearest neighbour, how far the model reaches below each Endteufe, boundaries known only as a minimum depth |
+| Stand, Freigabe | the last Einchecken, the fingerprint of the inputs, empty lines for name, function, date, signature |
+
+- Only Bohrungen that are in the model are counted.
+- The app stores no names and releases nothing; the sheet is signed by hand.
+- **Draft**: while a Schicht is not reviewed, the Stand is not checked in, or something changed since, the IFC and the
+  Prüfbericht carry `_ENTWURF` in the file name and the sheet names the reason (`pj.entwurf_gruende`). The same reason
+  travels in the ZIP packages: as a hint in `herkunft.json` (GroundTunnel), under `offen` in the manifest (AGSi), in the
+  file names (GeolDG). The IFC itself is unchanged.
+- Limit: a Bohrung the reading missed is not in the sheet. The sheet compares with the number of Bohrungen a person took
+  from the Gutachten (§2.0); without that number it says that the comparison is missing.
 
 ## 6. IFC: the description on every Schicht
 

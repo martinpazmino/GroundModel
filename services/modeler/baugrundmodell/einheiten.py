@@ -160,7 +160,7 @@ def bohrungen_aus_extraktion(docs: list[dict]) -> tuple[list[Bohrung], list[dict
         for b in d["boreholes"]:
             name = b.get("code_pdf") or b["code"]          # Bezeichnung im Gutachten (Doppelung, Laborproben)
             fehlt = [t for t, f in (("keine Koordinaten", b.get("x") is None or b.get("y") is None),
-                                    ("Ansatzhoehe (GOK) unbekannt", b.get("gok_nhn") is None),
+                                    ("Ansatzhöhe (GOK) unbekannt", b.get("gok_nhn") is None),
                                     ("keine Schichten", not b.get("layers"))) if f]
             grund = ", ".join(fehlt) or None
             if not grund and _system(b) != system:
@@ -183,7 +183,7 @@ def bohrungen_aus_extraktion(docs: list[dict]) -> tuple[list[Bohrung], list[dict
             if vb.abschnitte:
                 bohrungen.append(vb)
             else:
-                ausgeschlossen.append({"code": b["code"], "dokument": datei, "grund": "keine gueltigen Schichten"})
+                ausgeschlossen.append({"code": b["code"], "dokument": datei, "grund": "keine gültigen Schichten"})
     return bohrungen, ausgeschlossen, epsg
 
 
@@ -197,10 +197,10 @@ def _vorbereiten(b: dict, dokument: str) -> Bohrung:
     for idx, ly in sorted(enumerate(b["layers"]), key=lambda t: t[1]["top_depth"]):
         oben, unten = float(ly["top_depth"]), float(ly["bottom_depth"])
         if unten <= oben:
-            hinweise.append(f"Schicht {oben:.2f}-{unten:.2f} m ohne Maechtigkeit verworfen")
+            hinweise.append(f"Schicht {oben:.2f}-{unten:.2f} m ohne Mächtigkeit verworfen")
             continue
         if oben > tiefe + 0.01:
-            hinweise.append(f"Luecke {tiefe:.2f}-{oben:.2f} m ohne Schicht als {UNKLASSIFIZIERT} gefuehrt")
+            hinweise.append(f"Lücke {tiefe:.2f}-{oben:.2f} m ohne Schicht als {UNKLASSIFIZIERT} geführt")
             roh.append([UNKLASSIFIZIERT, tiefe, oben, []])
         elif oben < tiefe - 0.01:
             hinweise.append(f"Ueberlappung bei {oben:.2f} m: Oberkante auf {tiefe:.2f} m gesetzt")
@@ -404,7 +404,7 @@ def korrelieren(bohrungen: list[Bohrung], vorgabe: list[Einheit] | None = None
     for code in zuordnung:
         zuordnung[code] = [o for o in zuordnung[code] if id(o[2]) in belegt]
     if vorgabe:
-        hinweise += [f"Bodenart '{e.klasse}' passt in keine vorgegebene Einheit: neue Einheit eingefuegt"
+        hinweise += [f"Bodenart '{e.klasse}' passt in keine vorgegebene Einheit: neue Einheit eingefügt"
                      for e in einheiten if not e.vorgegeben]
     _benennen(einheiten)
     return einheiten, zuordnung, hinweise

@@ -11,6 +11,7 @@ export interface Einheit {
   reihenfolge: number;
   farbe: string;
   volumen: number;
+  unterEndteufe: number;                   // davon unter der Endteufe der Bohrungen (extrapoliert), m³
   psets: Psets;
 }
 
@@ -27,6 +28,12 @@ export interface Inhalt {
 
 type Wert = { value?: unknown };
 type Datensatz = Record<string, unknown>;
+
+/** Modelleinheiten hinter einem Eintrag der Liste: die Einheit selbst oder die Einheiten eines Homogenbereichs. */
+export const einheitenNamen = (e: Einheit): string[] => {
+  const teile = Object.entries(e.psets.CPset_Modelleinheiten ?? {}).filter(([n]) => n.startsWith("Einheit_")).map(([, w]) => String(w));
+  return teile.length ? teile : [String(e.psets.CPset_Modelleinheit?.Einheit ?? e.name)];
+};
 
 const wert = (d: Datensatz, k: string): unknown => (d[k] as Wert | undefined)?.value;
 
@@ -74,6 +81,7 @@ export async function inhalt(model: FragmentsModel): Promise<Inhalt> {
       reihenfolge: Number(me.Reihenfolge ?? i + 1),
       farbe: String(me.Farbe ?? "#cccccc"),
       volumen: Number(me.Volumen_m3 ?? 0),
+      unterEndteufe: Number(me.Volumen_unter_Endteufe_m3 ?? 0),
       psets: ps,
     };
   });
