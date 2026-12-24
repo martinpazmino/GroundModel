@@ -773,7 +773,7 @@ try {
   pruefe("Von Hand: Lücke zwischen zwei Schichten bleibt beim Ändern stehen",
     imFormular === "6.5" && Number(await obereZelle.inputValue()) === 6.5, imFormular);
   await page.locator(".bliste li").first().click();
-  await warte(() => document.querySelector(".detail-kopf h2")?.textContent !== "B 99", null, 30000).catch(() => {});
+  await warte(() => document.querySelector(".detail-kopf h2")?.textContent !== "B 99" && document.querySelector(".schichten tbody tr"), null, 30000).catch(() => {});
   const nSch = await page.locator(".schichten tbody tr").count();
   await page.getByRole("button", { name: "+ Schicht ergänzen" }).click();
   const von = Number(await page.locator(".von-hand input[name=von]").inputValue());
