@@ -760,6 +760,18 @@ try {
   pruefe("Von Hand: fehlende Bohrung ergänzt, Abgleich stimmt, noch nicht geprüft",
     fehlt.includes("nicht im Projekt") && neue?.schichten_n === 2 && neue.schichten_geprueft === 0 && !!neue.von_hand
     && (await page.locator(".abgleich .ok").textContent()).includes("1 von Hand ergänzt"), fehlt);
+  // Luecke in der Tabelle (6 → 6,5 m), dann ueber das Formular aendern: sie darf nicht still zugehen
+  const obereZelle = page.locator(".schichten tbody tr").nth(1).locator("input[type=number]").first();
+  await obereZelle.fill("6.5");
+  await obereZelle.press("Tab");
+  await ruhe(1500);
+  await page.getByRole("button", { name: "✎ Angaben ändern" }).click();
+  const imFormular = await page.locator(".von-hand input[name=von]").nth(1).inputValue({ timeout: 10000 }).catch(() => "zu");
+  await page.getByRole("button", { name: "Änderung übernehmen" }).click();
+  await warte(() => !document.querySelector(".von-hand") && document.querySelector(".schichten tbody tr"), null, 30000).catch(() => {});
+  await ruhe(800);
+  pruefe("Von Hand: Lücke zwischen zwei Schichten bleibt beim Ändern stehen",
+    imFormular === "6.5" && Number(await obereZelle.inputValue()) === 6.5, imFormular);
   await page.locator(".bliste li").first().click();
   await warte(() => document.querySelector(".detail-kopf h2")?.textContent !== "B 99", null, 30000).catch(() => {});
   const nSch = await page.locator(".schichten tbody tr").count();

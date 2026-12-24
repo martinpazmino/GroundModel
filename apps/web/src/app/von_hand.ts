@@ -12,7 +12,8 @@ const UNKLASSIFIZIERT = "unklassifiziert";
 const WASSER: [string, string][] = [["unbestimmt", "Art nicht angegeben"], ["Ruhewasser", "Ruhewasser"], ["angetroffen", "angetroffen (Anschnitt)"],
                                     ["Bohrende", "nach Bohrende"], ["Schichtenwasser", "Schichtenwasser"]];
 
-interface Zeile { bis: string; bodenart: string; beschreibung: string }
+/** von: nur bei einer Lücke zur vorigen Schicht, sonst beginnt die Zeile an deren Unterkante. */
+interface Zeile { von?: string; bis: string; bodenart: string; beschreibung: string }
 interface Formular {
   sig: string; id: string | null;                      // Bohrung, um die es geht (null = neue)
   nurSchichten: boolean;                               // Schichten einer gelesenen Bohrung ergaenzen
@@ -25,6 +26,7 @@ let f: Formular | null = null;
 let bild: { schluessel: string; daten: Awaited<ReturnType<typeof api.seite>> } | null = null;
 let laedt = "";
 let zoom = 0.5;
+const getippt = new Map<string, string>();             // noch nicht bestaetigte Zahlen: ein Neuzeichnen darf sie nicht loeschen
 
 const leer = (): Zeile => ({ bis: "", bodenart: UNKLASSIFIZIERT, beschreibung: "" });
 const text = (v: number | null | undefined) => (v === null || v === undefined ? "" : String(v));
@@ -64,7 +66,7 @@ export function eintragAendern(b: Bohrung, sch: Schicht[]) {
   oeffnen({ id: b.id, nurSchichten: false, dokument: Number(b.id.split(":")[0]), seite: b.seite ?? 1, von: text(sch[0]?.von ?? 0), code: b.code,
             gok: text(b.gok), x: text(b.x), y: text(b.y), epsg: b.epsg, endteufe: text(b.von_hand?.endteufe),
             wasser: text(b.von_hand?.grundwasser), wasserArt: b.von_hand?.grundwasser_art ?? "unbestimmt",
-            zeilen: sch.map((s) => ({ bis: String(s.bis), bodenart: s.bodenart, beschreibung: s.beschreibung })) });
+            zeilen: sch.map((s, i) => ({ von: i && Math.abs(s.von - sch[i - 1].bis) > 0.001 ? String(s.von) : undefined, bis: String(s.bis), bodenart: s.bodenart, beschreibung: s.beschreibung })) });
 }
 
 /** Vor dem Wechsel zu einer anderen Bohrung: Eingetipptes nicht still verwerfen. */
@@ -87,7 +89,7 @@ async function speichern() {
   const e = f;
   // leere letzte Zeile: nicht ausgefuellt, kein Fehler
   const zeilen = e.zeilen.filter((z, i) => i === 0 || z.bis.trim() || z.beschreibung.trim() || z.bodenart !== UNKLASSIFIZIERT);
-  const schichten = zeilen.map((z, i) => ({ von: zahl(i ? zeilen[i - 1].bis : e.von), bis: zahl(z.bis), bodenart: z.bodenart, beschreibung: z.beschreibung }));
+  const schichten = zeilen.map((z, i) => ({ von: zahl(i ? zeilen[i].von ?? zeilen[i - 1].bis : e.von), bis: zahl(z.bis), bodenart: z.bodenart, beschreibung: z.beschreibung }));
   const ops: Op[] = e.nurSchichten
     ? schichten.map((s) => ({ op: "schicht_ergaenzen", id: e.id!, seite: e.seite, ...s }))
     : [{ op: "bohrung_ergaenzen", ...(e.id ? { id: e.id } : { dokument: e.dokument }), seite: e.seite, code: e.code, gok: zahl(e.gok),
@@ -138,7 +140,8 @@ function schichtZeilen() {
     <table class="tabelle">
       <thead><tr><th>von [m]</th><th>bis [m]</th><th>Bodenart</th><th>Beschreibung wie im Gutachten</th><th></th></tr></thead>
       <tbody>${e.zeilen.map((z, i) => html`<tr>
-        <td>${i ? html`<output class="tief">${e.zeilen[i - 1].bis || "–"}</output>` : html`<input type="number" step="0.01" min="0" class="tief" name="von"
+        <td>${i && z.von === undefined ? html`<output class="tief">${e.zeilen[i - 1].bis || "–"}</output>`
+          : i ? html`<input type="number" step="0.01" min="0" class="tief" name="von" title="Lücke zur vorigen Schicht" .value=${live(z.von!)} @input=${setzen(z, "von")}>` : html`<input type="number" step="0.01" min="0" class="tief" name="von"
             .value=${live(e.von)} @input=${(ev: Event) => { e.von = (ev.target as HTMLInputElement).value; }}>`}</td>
         <td><input type="number" step="0.01" min="0" class="tief" name="bis" .value=${live(z.bis)} @input=${setzen(z, "bis")} @keydown=${weiter(i)}></td>
         <td><select aria-label="Bodenart" @change=${setzen(z, "bodenart")}>${bodenartOptionen(z.bodenart)}</select></td>
@@ -159,8 +162,9 @@ export function vonHandFormular() {
         <h2>${e.nurSchichten ? `${e.code}: Schichten ergänzen` : e.id ? `${e.code}: Angaben ändern` : "Bohrung ergänzen"} ${hilfe("von_hand")}</h2>
         <p class="leise klein">${dok.datei} · Der Eintrag heißt überall „von Hand“ mit dieser Seite und ist danach zu prüfen wie jede gelesene Schicht.</p>
         <div class="felder">
-          ${dok.seiten || dok.pdf ? feld("Seite im PDF", html`<input type="number" min="1" max=${dok.seiten ?? nothing} step="1" class="kurz" name="seite" .value=${live(String(e.seite))}
-            @change=${(ev: Event) => { e.seite = Math.min(dok.seiten ?? 1e5, Math.max(1, Math.round(Number((ev.target as HTMLInputElement).value) || 1))); neu(); }}>`) : nothing}
+          ${dok.seiten || dok.pdf ? feld("Seite im PDF", html`<input type="number" min="1" max=${dok.seiten ?? nothing} step="1" class="kurz" name="seite" .value=${live(getippt.get("seite") ?? String(e.seite))}
+            @input=${(ev: Event) => getippt.set("seite", (ev.target as HTMLInputElement).value)}
+            @change=${(ev: Event) => { getippt.delete("seite"); e.seite = Math.min(dok.seiten ?? 1e5, Math.max(1, Math.round(Number((ev.target as HTMLInputElement).value) || 1))); neu(); }}>`) : nothing}
           ${e.nurSchichten ? nothing : html`
             ${feld("Bezeichnung", eingabe("code", "z. B. BK 7", "text"))}
             ${feld("GOK [m NHN]", eingabe("gok", "unbekannt"))}
@@ -212,8 +216,10 @@ export function abgleichZeilen() {
   return html`${alle.map((a) => html`
     <div class="abgleich klein">
       <label>${alle.length > 1 ? `${a.datei}: ` : ""}Bohrungen im Gutachten
-        <input type="number" min="0" step="1" class="tief" placeholder="Zahl" aria-label=${`Bohrungen im Gutachten ${a.datei}`} .value=${live(text(a.laut_gutachten))}
-          @change=${(e: Event) => aendern([{ op: "bohrungen_im_gutachten", dokument: a.dokument, wert: zahl((e.target as HTMLInputElement).value) }], { leise: true })}></label>
+        <input type="number" min="0" step="1" class="tief" placeholder="Zahl" aria-label=${`Bohrungen im Gutachten ${a.datei}`}
+          .value=${live(getippt.get(`${S.sig}/${a.dokument}`) ?? text(a.laut_gutachten))}
+          @input=${(e: Event) => getippt.set(`${S.sig}/${a.dokument}`, (e.target as HTMLInputElement).value)}
+          @change=${(e: Event) => { getippt.delete(`${S.sig}/${a.dokument}`); void aendern([{ op: "bohrungen_im_gutachten", dokument: a.dokument, wert: zahl((e.target as HTMLInputElement).value) }], { leise: true }); }}></label>
       ${hilfe("abgleich")}
       <span class=${a.stimmt === null ? "leise" : a.stimmt ? "ok" : "warn"}>${a.stimmt === null ? "" : a.stimmt ? "✓ " : "⚠ "}${a.text}${a.von_hand ? ` · ${a.von_hand} von Hand ergänzt` : ""}</span>
       <button class="link" @click=${() => bohrungErgaenzen(a.dokument)}>+ Bohrung ergänzen</button>
