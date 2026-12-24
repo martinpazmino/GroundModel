@@ -16,6 +16,8 @@ export const TEXTE = {
   gok: ["GOK", "Ansatzhöhe der Bohrung in m NHN. Aus dem PDF oder hier eingetragen (manuell). Ohne GOK bei allen Bohrungen rechnet das Modell relativ (Gelände = 0 m)."],
   koordinaten: ["Koordinaten", "Rechts- und Hochwert der Bohrung; leer lassen, wenn die Lage im Schritt Lage auf dem Plan gesetzt wird."],
   entfernen: ["Entfernen", "Die Bohrung kommt nicht ins Modell (sie bleibt in der Liste unter „Entfernt“ und lässt sich wiederherstellen)."],
+  von_hand: ["Von Hand ergänzen", "Für eine Bohrung oder Schicht, die im Gutachten steht und nicht gelesen wurde. Die Seite gehört dazu: nur so lässt sich der Eintrag nachprüfen. IFC, Paket und Prüfbericht nennen ihn „von Hand“."],
+  abgleich: ["Bohrungen im Gutachten", "Wie viele Bohrungen nennt das Gutachten? Die Zahl steht im Anlagenverzeichnis, im Text oder auf dem Lageplan (ohne Rammsondierungen und Drucksondierungen). Die App vergleicht sie mit dem Projekt: eine nicht gelesene Bohrung fällt sonst nicht auf."],
   quelle: ["Quelle im PDF", "Die Seite des Gutachtens, auf der die Bohrung erkannt wurde; der Rahmen zeigt die gewählte Schicht."],
   lage_art: ["Art der Lage", "Koordinaten: Bohrungen mit Rechts-/Hochwert (aus dem PDF, eingetragen oder auf dem Lageplan gesetzt). Reihe: ohne Koordinaten nebeneinander mit Abständen bzw. Stationen aus dem Längsschnitt."],
   unterlage: ["Unterlage", "Lageplan (Draufsicht) oder Längsschnitt (Seitenansicht) als PDF. Er liegt im Viewer unter den Bohrungen; nach dem Kalibrieren werden die Bohrungen daraufgezogen."],

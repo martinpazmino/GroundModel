@@ -44,7 +44,7 @@
    "ops": ["bohrung_ergaenzen", "schicht_ergaenzen", "schicht_entfernen", "bohrungen_im_gutachten"],
    "beweis": {"tests": ["tests/test_von_hand.py::test_fehlende_bohrung_nachtragen_pruefen_und_exportieren", "tests/test_von_hand.py::test_schicht_nachtragen_haelt_die_haken_der_anderen",
                         "tests/test_von_hand.py::test_abgleich_sagt_was_fehlt_und_haelt_den_entwurf"],
-              "e2e": []}},
+              "e2e": ["Von Hand: fehlende Bohrung ergänzt, Abgleich stimmt, noch nicht geprüft", "Von Hand: Schicht unter der letzten ergänzt und wieder entfernt"]}},
   {"id": "lage-plan", "name": "Lageplan kalibrieren, Bohrungen setzen, ziehen und zuordnen", "schritt": "Lage", "erweitert": false,
    "doku": "docs/20_lage_pruefung_viewer.md",
    "routen": ["POST /api/projekt/{sig}/unterlage", "POST /api/projekt/{sig}/unterlage/seite", "DELETE /api/projekt/{sig}/unterlage"],

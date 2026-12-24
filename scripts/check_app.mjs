@@ -13,7 +13,7 @@
 //   D  Laengsschnitt: 1:500/1:100, Bezugspunkt (Station/Hoehe), sperren, Bohrungen auf ihre Saeule ziehen (GOK aus dem
 //      PDF bleibt), Einheit umbenennen, Modell im Viewer, einchecken, IFC mit Bodenansprache; BoreholeML ohne
 //      Koordinaten gesperrt
-//   E  PDF-Beispiel: Extraktion mit Fortschritt, Quelle der Schicht im PDF
+//   E  PDF-Beispiel: Extraktion mit Fortschritt, Quelle der Schicht im PDF; Bohrung und Schicht von Hand (D120)
 //   F  Standort ohne Gutachten (echter Dienst NRW, Netz): Projekt am Punkt, Bohrungen der Laender uebernehmen (ganz
 //      im Lageplan, Nullpunkt bleibt am Standort), Modell als Vorerkundung in Kopf, Modell-Schritt, Bericht und
 //      Viewer, Modell ganz im Bild mit der Kamera ausserhalb; Start mit zwei Wegen, Erweitertes eingeklappt
@@ -727,6 +727,51 @@ try {
   }, null, 60000).then(() => true).catch(() => false);
   pruefe("PDF ausgewertet (Fortschritt) und Schicht im PDF markiert", bild, `Fortschritt sichtbar: ${fortschritt}`);
   await page.screenshot({ path: `${aus}/E1_quelle.png` });
+  // Von Hand (D120): das Gutachten nennt eine Bohrung mehr, sie wird neben der PDF-Seite eingetragen, geprueft, bleibt kenntlich
+  const n0 = (await stand()).z.bohrungen.length;
+  await page.locator(".abgleich input").fill(String(n0 + 1));
+  await page.locator(".abgleich input").press("Tab");
+  const fehlt = await page.waitForSelector(".abgleich .warn", { timeout: 30000 }).then((e) => e.textContent()).catch(() => "");
+  await page.getByRole("button", { name: "+ Bohrung ergänzen" }).click();
+  await page.locator(".von-hand input[name=code]").fill("B 99");
+  await page.locator(".von-hand input[name=gok]").fill("5.4");
+  const bis = page.locator(".von-hand input[name=bis]"), text = page.locator(".von-hand input[name=beschreibung]");
+  await bis.nth(0).fill("6");
+  await text.nth(0).fill("Mittelsand, feinsandig");
+  await page.locator(".von-hand select[aria-label=Bodenart]").nth(0).selectOption("Sand");
+  await text.nth(0).press("Enter");
+  await bis.nth(1).fill("2");                              // Tippfehler: hoeher als die vorige Schicht
+  const vorher = fehler.length;
+  await page.getByRole("button", { name: "Ergänzen", exact: true }).click();
+  const meldung = await page.locator(".meldung", { hasText: "tiefer" }).first().waitFor({ timeout: 30000 }).then(() => true).catch(() => false);
+  await ruhe(300);
+  // die Ablehnung ist gewollt: genau eine 400 des Servers ist hier kein Seitenfehler, alles andere bleibt einer
+  const abgelehnt = fehler.length === vorher + 1 && / 400 /.test(fehler[vorher]);
+  if (abgelehnt) fehler.pop();
+  pruefe("Von Hand: unbrauchbare Tiefe abgelehnt, das Eingetippte bleibt stehen",
+    abgelehnt && meldung && (await page.locator(".von-hand input[name=code]").inputValue()) === "B 99" && (await stand()).z.bohrungen.length === n0);
+  await bis.nth(1).fill("9.5");
+  await text.nth(1).fill("Geschiebemergel, steif");
+  await warte(() => { const i = document.querySelector(".quelle-spalte .pdf-seite img"); return i && i.complete && i.naturalWidth > 0; }, null, 60000).catch(() => {});
+  await page.screenshot({ path: `${aus}/E2_von_hand.png` });
+  await page.getByRole("button", { name: "Ergänzen", exact: true }).click();
+  await warte(() => !document.querySelector(".von-hand") && document.querySelector(".detail-kopf h2")?.textContent === "B 99", null, 30000).catch(() => {});
+  const neue = await bohrung("B 99");
+  pruefe("Von Hand: fehlende Bohrung ergänzt, Abgleich stimmt, noch nicht geprüft",
+    fehlt.includes("nicht im Projekt") && neue?.schichten_n === 2 && neue.schichten_geprueft === 0 && !!neue.von_hand
+    && (await page.locator(".abgleich .ok").textContent()).includes("1 von Hand ergänzt"), fehlt);
+  await page.locator(".bliste li").first().click();
+  await warte(() => document.querySelector(".detail-kopf h2")?.textContent !== "B 99", null, 30000).catch(() => {});
+  const nSch = await page.locator(".schichten tbody tr").count();
+  await page.getByRole("button", { name: "+ Schicht ergänzen" }).click();
+  const von = Number(await page.locator(".von-hand input[name=von]").inputValue());
+  await page.locator(".von-hand input[name=bis]").fill(String(von + 1));
+  await page.getByRole("button", { name: "Ergänzen", exact: true }).click();
+  await warte((n) => document.querySelectorAll(".schichten tbody tr").length === n + 1, nSch, 30000).catch(() => {});
+  const dazu = await page.locator(".schichten tbody tr", { hasText: "von Hand, S. 1" }).count();
+  await page.locator(".schichten tbody tr", { hasText: "von Hand, S. 1" }).getByRole("button", { name: /entfernen/ }).click();
+  await warte((n) => document.querySelectorAll(".schichten tbody tr").length === n, nSch, 30000).catch(() => {});
+  pruefe("Von Hand: Schicht unter der letzten ergänzt und wieder entfernt", von > 0 && dazu === 1 && (await page.locator(".schichten tbody tr").count()) === nSch, `ab ${von} m`);
 
   // ---------------------------------------------------------------- F: Standort ohne Gutachten (echter Dienst NRW, Marl)
   // Beispiel Dortmund: Projekt am Punkt im Schritt Lage, ohne Lageplan-Abschnitte (der Punkt ist georeferenziert)
