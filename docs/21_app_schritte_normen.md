@@ -1,7 +1,7 @@
 ---
 title: "21 Step app, norms for the description and new calibration"
 date: 2026-10-28
-updated: 2026-11-05
+updated: 2026-12-24
 tags: [app, norms, din4023, iso14688, din18196, calibration, ifc, thatopen, fastapi, 3d-tiles, cesium, geoldg, ui, laender]
 aliases: [Schritt-App, Normen-DB, App v3]
 ---
@@ -116,6 +116,28 @@ The open state stays while working (a re-render does not close what the user ope
 - **Source in the PDF.** Page of the Gutachten with the column of the Bohrung and the chosen Schicht
   marked, with zoom. In the examples that only bring the JSON, only the column is shown.
 - **Fields of the Bohrung**: GOK, coordinates, EPSG, Ø of the column.
+
+### 2.0 By hand: what the Gutachten has and the reading missed
+
+The reading can miss a Bohrung or a Schicht. Until D120 the project could not hold it: the only way was to leave the
+Bohrung out. Now ([`ui/von_hand.py`](../ui/von_hand.py), D120):
+
+- **Bohrungen im Gutachten**: a person types how many Bohrungen the Gutachten names; the app compares. Too few or too
+  many keeps the model a draft (§5.6); without the number the line says *nicht angegeben* and blocks nothing. A Bohrung
+  removed on purpose counts as explained, one that two Gutachten share is missing in neither. A code read without
+  Schichten is not in the model and is named, with *Schichten ergänzen* in the list. The app does **not** guess that a
+  page was missed.
+- **+ Bohrung ergänzen** / **+ Schicht ergänzen**: a form beside the page of the Gutachten. The page is part of the entry.
+  Each row starts where the one above ends. Unknown stays empty (GOK, coordinates); nothing is filled in.
+- **Origin**: `herkunft` *Gutachten (von Hand)*, method *von Hand*, page *n*. It is in the step, the IFC (`Quelle`), the
+  package for GroundTunnel (`herkunft.json`), the AGS4 (`LOCA_REM`, `GEOL_REM`) and the Prüfbericht. What GroundModel
+  writes as BoreholeML has no field for the origin of a Bohrung, so there it is not visible.
+- **Review**: an entry is never reviewed by itself. Changing the whole entry (*Angaben ändern*) opens the review of the
+  Bohrung again. Correcting one value of an entry changes the entry; it is not a correction of the Gutachten.
+- **Refused**, with the reason, and nothing changes: a code that exists already, Schichten that overlap or go upwards, a
+  page the PDF does not have, one coordinate without the other, a Bohrung of a Land or a Standort.
+- A Schicht added between read ones does not move the review marks and corrections of the others.
+- The file of the reading (`docs.json`) is never changed; the entries are in the project (`hand`).
 
 ### 2.1 Plausibility report per Bohrung
 
@@ -1022,9 +1044,9 @@ stays as *Modellbericht (JSON)* under *Erweitert*.
 
 | Section | Says |
 |---|---|
-| Grundlage | documents, Bohrungen read, in the model and not in the model (each with its reason), EPSG |
+| Grundlage | documents, Bohrungen read and entered by hand, the count against the Gutachten, in the model and not in the model (each with its reason), EPSG |
 | Prüfung | how many Schichten were reviewed one by one, per Bohrung, in bulk, or not at all; Schichten without a Bodenart |
-| Von Hand geändert | every correction with the value of the Gutachten, the value entered and the source |
+| Von Hand geändert und ergänzt | every correction with the value of the Gutachten, the value entered and the source; Bohrungen and Schichten entered by hand, with the page (§2.0) |
 | Annahmen | the hints of the project and of the modeller (assumed Lage, relative heights, coarsened grid …) |
 | Unsicherheit | farthest nearest neighbour, how far the model reaches below each Endteufe, boundaries known only as a minimum depth |
 | Stand, Freigabe | the last Einchecken, the fingerprint of the inputs, empty lines for name, function, date, signature |
@@ -1035,8 +1057,8 @@ stays as *Modellbericht (JSON)* under *Erweitert*.
   Prüfbericht carry `_ENTWURF` in the file name and the sheet names the reason (`pj.entwurf_gruende`). The same reason
   travels in the ZIP packages: as a hint in `herkunft.json` (GroundTunnel), under `offen` in the manifest (AGSi), in the
   file names (GeolDG). The IFC itself is unchanged.
-- Limit: a Bohrung the reading missed is not in the sheet. The sheet says so and asks for the comparison with the
-  Gutachten.
+- Limit: a Bohrung the reading missed is not in the sheet. The sheet compares with the number of Bohrungen a person took
+  from the Gutachten (§2.0); without that number it says that the comparison is missing.
 
 ## 6. IFC: the description on every Schicht
 

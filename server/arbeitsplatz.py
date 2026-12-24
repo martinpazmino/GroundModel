@@ -37,6 +37,7 @@ from ui import plausibilitaet as pb
 from ui import projekt as pj
 from ui import pruefbericht
 from ui import sondierung as sd
+from ui import von_hand as vh
 
 _GEODATEN = str(Path(__file__).resolve().parents[1] / "services" / "geodaten")
 if _GEODATEN not in sys.path:
@@ -235,8 +236,9 @@ class Arbeitsplatz:
                     p = self._stand_lesen(datei)
             if p is not None and not p.name:
                 p.name = pj.neues_projekt(docs, sig).name
-            docs = self._mit_fremd(sig, docs)
-            self._projekte[sig] = (docs, p or pj.neues_projekt(docs, sig))
+            docs = copy.deepcopy(self._mit_fremd(sig, docs))
+            p = p or pj.neues_projekt(docs, sig)
+            self._projekte[sig] = (vh.einsetzen(docs, p), p)
             self.sichern(sig)
         return sig
 
@@ -247,7 +249,8 @@ class Arbeitsplatz:
                 raise KeyError(sig)
             docs = self._mit_fremd(sig, json.loads((ordner / "docs.json").read_text(encoding="utf-8")))
             p = self._stand_lesen(ordner / "projekt.json") if (ordner / "projekt.json").exists() else None
-            self._projekte[sig] = (docs, p or pj.neues_projekt(docs, sig))
+            p = p or pj.neues_projekt(docs, sig)
+            self._projekte[sig] = (vh.einsetzen(docs, p), p)
         return self._projekte[sig]
 
     @staticmethod
@@ -471,7 +474,7 @@ class Arbeitsplatz:
                 fremd = len(json.loads((ordner.parent / "fremd.json").read_text(encoding="utf-8"))["boreholes"])
             except (OSError, ValueError, KeyError):
                 fremd = 0
-            n = sum(len(x["boreholes"]) for x in docs) + fremd
+            n = sum(len(x["boreholes"]) for x in docs) + fremd + len((d.get("hand") or {}).get("bohrungen") or [])
             gep = sum(1 for o in d.get("bohrung", {}).values() if o.get("geprueft"))
             out.append({"signatur": ordner.parent.name, "name": d.get("name") or ordner.parent.name,
                         "dokumente": [x["document"]["file"] for x in docs], "bohrungen": n, "fremd": fremd, "geprueft": gep,
@@ -494,7 +497,8 @@ class Arbeitsplatz:
                     if m:
                         meldungen.append(m)
             except (ValueError, KeyError, TypeError, IndexError) as fehler:
-                self._projekte[sig] = (docs, pj.laden(sicherung))
+                p = pj.laden(sicherung)
+                self._projekte[sig] = (vh.einsetzen(docs, p), p)
                 raise ValueError(str(fehler).strip("'\"")) from fehler
             self.sichern(sig)
             return meldungen
@@ -542,7 +546,7 @@ class Arbeitsplatz:
                 "unterlage": u, "reihe": pj.reihe_liste(docs, p), "reihe_standard": p.reihe["standard"],
                 "vorgabe": p.vorgabe, "eincheckungen": p.eincheckungen,
                 "homogenbereiche": p.homogenbereiche, "hb_modell": p.hb_modell, "bodenkennwerte": p.bodenkennwerte,
-                "pruefstand": pj.pruefstand(docs, p),
+                "pruefstand": pj.pruefstand(docs, p), "abgleich": vh.abgleich(docs, p),
                 "plausibilitaet": pb.pruefen(docs, p),
                 "eingecheckt": pj.stand_text(letzter) if letzter else None,
                 "seit_einchecken_geaendert": pj.seit_einchecken_geaendert(docs, p, schluessel),
@@ -1037,6 +1041,7 @@ class Arbeitsplatz:
                                        version=VERSION, signatur=sig, ruecklink=ruecklink, jetzt=jetzt,
                                        nicht_im_modell=vorb.nicht_im_modell,
                                        hinweise_projekt=[f"Entwurf: {'; '.join(g)}." for g in [pj.entwurf_gruende(docs, p, schluessel)] if g]
+                                       + [h for h in vorb.hinweise if h.startswith(vh.HINWEIS)]
                                        + vorb.mehrfach + sd.kennung_hinweise(docs, p))
 
     UEBERGABE_S = 3600                                     # so lange kann GroundTunnel das Paket abholen
@@ -1351,7 +1356,7 @@ class Arbeitsplatz:
                     b["x"], b["crs_epsg"] = float(b["x"]) + v, system
             fremd["boreholes"] += neu
             json_schreiben(self.ordner(sig) / "fremd.json", fremd)
-            self._projekte[sig] = (gutachten + [fremd], p)
+            self._projekte[sig] = (vh.einsetzen(gutachten + [fremd], p), p)
             p.version += 1
             self.sichern(sig)
             fehlen = [i for doc in geholt for i in doc.get("fehlen", [])]

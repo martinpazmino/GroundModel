@@ -9,6 +9,7 @@ import math
 from html import escape
 
 from ui import projekt as pj
+from ui import von_hand as vh
 
 ART_TEXT = {"schicht": "einzeln geprüft", "bohrung": "je Bohrung geprüft", "alle": "gesammelt bestätigt",
             None: "geprüft, Art nicht festgehalten"}
@@ -56,17 +57,24 @@ def daten(docs: list[dict], p: pj.Projekt, vorb: pj.Vorbereitung, bericht: dict,
     namen = pj.kennungen(docs, p)
     doppelt = pj.doppelte(docs)
     zaehler = {a: 0 for a in ART_TEXT}
-    offen, ohne_art, geaendert, dokumente = [], [], [], []
+    offen, ohne_art, geaendert, ergaenzt, dokumente = [], [], [], [], []
     drin = {b["code"] for b in bericht["bohrungen"]}           # gezaehlt wird, was wirklich im Modell steht
-    for d in docs:
-        dokumente.append({"datei": d["document"]["file"], "seiten": d["document"].get("pages"), "bohrungen": len(d["boreholes"])})
+    abgleich = {z["dokument"]: z for z in vh.abgleich(docs, p)}
+    for i, d in enumerate(docs):
+        hand = sum(bool(b.get("von_hand")) for b in d["boreholes"])
+        dokumente.append({"datei": d["document"]["file"], "seiten": d["document"].get("pages"),
+                          "bohrungen": len(d["boreholes"]) - hand, "von_hand": hand, "abgleich": abgleich.get(i)})
     for bid, _, b in pj.bohrungen(docs):
         name = namen.get(bid, b["code"])
         if name not in drin or not pj.wert(p, bid, b, "modell", doppelt):
             continue
         geaendert += _aenderungen(docs, p, bid, b, name)
+        if b.get("von_hand"):
+            ergaenzt.append(f"{name} (ganze Bohrung, {len(b['layers'])} Schichten{vh.seite_text(b)})")
         for k, ly in enumerate(b.get("layers") or []):
             ort = f"{name} {_m(pj.zahl(pj.schicht_wert(p, bid, k, ly, 'oben')))}–{_m(pj.zahl(pj.schicht_wert(p, bid, k, ly, 'unten')))} m"
+            if ly.get("von_hand") and not b.get("von_hand"):
+                ergaenzt.append(f"{ort} (eine Schicht{vh.seite_text(ly)})")
             if pj.schicht_unklassifiziert(p, bid, k, ly):
                 ohne_art.append(ort)
             if pj.schicht_geprueft(p, bid, b, k, ly):
@@ -84,8 +92,8 @@ def daten(docs: list[dict], p: pj.Projekt, vorb: pj.Vorbereitung, bericht: dict,
         "eingecheckt": pj.stand_text(letzter) if letzter else None,
         "dokumente": dokumente, "im_modell": len(bericht["bohrungen"]),
         "nicht_im_modell": vorb.nicht_im_modell + bericht["ausgeschlossen"],
-        "pruefung": zaehler, "offen": offen, "ohne_bodenart": ohne_art, "geaendert": geaendert,
-        "annahmen": list(dict.fromkeys(vorb.hinweise + bericht["hinweise"])),
+        "pruefung": zaehler, "offen": offen, "ohne_bodenart": ohne_art, "geaendert": geaendert, "ergaenzt": ergaenzt,
+        "annahmen": [h for h in dict.fromkeys(vorb.hinweise + bericht["hinweise"]) if not h.startswith(vh.HINWEIS)],
         "unsicherheit": {"lage_aussage": bericht["pruefungen"]["lage_aussage"], "abstand": None if reihe else _abstand(vorb, namen),
                          "extrapoliert": darunter, "anteil": bericht["pruefungen"]["anteil_unter_endteufe"], "zensiert": bericht["pruefungen"]["zensurpunkte"]},
     }
@@ -117,14 +125,17 @@ def html(d: dict) -> str:
                    f"{_liste([f'{c} ({pj.de(t, 1)} m)' for c, t in u['extrapoliert'].items()])}. "
                    f"Das sind {pj.de(100 * u['anteil'], 0)} % des Modellvolumens (Endteufe zwischen den Bohrungen interpoliert).</li>")
     uns.append(f"<li>{u['zensiert']} Schichtgrenzen liegen tiefer als die Bohrung reicht (nur als Mindesttiefe bekannt).</li>" if u["zensiert"] else "")
-    uns.append("<li>Bohrungen, die beim Lesen nicht erkannt wurden, stehen hier nicht. Vollständigkeit mit dem Gutachten vergleichen.</li>")
+    if any(x["abgleich"] and x["abgleich"]["stimmt"] is None for x in d["dokumente"]):
+        uns.append("<li class='w'>Bohrungen, die beim Lesen nicht erkannt wurden, stehen hier nicht. Die Zahl der Bohrungen im Gutachten ist nicht angegeben.</li>")
     aend = "".join(f"<tr><td>{escape(a['wo'])}</td><td>{escape(a['was'])}</td><td>{escape(str(a['alt']))}</td>"
                    f"<td><b>{escape(str(a['neu']))}</b></td><td>{escape(a['quelle'])}</td></tr>" for a in d["geaendert"])
-    aend = f"<table><tr><th>Ort</th><th>Größe</th><th>Gutachten</th><th>Modell</th><th>Quelle</th></tr>{aend}</table>" if aend else "<p>Keine.</p>"
+    aend = f"<table><tr><th>Ort</th><th>Größe</th><th>Gutachten</th><th>Modell</th><th>Quelle</th></tr>{aend}</table>" if aend else "<p>Keine gelesenen Werte geändert.</p>"
     raus = "".join(f"<li>{escape(str(r['code']))}: {escape(str(r['grund']))}</li>" for r in d["nicht_im_modell"])
     # der Pruefstand zaehlt alle gewaehlten Bohrungen, dieser Bericht nur die im Modell: sonst widersprechen sich die Zahlen
     zusatz = " (zählt auch gewählte Bohrungen, die noch nicht im Modell stehen)" if d["eingecheckt"] and d["nicht_im_modell"] else ""
-    dok = "".join(f"<li>{escape(x['datei'])}{f', {x['seiten']} Seiten' if x['seiten'] else ''}: {x['bohrungen']} Bohrungen gelesen</li>" for x in d["dokumente"])
+    dok = "".join(f"<li>{escape(x['datei'])}{f', {x['seiten']} Seiten' if x['seiten'] else ''}: {x['bohrungen']} Bohrungen gelesen{f", {x['von_hand']} von Hand ergänzt" if x['von_hand'] else ''}</li>"
+                  + (f"<li{'' if x['abgleich']['stimmt'] else ' class=w'}>Abgleich: {escape(x['abgleich']['text'])}</li>" if x["abgleich"] else "") for x in d["dokumente"])
+    ergaenzt = f"<p><b>Von Hand ergänzt ({len(d['ergaenzt'])}), nicht aus dem PDF gelesen:</b> {_liste(d['ergaenzt'], 40)}</p>" if d["ergaenzt"] else ""
     annahmen = "".join(f"<li>{escape(a)}</li>" for a in d["annahmen"]) or "<li>Keine gemeldet.</li>"
     return f"""<!doctype html><html lang="de"><head><meta charset="utf-8"><title>Prüfbericht {escape(d['projekt'] or '')}</title><style>
 @page{{size:A4;margin:16mm}}body{{font:12.5px/1.42 system-ui,sans-serif;color:#1c2127;max-width:178mm;margin:16px auto;padding:0 8px}}
@@ -136,7 +147,7 @@ h1{{font-size:20px;margin:0 0 4px}}h2{{font-size:14px;margin:13px 0 4px;border-b
 <div class="stand">{escape(stand)}</div>
 <h2>1 Grundlage</h2><ul>{dok}<li>{d['im_modell']} Bohrungen im Modell, {len(d['nicht_im_modell'])} nicht im Modell</li>{raus}
 <li>Koordinatensystem: {f"EPSG:{d['epsg']}" if d['epsg'] else 'keines'}. Höhensystem: im Projekt nicht festgelegt.</li></ul>
-<h2>2 Prüfung</h2><ul>{pruef}</ul><h2>3 Von Hand geändert ({len(d['geaendert'])})</h2>{aend}
+<h2>2 Prüfung</h2><ul>{pruef}</ul><h2>3 Von Hand geändert ({len(d['geaendert'])}) und ergänzt ({len(d['ergaenzt'])})</h2>{ergaenzt}{aend}
 <h2>4 Annahmen und Hinweise</h2><ul>{annahmen}</ul><h2>5 Unsicherheit</h2><ul>{''.join(uns)}</ul>
 <h2>6 Stand</h2><ul><li>{escape(d['eingecheckt'] or 'nicht eingecheckt')}{zusatz}</li><li>Fingerabdruck der Eingaben {escape(d['modell'])}, Modellierer {escape(d['modellierer'])}</li></ul>
 <h2>7 Freigabe</h2><p>Freigabe durch den Baugrundgutachter. Die App gibt nichts frei.</p>

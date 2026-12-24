@@ -6,6 +6,9 @@ the version is the app version shown in the footer (`server/api.py`, `VERSION`).
 ## [Unreleased]
 
 ### Added
+- Bohrungen and Schichten by hand (D120, docs/21 §2.0): a form beside the page of the Gutachten, marked *von Hand* with the
+  page in the step, the IFC, the package and the Prüfbericht, open for review. The number of Bohrungen in the Gutachten is
+  compared with the project; a difference keeps the model a draft.
 - What no Bohrung reached is marked (D119, docs/18 §3.1): hatched below the Endteufen in the 3D model and the section, the
   share of every volume in the table, the sidebar, the IFC, AGSi, the Modelldokumentation and the Prüfbericht. With an
   assumed Lage a band stands over the model and no volume is given.

@@ -58,6 +58,7 @@ class Vorbereitung:
     mehrfach: list[str] = field(default_factory=list)      # Bezeichnungen, die zwei Bohrungen tragen, mit Kennungen
 
 from ui import sondierung as sd  # noqa: E402
+from ui import von_hand as vh  # noqa: E402
 
 
 @dataclass
@@ -91,6 +92,8 @@ class Projekt:
     hb_modell: str | None = None            # ATV, nach der das IFC nur aus Homogenbereichen besteht (None = Einheiten)
     bodenkennwerte: dict | None = None      # {Einheit: 'Datei#Index'} Kennwert-Zeile des Gutachtens (Issue #18)
     sondierung: dict[str, dict] = field(default_factory=dict)  # id -> {geprueft, modell, x, y, gok, epsg, quelle} (#27)
+    hand: dict = field(default_factory=lambda: {"bohrungen": [], "schichten": {}})   # von Hand ergaenzt (ui/von_hand.py)
+    laut_gutachten: dict[str, int] = field(default_factory=dict)   # Dokumentindex -> Zahl der Bohrungen im Gutachten
     angelegt: str = ""
     geaendert: str = ""
 
@@ -315,6 +318,12 @@ def _wasserstand_text(g: dict) -> str:
     return f"{float(g['depth']):.2f} m ({zusatz})"
 
 
+def _seite(x: dict) -> int | None:
+    """Seite im PDF (ab 1); None, wenn die Quelle keine Seiten hat (BoreholeML, Datei)."""
+    seite = (x.get("provenance") or [{}])[0].get("page")
+    return None if seite is None else int(seite) + 1
+
+
 def bohrungen_liste(docs: list[dict], p: Projekt) -> list[dict]:
     """Eine Zeile je Bohrung (wirksame Werte, Pruef- und Warnzaehler)."""
     doppelt = doppelte(docs)
@@ -332,7 +341,7 @@ def bohrungen_liste(docs: list[dict], p: Projekt) -> list[dict]:
         gok = zahl(wert(p, bid, b, "gok"))
         out.append({
             "id": bid, "code": b["code"], "dokument": d["document"]["file"],
-            "seite": int((b.get("provenance") or [{}])[0].get("page", 0) or 0) + 1,
+            "seite": _seite(b),
             "modell": modell, "entfernt": not modell, "geprueft": bool(wert(p, bid, b, "geprueft")),
             "gok": gok, "gok_pdf": b.get("gok_nhn") is not None,
             "gok_quelle": gok_quelle(p, bid, b),
@@ -350,7 +359,7 @@ def bohrungen_liste(docs: list[dict], p: Projekt) -> list[dict]:
             "grundwasser": ", ".join(_wasserstand_text(g) for g in b.get("groundwater") or []) or
                            (b.get("groundwater_status") or ""),
             "durchmesser": zahl(wert(p, bid, b, "durchmesser")),
-            "doppelt_in": doppelt.get(bid),
+            "doppelt_in": doppelt.get(bid), "von_hand": vh.angaben(b),
             "hinweise": hinweise})
     return out
 
@@ -370,10 +379,11 @@ def schichten_liste(docs: list[dict], p: Projekt, bid: str) -> list[dict]:
                     "bodenart": art, "farbe": bodenart_farbe(art),
                     "geprueft": schicht_geprueft(p, bid, b, k, ly),
                     "korrigiert": any(s in lo for s in ("oben", "unten", "bodenart")),
+                    "von_hand": bool(ly.get("von_hand")),
                     "unklassifiziert": art == UNKLASSIFIZIERT, "offen": schicht_offen(p, bid, b, k, ly),
                     "konfidenz": ly.get("confidence"), "beschreibung": ly.get("description_raw") or "",
                     "hinweise": list(ly.get("issues") or []),
-                    "quelle": {"dokument": d["document"]["file"], "seite": int(pv.get("page") or 0) + 1,
+                    "quelle": {"dokument": d["document"]["file"], "seite": _seite(ly),
                                "bbox": pv.get("bbox"), "methode": pv.get("method")},
                     "norm": {"benennung": norm.benennung, "din4023": norm.din4023, "iso14688": norm.iso14688,
                              "bodengruppe": norm.bodengruppe, "konsistenz": norm.konsistenz, "lagerung": norm.lagerung,
@@ -686,12 +696,22 @@ def aendern(docs: list[dict], p: Projekt, op: dict) -> str:
     meldung = ""
     if art == "bohrung":
         _bohrung_setzen(docs, p, bid, op["feld"], op.get("wert"))
+        vh.festschreiben(docs, p, bid)
         meldung = f"{code}: {op['feld']} übernommen"
+    elif art == "bohrung_ergaenzen":                      # steht im Gutachten, wurde nicht gelesen (D120)
+        meldung = vh.bohrung(docs, p, op)
+    elif art == "schicht_ergaenzen":
+        meldung = vh.schicht(docs, p, op)
+    elif art == "schicht_entfernen":                      # nur eine von Hand ergaenzte
+        meldung = vh.schicht_weg(docs, p, bid, int(op["k"]))
+    elif art == "bohrungen_im_gutachten":
+        meldung = vh.anzahl(docs, p, op)
     elif art in ("entfernen", "wiederherstellen"):
         _bohrung_setzen(docs, p, bid, "modell", art == "wiederherstellen")
         meldung = f"{code} {'aus dem Modell entfernt' if art == 'entfernen' else 'wieder im Modell'}"
     elif art == "schicht":
         _schicht_setzen(docs, p, bid, int(op["k"]), op["feld"], op.get("wert"))
+        vh.festschreiben(docs, p, bid)
         meldung = f"{code}, Schicht {int(op['k']) + 1}: {op['feld']} übernommen"
     elif art == "vorschlag":                              # Deutung nach Norm fuer eine unklassifizierte Schicht
         ly = _bohrung(docs, bid)["layers"][int(op["k"])]
@@ -701,6 +721,7 @@ def aendern(docs: list[dict], p: Projekt, op: dict) -> str:
         if not vs:
             raise ValueError("kein Vorschlag nach Norm")
         _schicht_setzen(docs, p, bid, int(op["k"]), "bodenart", vs["klasse"])
+        vh.festschreiben(docs, p, bid)
         meldung = f"{code}, Schicht {int(op['k']) + 1}: {vs['klasse']} übernommen ({vs['din4023']})"
     elif art == "bohrung_pruefen":
         alle_schichten_pruefen(docs, p, bid, bool(op.get("wert", True)))
@@ -1152,6 +1173,7 @@ def modell_eingabe(docs: list[dict], p: Projekt, e: Einstellungen | None = None)
         d["boreholes"] = [b for b in d["boreholes"] if not b.pop("_raus", False)]
     mehrfach = ei.eindeutige_codes(neu)                  # gleiche Bezeichnung in zwei Gutachten: wie kennungen()
     hinweise += mehrfach
+    hinweise += vh.hinweis([b for _, b in gewaehlt])
 
     ohne_gok = [b for _, b in gewaehlt if b.get("gok_nhn") is None]
     if ohne_gok and e.gok_relativ and len(ohne_gok) == len(gewaehlt):
@@ -1382,6 +1404,7 @@ def entwurf_gruende(docs: list[dict], p: Projekt, modell: str | None) -> list[st
     Paket mit: wer nur das ZIP hat, sieht die Oberflaeche nicht."""
     g, n = pruefstand(docs, p)["schichten"]
     out = [f"{n - g} von {n} Schichten nicht geprüft"] if g < n else []
+    out += [z["text"] for z in vh.abgleich(docs, p) if z["stimmt"] is False]
     if not p.eincheckungen:
         out.append("Stand nicht eingecheckt")
     elif seit_einchecken_geaendert(docs, p, modell):
