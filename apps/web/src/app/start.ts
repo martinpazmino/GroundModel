@@ -72,6 +72,8 @@ function kopf() {
             <summary title="Projekt">⋯</summary>
             <div class="menue-inhalt" @click=${menueZu}>
               <button @click=${() => gehe("gutachten")}>Anderes Projekt öffnen</button>
+              <a href=${api.projektdateiUrl(S.sig, false)} download title="Gelesene Bohrungen, Korrekturen, Prüfung, Lage und Verlauf, ohne die PDFs">Projekt als Datei sichern</a>
+              <a href=${api.projektdateiUrl(S.sig, true)} download title="Dazu das Gutachten und der Plan als PDF">Projekt als Datei sichern, mit PDFs</a>
               <button @click=${zuruecksetzen}>Alle Korrekturen verwerfen …</button>
               <a href="viewer.html" target="_blank" rel="noopener">Viewer allein öffnen</a>
               <a href="dienste.html" target="_blank" rel="noopener">Dienste der Länder (Werkzeug)</a>
@@ -95,7 +97,7 @@ document.addEventListener("click", (ev) => {
 
 async function zuruecksetzen() {
   if (!S.sig || !confirm("Alle Korrekturen, Lagen, Prüfhaken und Eincheckungen dieses Projekts verwerfen – auch "
-    + "übernommene Bohrungen der Länder, DGM und Gebäude? Der Name bleibt.")) return;
+    + "übernommene Bohrungen der Länder, DGM und Gebäude? Der Name und der Verlauf bleiben.")) return;
   const z = await versuchen(() => api.zuruecksetzen(S.sig));
   if (z) await oeffnen(S.sig, z.standort ? "lage" : "bohrungen");        // Standort: weiter mit den Diensten
 }

@@ -13,12 +13,13 @@ import binascii
 import os
 import re
 import secrets
+import tempfile
 import unicodedata
 import urllib.parse
 from pathlib import Path
 
 from fastapi import FastAPI, File, Form, Request, UploadFile
-from fastapi.responses import JSONResponse, Response
+from fastapi.responses import JSONResponse, Response, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
@@ -26,6 +27,7 @@ from ui import pipeline as pl
 
 from .arbeitsplatz import BEISPIELE, HAUPTBEISPIEL, STANDORT_BEISPIELE, Arbeitsplatz, bohrdaten
 from . import dienste_werkzeug as werkzeug
+from . import projektdatei
 
 DIST = Path(__file__).resolve().parents[1] / "apps" / "web" / "dist"
 VERSION = "3.0"
@@ -236,6 +238,11 @@ def app_erstellen(arbeit: Path | None = None, passwort: str | None = None, max_m
             raise ValueError("bitte PDF-Dateien hochladen (oder eine Extraktion als JSON, Bohrungen als BoreholeML)")
         return ap.extrahieren(inhalt, ocr and pl.ocr_verfuegbar(), standort.strip() or None).als_dict()
 
+    @app.post("/api/projektdatei")
+    def projektdatei_oeffnen(datei: UploadFile = File(...)):
+        """Projekt aus einer Projektdatei anlegen (D122); entpackt hoechstens das Zehnfache einer Anfrage."""
+        return projektdatei.oeffnen(ap, datei.file, 10 * max_mb, VERSION)
+
     @app.post("/api/standort")
     def standort(s: Standort):
         """Projekt an einem Punkt ohne Gutachten (Vorerkundung, docs/23 §2.3)."""
@@ -287,6 +294,29 @@ def app_erstellen(arbeit: Path | None = None, passwort: str | None = None, max_m
     def aendern(sig: str, a: Aenderungen):
         meldungen = ap.aendern(sig, a.ops)
         return {"meldungen": meldungen, "zustand": ap.zustand(sig)}
+
+    @app.get("/api/projekt/{sig}/projektdatei")
+    def projektdatei_sichern(sig: str, pdf: bool = False):
+        """Projekt als eine Datei; pdf: mit dem Gutachten und dem Plan. Zwischendatei ohne Namen: es bleibt nichts liegen."""
+        zwischen = tempfile.TemporaryFile()
+        try:
+            _, name = projektdatei.sichern(ap, sig, zwischen, pdf, VERSION)
+        except BaseException:
+            zwischen.close()
+            raise
+        groesse = zwischen.tell()
+        zwischen.seek(0)
+
+        def stuecke():
+            with zwischen:
+                while block := zwischen.read(projektdatei.BLOCK):
+                    yield block
+        return StreamingResponse(stuecke(), media_type="application/zip", headers={
+            "Content-Disposition": herunterladen(name), "Content-Length": str(groesse)})
+
+    @app.get("/api/projekt/{sig}/verlauf")
+    def verlauf(sig: str):
+        return ap.verlauf(sig)                             # was sich geaendert hat, ohne Personen (D123)
 
     @app.post("/api/projekt/{sig}/zuruecksetzen")
     def zuruecksetzen(sig: str):

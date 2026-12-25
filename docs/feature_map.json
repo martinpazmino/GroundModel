@@ -171,6 +171,21 @@
    "beweis": {"tests": ["tests/test_server.py::test_im_netz_anmeldung_lebenszeichen_und_upload_grenze",
                         "tests/test_server.py::test_anmeldung_benutzer_fehlerhafte_koepfe_und_umgebung",
                         "tests/test_online.py::test_ganzer_ablauf_mit_nachgebautem_cloudflared"],
-              "e2e": []}}
+              "e2e": []}},
+  {"id": "projektdatei", "name": "Projektdatei: Projekt sichern und auf einem anderen Rechner öffnen", "schritt": "Start", "erweitert": true,
+   "doku": "docs/21_app_schritte_normen.md",
+   "routen": ["GET /api/projekt/{sig}/projektdatei", "POST /api/projektdatei"],
+   "ops": [],
+   "beweis": {"tests": ["tests/test_projektdatei.py::test_dasselbe_projekt_auf_einem_anderen_rechner",
+                        "tests/test_projektdatei.py::test_manipulierte_datei_legt_nichts_ab",
+                        "tests/test_projektdatei.py::test_vorhandenes_projekt_bleibt"],
+              "e2e": ["Projektdatei: sichern"]}},
+  {"id": "verlauf", "name": "Verlauf der Änderungen: was, wo, von, auf, wann (ohne Person)", "schritt": "Modell", "erweitert": true,
+   "doku": "docs/21_app_schritte_normen.md",
+   "routen": ["GET /api/projekt/{sig}/verlauf"],
+   "ops": [],
+   "beweis": {"tests": ["tests/test_verlauf.py::test_jede_operation_kommt_im_verlauf_vor",
+                        "tests/test_verlauf.py::test_feld_der_bohrung_mit_ort_altem_und_neuem_wert"],
+              "e2e": ["Verlauf: Änderung"]}}
  ]
 }

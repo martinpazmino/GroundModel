@@ -14,5 +14,8 @@ Only the latest `main` receives fixes.
   except the health check `/gesund` ([docs/22 §8](docs/22_deployment.md#8-security-data-and-license)).
 - Run it on a network only with that password and with HTTPS (platform, reverse proxy or Cloudflare
   tunnel).
-- Uploaded PDFs, projects and IFC files stay in the work folder (`GEO_AGENT_ARBEIT`); protect and back
-  up that folder like the Gutachten themselves.
+- Uploaded PDFs, the text recognised in them, projects and IFC files stay in the work folder (`GEO_AGENT_ARBEIT`);
+  protect and back up that folder like the Gutachten themselves. Deleting the last project with a PDF deletes the PDF and
+  its recognised text.
+- A Projektdatei (`.groundmodel.zip`) holds the data of the Gutachten, with the PDFs only on request. Its checksums find
+  damage, not manipulation: open only files from people you trust.

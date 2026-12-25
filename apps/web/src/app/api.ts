@@ -264,6 +264,11 @@ export interface VirtuelleBohrung {
   hinweise?: string[]; herkunft?: string;
 }
 
+/** Eine Aenderung im Verlauf (D123): Angabe, Orte, alter und neuer Wert; oder ein Ereignis (text). Ohne Person. */
+export type VerlaufWert = string | number | boolean | null;
+export interface VerlaufEintrag { zeit: string; text?: string; feld?: string; orte?: string[]; von?: VerlaufWert; auf?: VerlaufWert }
+export interface Verlauf { eintraege: VerlaufEintrag[]; unlesbar: number }
+
 export type Op = Record<string, unknown> & { op: string };
 export type { Kalibrierung };
 
@@ -307,6 +312,14 @@ export const api = {
     anfrage<{ projekt: string; vorhanden: boolean }>("/api/standort", json({ x, y, epsg, name })),
   standortPunkt: (laenge: number, breite: number, epsg?: number) =>
     anfrage<StandortPunkt>(`/api/standort/punkt?laenge=${laenge}&breite=${breite}${epsg ? `&epsg=${epsg}` : ""}`),
+  projektdateiUrl: (sig: string, pdf: boolean) => `/api/projekt/${sig}/projektdatei${pdf ? "?pdf=true" : ""}`,
+  projektdateiOeffnen(datei: File) {
+    const f = new FormData();
+    f.append("datei", datei, datei.name);
+    return anfrage<{ projekt: string; name: string; gesichert: string; schritt: string; hinweise: string[] }>(
+      "/api/projektdatei", { method: "POST", body: f });
+  },
+  verlauf: (sig: string) => anfrage<Verlauf>(`/api/projekt/${sig}/verlauf`),
   auftrag: (id: string) => anfrage<Auftrag>(`/api/auftrag/${id}`),
   zustand: (sig: string) => anfrage<Zustand>(`/api/projekt/${sig}`),
   aendern: (sig: string, ops: Op[]) => anfrage<{ meldungen: string[]; zustand: Zustand }>(`/api/projekt/${sig}/aendern`, json({ ops })),

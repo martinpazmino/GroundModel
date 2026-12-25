@@ -12,6 +12,8 @@ Ablage unter ARBEIT (ui/pipeline.py, mit GEO_AGENT_ARBEIT festlegbar):
   projekte/<signatur>/fremd.json     uebernommene Bohrungen der Laender: weiteres Dokument hinter docs.json (die
                                      Signatur bleibt die der Gutachten; die Kennungen "Dokument:Bohrung" bleiben fest)
   projekte/<signatur>/gebaeude.json  LoD2-Gebaeude der Laender um das Projekt (Kopf in projekt.json, docs/23 P4)
+  projekte/<signatur>/verlauf.jsonl  was sich geaendert hat, je Eintrag eine Zeile, nur angehaengt (ui/verlauf.py, D123)
+  ocr/<sha>/                         erkannter Text je Seitenbild eines PDFs (geht mit dem Gutachten, D121)
 """
 from __future__ import annotations
 
@@ -37,6 +39,7 @@ from ui import plausibilitaet as pb
 from ui import projekt as pj
 from ui import pruefbericht
 from ui import sondierung as sd
+from ui import verlauf
 from ui import von_hand as vh
 
 _GEODATEN = str(Path(__file__).resolve().parents[1] / "services" / "geodaten")
@@ -79,7 +82,7 @@ def bereitschaft_lesbar(plan: dict) -> dict:
 
 
 BEISPIELE = {
-    "beispielvortrieb": ("Beispielvortrieb – Ground Family, synthetisch: 16 Bohrungen entlang eines Vortriebs, weiter "
+    "beispielvortrieb": ("Beispielvortrieb – Ground Family, synthetisch: 17 Bohrungen entlang eines Vortriebs, weiter "
                          "in GroundTunnel und GroundML", "beispielvortrieb.json"),
     "berlin": ("Berlin V-67b-VE – echte Daten, georeferenziert (7 Bohrungen)", "berlin_v67b.json"),
     "talheim": ("Talheim – echte Daten ohne Koordinaten (Reihe)", "talheim.json"),
@@ -104,6 +107,7 @@ STANDORT_BEISPIELE = {
 MODELLE_IM_SPEICHER = 6
 IFC_STAND = 3               # steigt, wenn dasselbe Modell ein anderes IFC ergibt: der Viewer nimmt sonst das abgelegte
 SHA16 = re.compile(r'"(?:sha256|sha)": "([0-9a-f]{16})')     # Dateien der Ablage heissen nach den ersten 16 Zeichen
+OCR_ALT = re.compile(r"[0-9a-f]{32}_\d+\.json")            # erkannter Text je Seitenbild, bis D121 ohne Ordner je PDF
 DGM_IM_SPEICHER = 2
 
 
@@ -119,6 +123,9 @@ def extraktion_aus_json(daten: bytes) -> list[dict]:
                            for d in docs):
         raise ValueError("JSON ist keine Extraktion (document, boreholes)")
     for d in docs:
+        if d["document"].get("sha256") not in (None, "") and not pl.ist_pruefsumme(d["document"]["sha256"]):
+            raise ValueError(f"JSON: document.sha256 von {d['document']['file']} ist keine Prüfsumme (64 Zeichen 0–9, a–f); "
+                             "ohne das PDF leer lassen")
         for nr, b in enumerate(d["boreholes"], start=1):
             _bohrung_pruefen(nr, b)
     return docs
@@ -198,6 +205,7 @@ class Arbeitsplatz:
         for unter in ("modelle", "unterlagen", "seiten"):
             (self.web / unter).mkdir(parents=True, exist_ok=True)
         self._projekte: dict[str, tuple[list[dict], pj.Projekt]] = {}
+        self._abbilder: dict[str, dict] = {}              # wirksame Werte beim letzten Speichern, fuer den Verlauf
         self._sperren: dict[str, threading.RLock] = {}
         self._sperre = threading.Lock()
         self._extraktion = threading.Lock()               # der Extraktor ist nicht fuer parallele Laeufe gebaut
@@ -237,10 +245,21 @@ class Arbeitsplatz:
             if p is not None and not p.name:
                 p.name = pj.neues_projekt(docs, sig).name
             docs = copy.deepcopy(self._mit_fremd(sig, docs))
-            p = p or pj.neues_projekt(docs, sig)
+            neu, p = p is None, p or pj.neues_projekt(docs, sig)
             self._projekte[sig] = (vh.einsetzen(docs, p), p)
+            self._abbilder.setdefault(sig, verlauf.abbild(docs, p))
+            if neu:
+                self.ereignis(sig, "Projekt angelegt")
             self.sichern(sig)
         return sig
+
+    def vorhanden(self, sig: str) -> dict | None:
+        """Name und letzte Aenderung, wenn es das Projekt hier schon gibt (auch als Stand der App v2)."""
+        ordner = self.ordner(sig)
+        if not any(f.exists() for f in (ordner / "docs.json", ordner / "projekt.json", ordner.with_name(f"{sig}.json"))):
+            return None
+        return next(({"name": x["name"], "geaendert": x["geaendert"]} for x in self.liste() if x["signatur"] == sig),
+                    {"name": sig, "geaendert": ""})
 
     def laden(self, sig: str) -> tuple[list[dict], pj.Projekt]:
         if sig not in self._projekte:
@@ -251,6 +270,7 @@ class Arbeitsplatz:
             p = self._stand_lesen(ordner / "projekt.json") if (ordner / "projekt.json").exists() else None
             p = p or pj.neues_projekt(docs, sig)
             self._projekte[sig] = (vh.einsetzen(docs, p), p)
+            self._abbilder.setdefault(sig, verlauf.abbild(docs, p))
         return self._projekte[sig]
 
     @staticmethod
@@ -282,8 +302,31 @@ class Arbeitsplatz:
         return docs + [json.loads(datei.read_text(encoding="utf-8"))] if datei.exists() else docs
 
     def sichern(self, sig: str) -> None:
-        _, p = self._projekte[sig]
+        """Stand ablegen und in den Verlauf schreiben, was sich seit dem letzten Mal geaendert hat (D123)."""
+        docs, p = self._projekte[sig]
         json_schreiben(self.ordner(sig) / "projekt.json", pj.speichern(p))
+        alt, neu = self._abbilder.get(sig), verlauf.abbild(docs, p)
+        self._abbilder[sig] = neu
+        if alt is not None and (eintraege := verlauf.vergleichen(alt, neu)):
+            self._in_verlauf(sig, eintraege)
+
+    def ereignis(self, sig: str, text: str) -> None:
+        self._in_verlauf(sig, [{"text": text}])
+
+    def _in_verlauf(self, sig: str, eintraege: list[dict]) -> None:
+        datei = self.ordner(sig) / "verlauf.jsonl"
+        if not datei.exists() and eintraege[0].get("text") != "Projekt angelegt":     # Projekt aus einer frueheren Version
+            eintraege = [{"text": "Hier beginnt der Verlauf; Änderungen davor stehen nicht darin"}, *eintraege]
+        datei.parent.mkdir(parents=True, exist_ok=True)
+        verlauf.anhaengen(datei, eintraege)
+
+    def verlauf(self, sig: str) -> dict:
+        """Aenderungen des Projekts, die neueste zuerst."""
+        with self.sperre(sig):
+            self.laden(sig)
+            datei = self.ordner(sig) / "verlauf.jsonl"
+            eintraege, unlesbar = verlauf.lesen(datei.read_text(encoding="utf-8", errors="replace")) if datei.exists() else ([], 0)
+            return {"eintraege": eintraege[::-1], "unlesbar": unlesbar}
 
     def zuruecksetzen(self, sig: str) -> None:
         """Alle Korrekturen, Lagen, Pruefhaken und Eincheckungen verwerfen."""
@@ -298,36 +341,44 @@ class Arbeitsplatz:
             if pj.standort_von(docs):                         # Standort: weiter mit den Diensten im Schritt Lage
                 p.schritt = "lage"
             self._projekte[sig] = (docs, p)
+            self.ereignis(sig, "Alle Korrekturen verworfen; was dadurch anders ist:")
             self.sichern(sig)
 
-    def loeschen(self, sig: str) -> None:
+    def loeschen(self, sig: str, dateien: set[str] = frozenset()) -> None:
+        """dateien: weitere Dateien der Ablage (erste 16 Zeichen der Pruefsumme), die mitgehen, wenn sie niemand nennt."""
         with self.sperre(sig):
             text = "".join(f.read_text(encoding="utf-8", errors="replace")
                            for f in (self.ordner(sig) / "docs.json", self.ordner(sig) / "projekt.json") if f.exists())
             self._projekte.pop(sig, None)
+            self._abbilder.pop(sig, None)
             shutil.rmtree(self.ordner(sig), ignore_errors=True)
             (self.arbeit / "projekte" / f"{sig}.json").unlink(missing_ok=True)   # alter Stand: kaeme sonst wieder
             for f in (self.web / "modelle").glob(f"{sig}_*.ifc"):
                 f.unlink(missing_ok=True)
-        self._loeschen_offen |= set(SHA16.findall(text))
+        self._loeschen_offen |= set(SHA16.findall(text)) | dateien
         self._ablage_aufraeumen()
 
     def _ablage_aufraeumen(self) -> None:
-        """Dateien geloeschter Projekte entfernen (Gutachten, Extraktion, Seitenbilder, Unterlagen), wenn kein anderes
-        Projekt sie nennt. Laeuft gerade eine Extraktion, holt sie das am Ende nach: sie koennte dasselbe PDF lesen.
-        Der OCR-Zwischenspeicher je Seitenbild gehoert keinem Projekt und bleibt."""
+        """Dateien geloeschter Projekte entfernen (Gutachten, Extraktion, erkannter Text, Seitenbilder, Unterlagen), wenn
+        kein anderes Projekt sie nennt. Laeuft gerade eine Extraktion, holt sie das am Ende nach: sie koennte dasselbe PDF
+        lesen. Erkannter Text frueherer Staende liegt ohne Zuordnung direkt in ocr/: er kann von diesem Gutachten sein und
+        wird nicht mehr gelesen, also geht er mit (D121)."""
         if not self._loeschen_offen or any(not a.fertig for a in self._auftraege.values()):
             return
         rest = "".join(f.read_text(encoding="utf-8", errors="replace")
                        for f in (self.arbeit / "projekte").rglob("*.json*") if f.is_file())
         for sha in list(self._loeschen_offen):
             if sha not in rest:
-                shutil.rmtree(self.arbeit / "pdf" / sha, ignore_errors=True)
+                for unter in ("pdf", "ocr"):
+                    shutil.rmtree(self.arbeit / unter / sha, ignore_errors=True)
                 for ordner, muster in ((self.arbeit / "json", f"{sha}*.json"), (self.arbeit / "unterlagen", f"{sha}.pdf"),
                                        (self.web / "seiten", f"{sha}_*.png"), (self.web / "unterlagen", f"{sha}_*.png")):
                     for f in ordner.glob(muster):
                         f.unlink(missing_ok=True)
             self._loeschen_offen.discard(sha)
+        for f in (self.arbeit / "ocr").glob("*.json"):
+            if OCR_ALT.fullmatch(f.name):
+                f.unlink(missing_ok=True)
 
     # ------------------------------------------------------------ Standort (ohne Gutachten, docs/23 §2.3, P5)
     @staticmethod
@@ -1142,8 +1193,10 @@ class Arbeitsplatz:
             docs, p = self.laden(sig)
             alt = p.unterlage or {}
             if daten is None:
-                if not alt.get("pdf"):
+                if not alt:
                     raise ValueError("keine Unterlage")
+                if not alt.get("pdf"):                    # aus einer Projektdatei ohne PDFs: nur das Bild der Seite
+                    raise ValueError("Das PDF des Plans ist nicht auf diesem Rechner; für eine andere Seite den Plan neu laden")
                 daten = Path(alt["pdf"]).read_bytes()
                 name = alt["name"]
             sha = hashlib.sha256(daten).hexdigest()[:16]

@@ -19,6 +19,8 @@
 //      im Lageplan, Nullpunkt bleibt am Standort), Modell als Vorerkundung in Kopf, Modell-Schritt, Bericht und
 //      Viewer, Modell ganz im Bild mit der Kamera ausserhalb; Start mit zwei Wegen, Erweitertes eingeklappt
 //   G  Werkzeug „Dienste der Länder“: alle 16 Laender je Thema, Eintrag bearbeiten und verwerfen (nie speichern)
+//   H  Verlauf (D123): eine Aenderung mit altem und neuem Wert, zieht bei offener Liste nach; Projektdatei (D122):
+//      sichern, bei vorhandenem Projekt abgelehnt, nach dem Loeschen wieder geoeffnet mit demselben Pruefstand
 //
 //   python -m server --port 8511 --kein-browser --arbeit <leerer-ordner>     (in einem zweiten Terminal)
 //   python scripts/testplan.py <plaene>
@@ -998,6 +1000,44 @@ try {
       (await page.locator(".nur-lesen").count()) === 1 && (await page.locator(".editor input[name=titel]").isDisabled()));
   }
   await page.screenshot({ path: `${aus}/G_dienste.png` });
+
+  // ---------------------------------------------------------------- H: Verlauf und Projektdatei
+  await startseite();
+  const frage = (weg, methode, daten) => page.evaluate(async ([w, m, d]) => (await fetch(w, { method: m,
+    headers: { "Content-Type": "application/json" }, body: d ? JSON.stringify(d) : undefined })).json(), [weg, methode, daten]);
+  const hSig = (await frage("/api/beispiel", "POST", { name: "demo" })).projekt;
+  await frage(`/api/projekt/${hSig}/aendern`, "POST", { ops: [{ op: "bohrung", id: "0:0", feld: "gok", wert: 41.25 }] });
+  await page.goto(`${url}/#/${hSig}/modell`);
+  await warte(modellDa);
+  await aufklappen("Verlauf der Änderungen");
+  await page.waitForSelector(".verlauf li", { timeout: 15000 });
+  const eintrag = async () => (await page.locator(".verlauf li").first().innerText()).replace(/\s+/g, " ");
+  const gok = await eintrag();
+  await page.getByRole("button", { name: "Stand einchecken" }).click();
+  await warte(() => /Eingecheckt/.test(document.querySelector(".verlauf li")?.textContent ?? ""), null, 15000);
+  pruefe("Verlauf: Änderung mit Ort, altem und neuem Wert, zieht nach dem Einchecken nach",
+    /GOK in m NHN · B 1 38 → 41,25/.test(gok) && !/undefined|null/.test(await page.locator(".verlauf").innerText()), gok);
+  await page.screenshot({ path: `${aus}/H_verlauf.png` });
+  await page.locator(".menue summary").click();
+  const [sicherung] = await Promise.all([page.waitForEvent("download"),
+    page.getByRole("link", { name: "Projekt als Datei sichern", exact: true }).click()]);
+  const projektdatei = `${aus}/${sicherung.suggestedFilename()}`;
+  await sicherung.saveAs(projektdatei);
+  const vorherH = (await frage(`/api/projekt/${hSig}`, "GET")).pruefstand;
+  await startseite();
+  await aufklappen("anderen Rechner");
+  await page.setInputFiles(".projektdatei input", projektdatei);
+  await page.waitForSelector(".meldung.fehler", { timeout: 15000 });
+  const abgelehntH = await page.locator(".meldung.fehler").first().innerText();
+  const f400 = fehler.findLastIndex((f) => /status of 400/.test(f));          // die Ablehnung ist erwartet
+  if (f400 >= 0) fehler.splice(f400, 1);
+  await frage(`/api/projekt/${hSig}`, "DELETE");
+  await page.setInputFiles(".projektdatei input", projektdatei);
+  await warte((s) => window.app?.sig === s && window.app.z, hSig, 30000);
+  const nachherH = (await stand()).z;
+  pruefe("Projektdatei: sichern, vorhandenes Projekt nicht überschrieben, danach mit demselben Prüfstand geöffnet",
+    /\.groundmodel\.zip$/.test(projektdatei) && /gibt es hier schon/.test(abgelehntH) && nachherH.eincheckungen.length === 1 &&
+    JSON.stringify(nachherH.pruefstand) === JSON.stringify(vorherH), JSON.stringify(nachherH.pruefstand));
 } finally {
   const fehlgeschlagen = pruefungen.filter((p) => !p.ok);
   console.log(`\n${pruefungen.length - fehlgeschlagen.length}/${pruefungen.length} Pruefungen bestanden`);

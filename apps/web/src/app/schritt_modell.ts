@@ -2,6 +2,7 @@
 import { analyseViewerTeil } from "./analyse";
 import { html, nothing } from "lit";
 import { api, type GeoldgFrist, type Uebergabe } from "./api";
+import { verlaufTeil } from "./verlauf";
 import { hilfe } from "./hilfe";
 import { prozent } from "../anteil";
 import { S, aendern, gehe, modellRechnen, versuchen, zustandUebernehmen, neu, melden } from "./store";
@@ -260,6 +261,7 @@ export function schrittModell() {
               <li><b>v${e.nr}</b> ${e.zeit} · ${e.stand.bohrungen[0]}/${e.stand.bohrungen[1]} Bohrungen, ${e.stand.schichten[0]}/${e.stand.schichten[1]} Schichten
                 ${e.kommentar ? html`<div class="leise klein">${e.kommentar}</div>` : nothing}</li>`)}</ul>
           </details>` : nothing}
+        ${verlaufTeil()}
       </section>
 
       ${groundTunnelTeil()}
