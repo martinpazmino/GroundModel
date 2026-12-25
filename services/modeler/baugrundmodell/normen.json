@@ -212,9 +212,11 @@
   "nebenanteil_woerter": {"torfig": "h", "muddig": "o", "anmoorig": "h"},
   "stufen": {
     "sehr schwach": {"zeichen": "''", "rang": 1, "beleg": "praxis"},
-    "schwach":      {"zeichen": "'",  "rang": 2, "anteil": "gering (Richtwert < 15 %)", "beleg": "DIN4023"},
-    "":             {"zeichen": "",   "rang": 3, "anteil": "mittel (Richtwert 15-30 %)", "beleg": "DIN4023"},
-    "stark":        {"zeichen": "̅", "rang": 4, "anteil": "hoch (Richtwert > 30 %)", "beleg": "DIN4023", "hinweis": "Ueberstrich; in Text oft * oder ¯"},
+    "schwach":      {"zeichen": "'",  "rang": 2, "anteil": "gering (Richtwert < 15 %)", "beleg": "DIN4023",
+                     "hinweis": "Prozente nach DIN 4023 fuer grobkoernige Nebenanteile; Feinkorn: 5-15 % (DIN EN ISO 14688-2 Tab. B.1)"},
+    "":             {"zeichen": "",   "rang": 3, "anteil": "mittel (Richtwert 15-30 %)", "beleg": "DIN4023",
+                     "hinweis": "Prozente fuer grobkoernige Nebenanteile; Feinkorn: 15-40 % (DIN EN ISO 14688-2 Tab. B.1)"},
+    "stark":        {"zeichen": "̅", "rang": 4, "anteil": "hoch (Richtwert > 30 %)", "beleg": "DIN4023", "hinweis": "Ueberstrich; in Text oft * oder ¯. Prozent nur fuer grobkoernige Nebenanteile; bei Feinkorn: starker Einfluss, kein Anteil"},
     "sehr stark":   {"zeichen": "̿", "rang": 5, "beleg": "praxis", "hinweis": "doppelter Ueberstrich; in Text oft = oder **"},
     "?":            {"zeichen": "",   "rang": 0, "anteil": "ohne Angabe (als Nomen genannt)", "beleg": "praxis"}
   },

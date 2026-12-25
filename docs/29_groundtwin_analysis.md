@@ -254,9 +254,9 @@ consistent with the experiment of docs/30 §4.
 
 **Fines from the description** (entry `ansprache.feinkornanteil_klasse`, `normen.feinkorn_klasse`, 2026-11-28): the
 class of the DAUB fines row (< 5 / 5–15 / 15–40 / > 40 %) from the Ansprache. A fine main soil (Schluff, Ton) is
-> 40 % (DIN 18196). For Kies or Sand, the strongest fine secondary fraction sets the class by the DIN 4023 guide values:
-*schwach* < 15 % → 5–15 %, no qualifier 15–30 % → 15–40 %, *stark* > 30 % → 15–40 % *assumed*, because it can exceed
-40 %. With **no fines named** the class < 5 % is *assumed*: a short field description (Berlin: `Feinsand/grau/…`) may
+> 40 % (DIN 18196). For Kies or Sand, the strongest fine secondary fraction sets the class by the guide values of DIN EN
+ISO 14688-2 Table B.1: *schwach* → 5–15 %, no qualifier → 15–40 %; *stark* names an influence and no share → 15–40 %
+*assumed*, because it can exceed 40 % (source corrected in D124, classes unchanged). With **no fines named** the class < 5 % is *assumed*: a short field description (Berlin: `Feinsand/grau/…`) may
 simply not mention fines. The planner takes the quantities a project has only as an assumption
 (`planen(…, angenommen_im_projekt=…)`). An entry that uses them is at most *hinweisend* and names them. The server sets
 this for the fines class when at least one Schicht is assumed and there is no grading.
@@ -264,6 +264,35 @@ this for the fines class when at least one Schicht is assumed and there is no gr
 **Review:** accepted by the user on 2026-11-28, and D108 confirmed (D112).
 
 Tests: `tests/test_bereitschaft_app.py` and one end-to-end check.
+
+### 8.4 Sources not read: what public evidence supports (2026-12-25)
+
+Nine catalogue entries carry `verified: false`: the standards are paid and nobody has compared the entry with the text.
+This table says what a public source confirms and what a person with the standard still has to check. **No entry became
+`verified`**: a textbook that quotes a table is not the table.
+
+| Entry | Confirmed in a public source | Still to check in the standard |
+|---|---|---|
+| `ansprache.din4023_klasse` | Grain sizes of all fractions, the Kurzformen (G, S, U, T, X, Y, H, gG … fS, Mu, Lg, Mg, Löl, F) and the colours of Kies, Sand, Schluff, Ton, Torf, Sandstein, Kalkstein, Mergelstein, Mutterboden, Mudde: equal to [Möller], Tables 1-4, 1-5, 1-9, 1-10 (after DIN EN ISO 14688-1 and DIN 4023) | DIN 4023:2023-02. **Different**: [Möller] draws Steine and Blöcke yellow, the app beige (marked as display colour); it gives no Kurzform for Grob-, Mittel- and Feinschluff, the app uses gU, mU, fU |
+| `ansprache.feinkornanteil_klasse` | The four classes: [Möller], Table 1-6 (after DIN EN ISO 14688-2, Table B.1) and Table 1-7 | Whether the 2020-11 edition keeps these values. **Corrected**: the entry named the percentages of DIN 4023, which are for coarse Nebenanteile (D124) |
+| `ansprache.din18196_bodengruppe` | Mixed soils 5–40 % fines, fine soils > 40 %: [Möller], Table 1-7 | The groups and the limit at 15 % in the edition 2023-02, which replaced 2011-05 and revised the plasticity diagram. The app names no edition |
+| `ansprache.konsistenz_lagerung` | The five names and their hand tests: [Möller], §1.6.4 (after DIN EN ISO 14688-1) | The limits of I<sub>D</sub> (15 / 35 / 65 / 85 %) in DIN EN ISO 14688-2:2020-11, §5.2: no public page found that shows them. **To decide**: laboratory sheets have a class *sehr weich* (I<sub>c</sub> 0.25–0.50, [Bayern]); the app reads *sehr weich* as *weich*, which the DAUB table rates better for EPB than the class below 0.50 |
+| `labor.konsistenzzahl` | I<sub>c</sub> = (w<sub>L</sub> − w) / (w<sub>L</sub> − w<sub>P</sub>): [UniBw], after DIN 18122 | DIN EN ISO 17892-12, which replaced DIN 18122-1; how the water content is corrected for coarse grains (the entry corrects nothing) |
+| `labor.feinkornanteil` | Fines are ≤ 0.063 mm, Schluff plus Ton: [Möller], §1.2 and Table 1-4 | DIN EN ISO 17892-4: reading 0.063 mm from sieving or sedimentation |
+| `labor.durchlaessigkeit` | The test of DIN EN ISO 17892-11 gives k<sub>f</sub> after Darcy: [TUHH] | Reference temperature of the value the laboratory reports |
+| `hb.vorschlag`, `hb.kennwerte_ansprache` | Own rules on the VOB/C matrix. Four ATV were compared with the full text ([28 §10a](28_homogenbereiche.md)) | Seven ATV (DIN 18300 and GK 1, 18312, 18313, 18319, 18320, 18321) are read only from a figure. No public full table found; the app says so |
+
+Read on 2026-12-25, not kept in the repository:
+
+- [Möller]: G. Möller, *Geotechnik – Bodenmechanik*, 3rd edition, Ernst & Sohn 2016, chapter 1
+  ([sample of the publisher](https://application.wiley-vch.de/books/sample/343303155X_c01.pdf)). It quotes the editions
+  valid then, not the present ones.
+- [UniBw]: Universität der Bundeswehr München, *Bodenmechanisches Praktikum*, 2017
+  ([slides](https://www.unibw.de/geotechnik/praktikum/praktikum-1-2017.pdf)).
+- [TUHH]: Technische Universität Hamburg, Geotechnik und Baubetrieb,
+  [permeability test](https://www.tuhh.de/gbt/dienstleistungen/labor/klassifizierungsversuche/wasserdurchlaessigkeit).
+- [Bayern]: Regierung der Oberpfalz, planning file B 299, laboratory sheets
+  ([PDF](https://www.ropf.bayern.de/mam/service/planfeststellung_strassen/verfahren_aktuell/b299greisselbach/unterlagen/u_20_3_3_2_baugrund-konsistenz.pdf)).
 
 ## 9. Alternatives considered
 

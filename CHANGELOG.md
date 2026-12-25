@@ -6,6 +6,10 @@ the version is the app version shown in the footer (`server/api.py`, `VERSION`).
 ## [Unreleased]
 
 ### Added
+- Projektdatei (D122, docs/21 §1.3): a project as one ZIP to keep or to open on another computer, the PDFs only on
+  request; an existing project is never overwritten, a damaged or changed file leaves nothing behind.
+- Verlauf der Änderungen (D123, docs/21 §5.7): every change with time, place, old and new value, without naming a person.
+- What public sources confirm of the nine standards nobody has read, and what remains to check (docs/29 §8.4).
 - Protocol for the first session with a Geotechniker (docs/32) rewritten for the entry by hand, the hatching and the
   Prüfbericht: an exercise with a known truth, a criterion per task, what follows from each result. A report that is not
   public is no longer frozen in this repository. `scripts/sitzung_uebung.py` takes one Bohrung out of a read project.
@@ -181,6 +185,13 @@ the version is the app version shown in the footer (`server/api.py`, `VERSION`).
   never *bindig*.
 
 ### Fixed
+- **Text recognised by the OCR stayed on the disk after a project was deleted** (D121): it lay in one folder shared by all
+  PDFs. It now lies in one folder per PDF and is deleted with the last project that uses the PDF.
+- **An uploaded extraction could point to a PDF outside its folder** (D121): the checksum in the file was used as a file
+  name unchecked. Only 64 hexadecimal characters are accepted now.
+- The fines classes from the description named DIN 4023 as their source; its percentages are for coarse Nebenanteile. The
+  source is DIN EN ISO 14688-2 Table B.1 (D124). No class and no result changes.
+- The start page said that the Beispielvortrieb has 16 Bohrungen; it has 17.
 - **Numbers typed in the steps are no longer lost or changed when the page redraws** (M45,
   `tests/test_felder_der_seite.py`). It concerned 25 fields: GOK, coordinates, Tiefen, Reihe, settings, calibration.
   - a value typed while the page redrew, for example while the field before it was being saved, went back to the old one
