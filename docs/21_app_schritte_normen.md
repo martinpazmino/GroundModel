@@ -49,7 +49,11 @@ Data in `ARBEIT` (`%TEMP%\geo_agent`, or `GEO_AGENT_ARBEIT` / `--arbeit`):
 
 - `projekte/<signature>/docs.json`: the extraction, unchanged.
 - `projekte/<signature>/projekt.json`: corrections, Lage, review, in the `geo_agent-projekt/2` format.
+- `projekte/<signature>/verlauf.jsonl`: the change history, one entry per line (§5.7).
 - `web/`: IFC, images of the plan and pages of the Gutachten.
+- `pdf/<checksum>.pdf` and `ocr/<checksum>/`: the uploaded PDFs and the text the OCR recognised in them, one folder per
+  PDF. Both are deleted when the last project with that PDF is deleted (D121). `GEO_OCR_CACHE`, when set, is used
+  instead and is never cleaned up: it belongs to whoever set it.
 
 A project saved by app v2 (`projekte/<signature>.json`) is picked up automatically when the same PDF
 is opened.
@@ -65,6 +69,8 @@ The address `#/<project>/<step>/<Bohrung>` allows reloading or bookmarking witho
 | `GET …/bohrung/<id>`, `GET …/seite/<doc>/<page>` | Schichten with norm and proposal; page of the PDF (px per pt) |
 | `POST/DELETE …/unterlage`, `POST …/unterlage/seite` | Plan or section as PDF, page and view |
 | `POST …/modell`, `POST …/einchecken`, `GET …/export/<art>` | Model (cache by inputs), Prüfstand, downloads |
+| `GET …/verlauf` | Change history, newest first, with the number of unreadable lines (§5.7) |
+| `GET …/projektdatei?pdf=false`, `POST /api/projektdatei` | Save a project as one file; open such a file (§1.3) |
 
 ### 1.1 Start: two paths, Gutachten or Standort
 
@@ -91,7 +97,28 @@ source code (AGPL § 13).
 | Modell | Key figures, Reifegrad, Prüfstand with einchecken, **IFC** and **Prüfbericht (zum Drucken)** | Further exports (Modellbericht as JSON, Einheiten-Vorlage, Extraktion, Modell-Eingabe, Projektstand), 3D Tiles for Cesium, BoreholeML, GeolDG, Überhöhung; open when GeolDG dates are entered |
 
 The open state stays while working (a re-render does not close what the user opened). The menu ⋯ links the tool
-*Dienste der Länder*.
+*Dienste der Länder*, and saves the project as a file (§1.3).
+
+### 1.3 Projektdatei: a project on another computer
+
+*⋯ → Projekt als Datei sichern* writes one ZIP (`<name>_<date>.groundmodel.zip`, format `groundmodel-projekt/0.1`,
+[`server/projektdatei.py`](../server/projektdatei.py), D122). *Start → Projekt von einem anderen Rechner öffnen* reads it.
+
+| Goes along | Stays behind |
+|---|---|
+| Bohrungen as read, every correction, how each Schicht was reviewed, Lage, Einheiten, Einchecken | The model and the page images: they are computed again |
+| Imported Bohrungen of the Länder, DGM, buildings, the image of the plan with its scale | Paths of this computer |
+| The change history (§5.7) | The PDFs (Gutachten, plan), unless the second link *… mit PDFs* is used |
+
+- **An existing project is never overwritten.** The app names the date of both and stops; to take the state of the file,
+  save and delete the project here first.
+- **Everything is checked before anything is written**: only known names, size and SHA-256 of every file, the state of
+  the project (an unknown field means a newer version of the app: update, then open). When a step fails, nothing stays
+  behind. The file never decides where something is written.
+- The checksums show a damaged file. They are not a signature: a person who changes the file on purpose can change the
+  list too.
+- **Without the PDFs** the pages of the Gutachten are missing beside the Schichten; the app says so when opening.
+- The file holds the data of the Gutachten. It is as confidential as the Gutachten itself.
 
 ## 2. Bohrungen step: review and correct
 
@@ -1060,6 +1087,20 @@ stays as *Modellbericht (JSON)* under *Erweitert*.
 - Limit: a Bohrung the reading missed is not in the sheet. The sheet compares with the number of Bohrungen a person took
   from the Gutachten (§2.0); without that number it says that the comparison is missing.
 
+### 5.7 Verlauf: what changed
+
+*Modell → Prüfstand → Verlauf der Änderungen* (`GET /api/projekt/{sig}/verlauf`, [`ui/verlauf.py`](../ui/verlauf.py),
+D123) lists every change with the time, the place, the old and the new value: *GOK in m NHN · BK 3 · 38 → 41,25*. The same
+change at many places is one entry, and the places unfold.
+
+- It is not written by each function. Before and after every save the app compares the values in effect (as read plus
+  corrections). A new function cannot forget to report; a test runs every operation and expects an entry.
+- What only changes the view (Überhöhung, open step) is not listed. `OHNE_EINTRAG` names each such field with the reason.
+- **No person is named.** The app has no users, and the history is about the model, not about who worked when.
+- *Alle Korrekturen verwerfen* keeps the history and adds what it changed. Deleting the project deletes the history.
+- Projects from before this version start with an empty history. An unreadable line is counted and shown, never dropped
+  silently.
+
 ## 6. IFC: the description on every Schicht
 
 | Pset | Where | Content |
@@ -1109,7 +1150,9 @@ Long texts go as `IfcText` (`IfcLabel` is for short names). The IFC validates wi
 - **Norms.** The text of DIN 4023 / 14688 / 18196 is not available (paid).
   - Colours and Kurzzeichen come from secondary sources.
   - The abbreviations for consistency, colour and lime are `praxis`.
-  - The percentages of the degrees are indicative values.
+  - The percentages of the degrees are indicative values, and they differ: those of DIN 4023 are for coarse Nebenanteile,
+    the fines follow DIN EN ISO 14688-2 (D124). What public sources confirm is in
+    [29 §8.4](29_groundtwin_analysis.md#84-sources-not-read-what-public-evidence-supports-2026-12-25).
   - The ISO prefix is formed only from the strongest Nebenanteil.
 - **Lehm, Mergel, Schotter**: the proposal is uncertain or ambiguous and is marked.
 - **Map of the Standort**: WGS84 ≈ ETRS89 to about 1 m; basemap.de or OpenStreetMap must be reachable from the

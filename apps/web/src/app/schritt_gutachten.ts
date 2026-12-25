@@ -184,6 +184,28 @@ function projektZeilen(liste: typeof S.projekte) {
     </tr>`);
 }
 
+async function projektdateiOeffnen(feld: HTMLInputElement) {
+  const datei = feld.files?.[0];
+  feld.value = "";                                       // dieselbe Datei noch einmal waehlen loest sonst nichts aus
+  if (!datei) return;
+  const r = await versuchen(() => api.projektdateiOeffnen(datei), "Projektdatei wird geprüft …");
+  if (!r) return;
+  await projekteLaden();
+  await oeffnen(r.projekt);
+  melden(`Projekt „${r.name}“ geöffnet`, "ok");
+  for (const h of r.hinweise) melden(h, "warn", 12000);
+}
+
+function projektdatei() {
+  return html`
+    <details class="still projektdatei">
+      <summary>Projekt von einem anderen Rechner öffnen</summary>
+      <p class="leise klein">Dort im Menü ⋯ „Projekt als Datei sichern“ wählen, hier die Datei öffnen. ${hilfe("projektdatei")}</p>
+      <label class="datei-knopf"><input type="file" accept=".zip,application/zip" aria-label="Projektdatei öffnen"
+        @change=${(e: Event) => projektdateiOeffnen(e.target as HTMLInputElement)}>Projektdatei wählen …</label>
+    </details>`;
+}
+
 function zuletzt() {
   if (!S.projekte.length) return nothing;
   const kopf = html`<thead><tr><th>Projekt</th><th>Bohrungen</th><th>geprüft</th><th>geändert</th><th></th></tr></thead>`;
@@ -205,7 +227,7 @@ function hauptbeispiel() {
     <section class="hauptbeispiel">
       <div>
         <h3>Beispielvortrieb der Ground Family</h3>
-        <p class="leise">16 Bohrungen entlang eines erfundenen Vortriebs: hier das Baugrundmodell, in GroundTunnel die
+        <p class="leise">17 Bohrungen entlang eines erfundenen Vortriebs: hier das Baugrundmodell, in GroundTunnel die
           Ringe und die Daten der Maschine, in GroundML das daraus Gelernte – dasselbe Beispiel in allen drei Apps; der
           Schalter oben wechselt mit ihm.</p>
       </div>
@@ -251,6 +273,7 @@ export function schrittGutachten() {
       </div>
       ${hauptbeispiel()}
       ${zuletzt()}
+      ${projektdatei()}
       ${beispiele()}
       ${S.info ? html`<p class="leise klein impressum">GroundModel ${S.info.version} · Ground Family ·
         <a href="dienste.html" target="_blank" rel="noopener">Dienste der Länder</a> ·

@@ -1,11 +1,12 @@
 {
  "id": "ansprache.feinkornanteil_klasse",
- "version": "1.0.0",
+ "version": "1.0.1",
  "title": "Feinkornanteil als Klasse aus der Ansprache (ohne Siebanalyse)",
  "kind": "rule",
  "authority": "standard",
  "source": {
-  "citation": "DIN 4023 (Richtwerte der Nebenanteile: schwach < 15 %, ohne Stufe 15–30 %, stark > 30 %), DIN 18196 (feinkörnige Böden > 40 %); Stufen in normen.json",
+  "citation": "DIN EN ISO 14688-2 Tab. B.1 (Richtwerte: Feinkorn 5–15 % schwach schluffig/tonig, 15–40 % schluffig/tonig, > 40 % Hauptanteil), gelesen in Möller, Geotechnik – Bodenmechanik, 3. Aufl. 2016, Tab. 1-6, nicht in der Norm; DIN 18196 (feinkörnige Böden > 40 %)",
+  "url": "https://application.wiley-vch.de/books/sample/343303155X_c01.pdf",
   "verified": false
  },
  "inputs": {
@@ -22,7 +23,7 @@
  "validity": {},
  "uncertainty": {
   "model": "categorical",
-  "note": "Richtwerte der Ansprache, keine Messung; 'stark' kann ueber 40 % liegen (angenommen)"
+  "note": "Richtwerte der Ansprache, keine Messung; 'stark' nennt bei Feinkorn keinen Anteil, nur starken Einfluss, und kann ueber 40 % liegen (angenommen)"
  },
  "when_missing": {
   "boden.beschreibung": "block"

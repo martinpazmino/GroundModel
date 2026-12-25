@@ -667,8 +667,9 @@ def feinkorn_klasse(text: str | Deutung | None) -> dict | None:
     """Klasse des Feinkornanteils (< 0,063 mm) aus der Ansprache, fuer Vorauswahlen ohne Siebanalyse (#35).
 
     Feinkorn als Hauptanteil (Schluff, Ton) > 40 % (DIN 18196, feinkoernige Boeden); Kies oder Sand nach der Stufe des
-    staerksten feinkoernigen Nebenanteils mit den Richtwerten von DIN 4023 (schwach < 15 %, ohne Stufe 15–30 %,
-    stark > 30 %). Ohne genanntes Feinkorn ist die Klasse < 5 % nur **angenommen**: eine kurze Feldansprache nennt
+    staerksten feinkoernigen Nebenanteils mit den Richtwerten von DIN EN ISO 14688-2 Tab. B.1 (schwach 5–15 %, ohne
+    Stufe 15–40 %; D124). Die Prozente von DIN 4023 (schwach < 15 %, stark > 30 %) gelten nur fuer grobkoernige
+    Nebenanteile: 'stark' nennt bei Feinkorn keinen Anteil. Ohne genanntes Feinkorn ist die Klasse < 5 % nur **angenommen**: eine kurze Feldansprache nennt
     Feinkorn oft nicht. Fels, organische und kuenstliche Schichten ohne Material: None."""
     d = text if isinstance(text, Deutung) else deuten(text)
     klasse = (d.material or {}).get("klasse") or d.klasse
@@ -682,12 +683,12 @@ def feinkorn_klasse(text: str | Deutung | None) -> dict | None:
     a = max(fein, key=lambda x: _STUFEN.get(x.stufe, {}).get("rang", 0))
     if a.stufe in ("schwach", "sehr schwach"):
         return {"klasse": "5–15 %", "angenommen": a.stufe == "sehr schwach",
-                "beleg": f"{a.text}: DIN 4023 Richtwert < 15 %"}
+                "beleg": f"{a.text}: DIN EN ISO 14688-2 Tab. B.1, Richtwert 5–15 %"}
     if a.stufe == "":
-        return {"klasse": "15–40 %", "angenommen": False, "beleg": f"{a.text}: DIN 4023 Richtwert 15–30 %"}
+        return {"klasse": "15–40 %", "angenommen": False, "beleg": f"{a.text}: DIN EN ISO 14688-2 Tab. B.1, Richtwert 15–40 %"}
     if a.stufe in ("stark", "sehr stark"):
         return {"klasse": "15–40 %", "angenommen": True,
-                "beleg": f"{a.text}: DIN 4023 Richtwert > 30 % (kann über 40 % liegen)"}
+                "beleg": f"{a.text}: starker Einfluss, kein Anteil genannt (kann über 40 % liegen)"}
     return None                                    # als Nomen genannt, ohne Stufe: kein Anteil
 
 

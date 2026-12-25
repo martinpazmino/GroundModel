@@ -330,6 +330,10 @@ select.epsg { width: 100%; max-width: 24rem; }
 .export-liste { display: flex; flex-direction: column; gap: 0.35rem; }
 .export-liste .knopf { justify-content: flex-start; }
 .protokoll summary { cursor: pointer; font-size: 0.82rem; color: var(--leise); }
+.protokoll.verlauf ul { list-style: none; padding-left: 0; max-height: 24rem; overflow: auto; }
+.verlauf li { border-top: 1px solid var(--linie); padding-top: 0.3rem; overflow-wrap: anywhere; }
+.verlauf-orte { display: inline; }
+.verlauf-orte summary { display: inline; font-size: inherit; color: inherit; text-decoration: underline dotted; }
 .protokoll ul { padding-left: 1rem; display: flex; flex-direction: column; gap: 0.3rem; font-size: 0.8rem; margin-top: 0.3rem; }
 
 /* ---------------------------------------------------------------- schmale Fenster */

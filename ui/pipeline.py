@@ -13,6 +13,7 @@ import os
 import re
 import sys
 import tempfile
+from contextlib import contextmanager
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Callable
@@ -143,6 +144,33 @@ def homogenbereiche_lesen(pdf: Path, ocr: bool = True, doc: dict | None = None) 
         return []
 
 
+PRUEFSUMME = re.compile(r"[0-9a-f]{64}")
+
+
+def ist_pruefsumme(w) -> bool:
+    """sha256, wie die App es schreibt. Es wird Teil von Pfaden der Ablage: etwas anderes darf dort nicht stehen (D121)."""
+    return isinstance(w, str) and PRUEFSUMME.fullmatch(w) is not None
+
+
+@contextmanager
+def _ocr_ablage(sha: str):
+    """Erkannter Text je Seitenbild, je PDF in seinem Ordner: er geht mit dem PDF, wenn das Projekt geloescht wird
+    (D121). Hat der Nutzer GEO_OCR_CACHE gesetzt, gilt sein Ordner, und die App raeumt dort nicht auf."""
+    if os.environ.get("GEO_OCR_CACHE"):
+        yield
+        return
+    os.environ["GEO_OCR_CACHE"] = str(ARBEIT / "ocr" / sha[:16])
+    try:
+        yield
+    finally:
+        os.environ.pop("GEO_OCR_CACHE", None)
+
+
+def pdf_name(name: str) -> str:
+    """Dateiname eines Gutachtens in der Ablage: nur Buchstaben, Ziffern, Punkt und Strich."""
+    return re.sub(r"[^\w.\-]+", "_", Path(name).name) or "dokument.pdf"
+
+
 def pdf_extrahieren(name: str, daten: bytes, ocr: bool = True,
                     fortschritt: Callable[[int, int, str], None] | None = None) -> dict:
     """Ein PDF -> kanonisches JSON (auf der Platte zwischengespeichert). fortschritt(seite, seiten, klasse)."""
@@ -152,13 +180,10 @@ def pdf_extrahieren(name: str, daten: bytes, ocr: bool = True,
         doc = json.loads(ablage.read_text(encoding="utf-8"))
         doc["document"]["file"] = Path(name).name
         return doc
-    sauber = re.sub(r"[^\w.\-]+", "_", Path(name).name) or "dokument.pdf"
-    ziel = ARBEIT / "pdf" / sha[:16] / sauber
+    ziel = ARBEIT / "pdf" / sha[:16] / pdf_name(name)
     ziel.parent.mkdir(parents=True, exist_ok=True)
     if not ziel.exists():
         ziel.write_bytes(daten)
-    (ARBEIT / "ocr").mkdir(parents=True, exist_ok=True)
-    os.environ.setdefault("GEO_OCR_CACHE", str(ARBEIT / "ocr"))
     mod = extraktor()
     original = mod.primitives
     seiten = mod.pymupdf.open(ziel).page_count
@@ -176,14 +201,15 @@ def pdf_extrahieren(name: str, daten: bytes, ocr: bool = True,
     mod.RULES["ocr"] = mod.RULES["ocr_supplement"] = bool(ocr)
     mod.primitives = mit_fortschritt
     try:
-        bohrungen, dph = mod.extract(ziel)
-        doc = mod.to_canonical(ziel, bohrungen, dph)
-        doc["kennwerte"] = kennwerte_lesen(ziel, bool(ocr), doc)        # eigene Stufe (Issue #18), prototyp_v4 unberuehrt
-        doc["homogenbereiche_gutachten"] = homogenbereiche_lesen(ziel, bool(ocr), doc)   # Bereiche des Gutachters (Issue #21)
-        doc["labor"] = labor_lesen(ziel, bool(ocr), doc)                # Laborblaetter der Anlagen (Issue #18)
-        wassertabelle_einarbeiten(doc, ziel, bool(ocr))           # Wasserstands-Tabellen des Berichts (Issue #26)
-        doc["sondierungen"] = sondierungen_lesen(ziel, bool(ocr), doc)  # DPH/CPT, eigene Stufe (Issue #27)
-        koordinatentabelle_einarbeiten(doc, ziel, bool(ocr))      # Koordinatenlisten des Berichts (#16): Lage, GOK
+        with _ocr_ablage(sha):
+            bohrungen, dph = mod.extract(ziel)
+            doc = mod.to_canonical(ziel, bohrungen, dph)
+            doc["kennwerte"] = kennwerte_lesen(ziel, bool(ocr), doc)        # eigene Stufe (Issue #18), prototyp_v4 unberuehrt
+            doc["homogenbereiche_gutachten"] = homogenbereiche_lesen(ziel, bool(ocr), doc)   # Bereiche des Gutachters (Issue #21)
+            doc["labor"] = labor_lesen(ziel, bool(ocr), doc)                # Laborblaetter der Anlagen (Issue #18)
+            wassertabelle_einarbeiten(doc, ziel, bool(ocr))           # Wasserstands-Tabellen des Berichts (Issue #26)
+            doc["sondierungen"] = sondierungen_lesen(ziel, bool(ocr), doc)  # DPH/CPT, eigene Stufe (Issue #27)
+            koordinatentabelle_einarbeiten(doc, ziel, bool(ocr))      # Koordinatenlisten des Berichts (#16): Lage, GOK
     finally:
         mod.primitives = original
         mod.RULES["ocr"], mod.RULES["ocr_supplement"] = alt_ocr
@@ -197,9 +223,11 @@ def pdf_extrahieren(name: str, daten: bytes, ocr: bool = True,
 
 def pdf_pfad(dokument: dict) -> Path | None:
     """Abgelegtes Gutachten-PDF eines Dokuments (beim Extrahieren unter ARBEIT/pdf/<sha>/ gespeichert)."""
-    sha = dokument.get("sha256") or ""
+    sha = dokument.get("sha256")
+    if not ist_pruefsumme(sha):                       # aus einer fremden Datei: "../unterlagen" waere ein Pfad
+        return None
     ordner = ARBEIT / "pdf" / sha[:16]
-    if not sha or not ordner.is_dir():
+    if not ordner.is_dir():
         return None
     return next(iter(sorted(ordner.glob("*.pdf"))), None)
 
