@@ -1,11 +1,11 @@
 # Bericht: Routine `regression`
 
-**Datum:** 2026-12-22  
-**Zweig:** `agy/routine-regression` (Basis: `origin/main` @ `fc408f7`)
+**Datum:** 2026-12-25  
+**Zweig:** `agy/routine-regression` (Basis: `origin/main` @ `dd6c44d`)
 
 ## Ergebnis
 
-**Status:** `OK: keine Regression` — 0 `REGRESSION`-Zeilen gegen `benchmark/baseline_v4.json` (`services/extractor/prototyp_v4.py`, `pymupdf` `2.0` in `.venv`). Gegenüber dem Vorbericht auf `origin/agy/routine-regression` vom `2026-12-21` (`a25765e`/`fdcaa2d`, gleicher Basisstand `origin/main` @ `fc408f7`) sowie dem letzten Bericht auf `origin/main` vom `2026-12-06` (`2c3f1a5`/`050484b`) sind beide `SUMME`-Zeilen im Hauptlauf und im Zusatzlauf `raster150` exakt identisch.
+**Status:** `OK: keine Regression` — 0 `REGRESSION`-Zeilen gegen `benchmark/baseline_v4.json` (`services/extractor/prototyp_v4.py`, `pymupdf` `2.0` in `.venv`). Gegenüber dem letzten Bericht auf `origin/main` vom `2026-12-22` (`507ccc3`, Basis `fc408f7`) sowie dem Vorbericht auf `origin/agy/routine-regression` vom `2026-12-24` (`3eeaaa3`/`30c97aa`, Basis `2c00c0b`) sind beide `SUMME`-Zeilen im Hauptlauf und im Zusatzlauf `raster150` exakt identisch.
 
 ## SUMME
 
@@ -22,50 +22,50 @@
 
 | Fall | Laufzeit `real` | Laufzeit `raster150` |
 |---|---|---|
-| `real/16132` | 6.2s | 1.8s |
+| `real/16132` | 6.1s | 1.7s |
 | `real/A7367` | 2.7s | 1.0s |
-| `real/berlin_v67b` | 22.4s | 34.8s |
-| `real/clipping_test` | 0.2s | 0.7s |
-| `real/example_borehole_profile` | 5.1s | 2.9s |
-| `real/halle` | 9.7s | 13.2s |
-| `real/hausham` | 24.1s | 52.6s |
-| `real/marl_251` | 102.3s | 56.2s |
-| `real/rednitzhembach` | 49.1s | 33.5s |
-| `real/talheim` | 45.9s | 21.5s |
-| `real/triefenstein_bp41` | 42.9s | 41.8s |
-| `real/wachenroth` | 67.3s | 51.8s |
-| `real/wesel_anlage12` | 10.8s | 15.6s |
+| `real/berlin_v67b` | 22.6s | 36.5s |
+| `real/clipping_test` | 0.2s | 0.8s |
+| `real/example_borehole_profile` | 5.1s | 3.1s |
+| `real/halle` | 9.6s | 13.5s |
+| `real/hausham` | 24.2s | 53.7s |
+| `real/marl_251` | 105.6s | 57.8s |
+| `real/rednitzhembach` | 49.8s | 34.6s |
+| `real/talheim` | 47.1s | 22.0s |
+| `real/triefenstein_bp41` | 44.1s | 43.0s |
+| `real/wachenroth` | 69.3s | 53.3s |
+| `real/wesel_anlage12` | 11.0s | 16.0s |
 
 ### Stressfälle (`stress_v4`) und Synthesefälle (`synth`)
 
 | Fall | Laufzeit | Fall | Laufzeit |
 |---|---|---|---|
-| `stress/s01_kontrolle` | 0.3s | `stress/s28_zeile_grundlinie` | 0.2s |
+| `stress/s01_kontrolle` | 0.2s | `stress/s28_zeile_grundlinie` | 0.2s |
 | `stress/s02_gedreht` | 0.2s | `stress/s29_ls_wasserlinien` | 0.2s |
-| `stress/s03_titel_zusatz` | 0.3s | `stress/s30_ls_wasserlinien_fallen` | 0.2s |
+| `stress/s03_titel_zusatz` | 0.2s | `stress/s30_ls_wasserlinien_fallen` | 0.2s |
 | `stress/s04_einheit_gwtext` | 0.9s | `stress/s31_projektnummer` | 0.3s |
-| `stress/s05_oberkante` | 0.3s | `stress/s32_stationscode` | 0.2s |
+| `stress/s05_oberkante` | 0.2s | `stress/s32_stationscode` | 0.2s |
 | `stress/s06_proben_gwm` | 0.3s | `stress/s33_schnitt_doppellabel` | 0.3s |
 | `stress/s07_schnitt_dph` | 0.8s | `stress/s34_unterkante_text_darueber` | 0.2s |
-| `stress/s08_kuerzel` | 0.2s | `stress/s35_gw_label_text` | 0.3s |
+| `stress/s08_kuerzel` | 0.3s | `stress/s35_gw_label_text` | 0.3s |
 | `stress/s09_schraffur` | 0.2s | `stress/s36_doppel_anderer_code` | 0.4s |
 | `stress/s10_tabelle` | 0.4s | `stress/s37_ausbauplan` | 0.4s |
-| `stress/s11_shx_sv` | 1.3s | `stress/s38_code_zusatz` | 1.1s |
+| `stress/s11_shx_sv` | 1.4s | `stress/s38_code_zusatz` | 1.1s |
 | `stress/s12_raster` | 1.3s | `stress/s39_kein_wasser` | 0.2s |
-| `stress/s13_fremdcode` | 0.2s | `stress/s40_gw_label_nn` | 0.2s |
+| `stress/s13_fremdcode` | 0.2s | `stress/s40_gw_label_nn` | 0.3s |
 | `stress/s14_massstab_widerspruch` | 0.2s | `stress/s41_legende_kuerzel` | 0.3s |
-| `stress/s15_oberkante_mehrzeilig` | 0.2s | `stress/s42_doppellabel_ohne_linie` | 0.3s |
-| `stress/s16_kopf_fern` | 0.2s | `stress/s43_pfeil_ansatzpunkt` | 0.3s |
+| `stress/s15_oberkante_mehrzeilig` | 0.2s | `stress/s42_doppellabel_ohne_linie` | 0.2s |
+| `stress/s16_kopf_fern` | 0.2s | `stress/s43_pfeil_ansatzpunkt` | 0.2s |
 | `stress/s17_schraffur_gestrichelt` | 0.2s | `stress/s44_beschreibungsbloecke` | 0.2s |
-| `stress/s18_legende_dach` | 0.3s | `stress/s45_wasserlabel_seite` | 0.4s |
-| `stress/s19_dach_ohne_legende` | 0.3s | `stress/s46_unterkante_zeilenanfang` | 0.2s |
-| `stress/s20_raster_gw_symbol` | 1.1s | `stress/s47_rasterlinie_quer` | 0.6s |
-| `stress/s21_raster_schraffur_dreiecke` | 1.1s | `stress/s48_doppelcode` | 0.2s |
+| `stress/s18_legende_dach` | 0.3s | `stress/s45_wasserlabel_seite` | 0.3s |
+| `stress/s19_dach_ohne_legende` | 0.2s | `stress/s46_unterkante_zeilenanfang` | 0.2s |
+| `stress/s20_raster_gw_symbol` | 1.2s | `stress/s47_rasterlinie_quer` | 0.6s |
+| `stress/s21_raster_schraffur_dreiecke` | 1.2s | `stress/s48_doppelcode` | 0.2s |
 | `stress/s22_raster_dreieck_ohne_linie` | 1.1s | `synth/synth_A` | 1.1s |
-| `stress/s23_raster_legende_dach` | 1.2s | `synth/synth_A2` | 1.1s |
-| `stress/s24_raster_tiefenlineal_gw` | 1.2s | `synth/synth_A3` | 1.0s |
+| `stress/s23_raster_legende_dach` | 1.3s | `synth/synth_A2` | 1.1s |
+| `stress/s24_raster_tiefenlineal_gw` | 1.2s | `synth/synth_A3` | 1.1s |
 | `stress/s25_raster_lineal_widerspruch` | 1.1s | `synth/synth_A4` | 1.1s |
-| `stress/s26_sv_wasserstand` | 0.8s | `synth/synth_A5` | 1.0s |
+| `stress/s26_sv_wasserstand` | 0.9s | `synth/synth_A5` | 1.1s |
 | `stress/s27_sv_kein_grundwasser` | 0.8s | `synth/synth_B` | 0.9s |
 
 ## Offen
